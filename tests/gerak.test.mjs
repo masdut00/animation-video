@@ -190,6 +190,13 @@ test('memeluk mendekat ke lawan, bertemu di tengah bila dibalas, dan mundur lagi
   const [u] = jarak([], 7);
   assert.ok(Math.abs(u.x) < 1e-9 && u.hadap === 1, 'mundur ke tempat semula tanpa berbalik badan');
   assert.equal(jarak([], 3, 7)[0].x, 0, 'lawan terlalu jauh');
+  assert.equal(jarak([{ t: 0, gerakan: 'duduk' }], 3)[0].x, 0, 'lawan yang duduk dipeluk di tempat');
+  // tidak pernah bergeser sambil duduk
+  for (const aksi of [...['duduk', 'jatuh', 'naik-motor'].map((id) => [[0.5, 'memeluk'], [4, id]]), [[0, 'duduk'], [1, 'memeluk']]]) {
+    const p = rekam(panggung({ look: a, aksi: aksi.map(([t, gerakan]) => ({ t, gerakan })) }, { look: b, x: 3.3, hadap: -1 }), a, 0, 240);
+    assert.ok(p.at(-1).duduk > 0.99);
+    p.slice(1).forEach((q, i) => assert.ok(q.duduk < 0.1 || Math.abs(q.x - p[i].x) < 0.005, `${aksi} bergeser sambil duduk pada t=${q.t.toFixed(2)}`));
+  }
 });
 
 test('jatuh dan naik motor bertahan sampai berdiri, lalu berdiri tegak', () => {

@@ -144,8 +144,12 @@ const jauhnya = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const RAPAT = 2.6;
 function tempatPeluk({ aksi: semua }, adegan, a, dari) {
   const di = (p) => ({ ...p, ...semua.findLast((b) => b.karakter === p.karakter && b.ke && b.t >= adegan[0].dari && b.t <= a.t)?.ke });
+  const duduk = (karakter) => {
+    const akhir = semua.findLast((b) => b.karakter === karakter && b.t >= adegan[0].dari && b.t <= a.t && (b.gerakan === 'berdiri' || GERAKAN[b.gerakan]?.postur || GERAKAN[b.gerakan]?.pindah));
+    return !!GERAKAN[akhir?.gerakan]?.postur;
+  };
   const [lawan] = adegan[0].pemain.filter((p) => p.karakter !== a.karakter).map(di).sort((p, q) => jauhnya(p, dari) - jauhnya(q, dari));
-  if (!lawan || dari.lapisan !== 'tengah' || lawan.lapisan !== 'tengah' || jauhnya(lawan, dari) > 4.5) return null;
+  if (!lawan || dari.lapisan !== 'tengah' || lawan.lapisan !== 'tengah' || jauhnya(lawan, dari) > 4.5 || duduk(a.karakter) || duduk(lawan.karakter)) return null;
   const arah = Math.sign(lawan.x - dari.x) || 1, depan = a.karakter < lawan.karakter ? 0.04 : -0.04;
   const membalas = semua.some((b) => b.karakter === lawan.karakter && b.gerakan === 'memeluk' && Math.abs(b.t - a.t) < 1);
   return membalas
@@ -226,15 +230,13 @@ function susunGerak(adegan, aksi, jalan, karakter) {
   // id null = istirahat: diam saat berdiri, atau sikap postur yang sedang berlaku (duduk, naik motor, terduduk jatuh)
   const gerak = [{ t: mulai, id: null }];
   const postur = [{ t: mulai, id: null }];
-  let langkah;
   for (const { t: saat, gerakan: id } of aksi) {
     if (!id) continue;
     const g = GERAKAN[id];
     if (!g) throw new Error(`Gerakan "${id}" tidak ada di library/gestures.`);
-    // hanya postur yang menunggu sampai tiba; jalan baru membatalkan postur yang masih menunggu
-    const t = g.postur ? Math.max(saat, langkah?.selesai ?? saat) : saat;
+    // hanya postur yang menunggu sampai tiba, juga dari langkah mundur sesudah memeluk; jalan baru membatalkan postur yang masih menunggu
+    const t = g.postur ? Math.max(saat, jalan.findLast((j) => j.mulai <= saat)?.selesai ?? saat) : saat;
     if (g.pindah) {
-      langkah = jalan.findLast((j) => j.mulai === t) ?? langkah;
       while (postur.at(-1).t > t) postur.pop();
     }
     if (g.postur || g.pindah || id === 'berdiri') postur.push({ t, id: g.postur ? id : null });
