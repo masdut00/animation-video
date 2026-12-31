@@ -24,12 +24,17 @@
 - Karakter orisinal, dengan gaya setara `docs/referensi-gaya-a/sheet.png`.
 - Test otomatis tidak pernah memanggil API suara.
 
+- Satu clone repo = satu cerita. Data cerita ada di `cerita/` (diabaikan git). Bagian 14 spec menang atas bagian lain bila berbeda.
+- Render final <= 0,5 detik per frame rata-rata di komputer pemilik.
+
+**Urutan pengerjaan:** 1, 3, 4, 5, 6, 15, 7, 8, 9, 11, 10, 16, 17, 18, 19, 12, 13, 14.
+
 ## Review Focus
 
 1. **Folder serial berisi spasi atau huruf non-ASCII** (`C:\Video Saya\Kisah Éka`): semua alat tetap bekerja. Test di Task 8 dan 10.
 2. **Kuota suara habis di tengah adegan:** baris yang sudah jadi disimpan, dan percobaan berikutnya hanya membuat sisanya. Test di Task 9.
 3. **Naskah diubah setelah disetujui:** persetujuan lama gugur, dan suara tidak dibuat sebelum disetujui lagi. Test di Task 8.
-4. **Dua serial berjudul sama di folder berbeda:** suara tidak tertukar. Test di Task 8.
+4. **Dua clone dengan cerita berjudul sama:** suara tidak tertukar. Test di Task 8.
 5. **Satu baris dialog sangat panjang:** subtitle dipecah jadi beberapa frasa yang muat, tidak keluar layar. Test di Task 4.
 
 ## Struktur File
@@ -214,8 +219,10 @@ test('setiap latar punya titik kiri, kanan, tengah, dan minimal satu titik di ba
 
 **Files:** Create `mcp/lib/series.mjs`, `tests/series.test.mjs`.
 
-**Interfaces:** Produces:
-- `openSeries(folder)`, `saveConcept(folder, konsep)`, `setCast(folder, pemain)`, `saveScript(folder, ep, storyboard)`, `approve(folder, jenis, ep?)`, `requireApproved(folder, jenis, ep?)`, `closeEpisode(folder, ep, { ringkasan, keadaanTokoh, dijawab: id[], gantungBaru: [{ id, pertanyaan, rencanaEpisode }] })`, `nextStep(folder) -> { langkah, ep, pesan }`
+**Perubahan (bagian 14 spec):** folder cerita = `<repo>/cerita`, tetapi fungsi tetap menerima `folder` supaya bisa dites. Test tambahan: `ingatan memuat kejadian, fakta tokoh, tempat, dan barang dari semua episode yang ditutup`; `closeEpisode tanpa kejadian ditolak`; `cariIngatan("kunci") menemukan episode dan adegannya`.
+
+**Interfaces:** Produces: `ingatan(folder) -> { episode: [{ ep, judul, ringkasan, kejadian: [{ adegan, isi, tokoh[], tempat, barang[] }] }], faktaTokoh, gantungTerbuka }`, `cariIngatan(folder, kata)`, dan:
+- `openSeries(folder)`, `saveConcept(folder, konsep)`, `setCast(folder, pemain)`, `saveScript(folder, ep, storyboard)`, `approve(folder, jenis, ep?)`, `requireApproved(folder, jenis, ep?)`, `closeEpisode(folder, ep, { ringkasan, kejadian, faktaTokoh, keadaanTokoh, dijawab: id[], gantungBaru: [{ id, pertanyaan, rencanaEpisode }] })`, `nextStep(folder) -> { langkah, ep, pesan }`
 - `serial.json`: `{ versi: 1, id, judul, genre, nada, penonton, jumlahEpisode, jenisAkhir, larangan, garisBesar[], gaya, pemain[], gantung[], episode[], persetujuan{} }`. `id` = slug judul + 6 karakter hash path folder.
 - `jenis`: `konsep | gaya | pemain | naskah | preview`
 
@@ -264,9 +271,9 @@ test('scene_id memuat id serial, episode, dan adegan', ...)   // 'kisah-eka-a1b2
 
 **Files:** Create `mcp/server.mjs`, `mcp/lib/jobs.mjs`, `tests/server.test.mjs`.
 
-**Interfaces:** Consumes: semua modul di atas. Produces: 13 alat dari bagian 9 spec (`simpan_konsep` juga menyimpan pilihan `gaya`), transport stdio, nama server `studio-animasi`. Semua alat kecuali `daftar_pustaka` dan `ajukan_aset` mewajibkan `folder_serial`. Pekerjaan panjang (`buat_suara`, `buka_preview`, `render_episode`) mengembalikan `{ tugas }` dalam < 2 detik. `cek_tugas` mengembalikan `{ status: "jalan" | "selesai" | "gagal", persen, hasil?, pesan? }`. `contoh_gambar` mengembalikan gambar MCP dan path filenya.
+**Interfaces:** Consumes: semua modul di atas. Produces: 15 alat: 13 dari bagian 9 spec (`simpan_konsep` juga menyimpan pilihan `gaya`), ditambah `ingat_cerita` dan `panduan`. Transport stdio, nama server `studio-animasi`. Tidak ada `folder_serial`: folder cerita = `<repo>/cerita`, bisa diganti env `STUDIO_CERITA` untuk test. Setiap jawaban memuat `langkah_berikutnya` dari `nextStep`: alat yang dipanggil, isinya, dan apa yang ditanyakan ke pemilik. Server mengisi `instructions` dan MCP prompts dari `panduan/*.md`. Pekerjaan panjang (`buat_suara`, `buka_preview`, `render_episode`) mengembalikan `{ tugas }` dalam < 2 detik. `cek_tugas` mengembalikan `{ status: "jalan" | "selesai" | "gagal", persen, hasil?, pesan? }`. `contoh_gambar` mengembalikan gambar MCP dan path filenya.
 
-- [ ] **Step 1: Test gagal** memakai klien dari SDK lewat stdio: `tools/list memuat tepat 13 alat`; `folder_serial relatif ditolak dengan pesan jelas`; `render_episode sebelum preview disetujui ditolak`; `alur palsu konsep sampai tutup berhasil di folder berspasi`; `status tugas tetap terbaca setelah server dijalankan ulang, dan tugas yang terputus dilaporkan gagal`; `tidak ada keluaran selain JSON-RPC di stdout`.
+- [ ] **Step 1: Test gagal** memakai klien dari SDK lewat stdio: `tools/list memuat tepat 15 alat`; `setiap jawaban, termasuk kesalahan, memuat langkah_berikutnya`; `naskah episode 2 ditolak sebelum ingat_cerita dipanggil`; `render_episode sebelum preview disetujui ditolak`; `alur palsu konsep sampai tutup berhasil di folder berspasi`; `status tugas tetap terbaca setelah server dijalankan ulang, dan tugas yang terputus dilaporkan gagal`; `tidak ada keluaran selain JSON-RPC di stdout`.
 - [ ] **Step 2:** `npm test`. Expected: FAIL.
 - [ ] **Step 3:** Implementasikan. Status tugas disimpan di `episodes/EP00N/tugas/<id>.json`. Satu render sekaligus. Hasil akhir: `episodes/EP00N/<judul-slug>.mp4`.
 - [ ] **Step 4:** `npm test`. Expected: PASS. Commit `feat: server MCP`.
@@ -286,6 +293,8 @@ test('scene_id memuat id serial, episode, dan adegan', ...)   // 'kisah-eka-a1b2
 
 **Files:** Create `skills/{ide-cerita,pilih-gaya,pilih-pemain,buat-episode,lanjut,tambah-aset}/SKILL.md`, `tests/skills.test.mjs`.
 
+**Perubahan (bagian 14 spec):** pemakai utamanya AI yang lebih lemah, jadi panduan harus sangat rinci. Tulis `panduan/{mulai,wawancara,penulis-cerita,sutradara,gerak,kamera,cuaca-cahaya,suara,dunia-tokoh,kilas-balik,periksa-naskah,aset-baru}.md` sebagai satu-satunya sumber, dan skill hanya mengarahkan ke `panduan`. Tiap panduan: tujuan, langkah bernomor, tabel "jika adegan begini, isi begini", contoh benar dan salah, dan daftar periksa. Sertakan 3 storyboard contoh lengkap (lucu, horor hujan, kisah hidup dengan kilas balik) yang lolos validasi. Create `mcp/lib/penilai.mjs`: `nilaiNaskah(storyboard, catalog) -> { nilai: 0-100, masalah: [{ lokasi, pesan, perbaikan }] }`; naskah di bawah 75 ditolak. Penilai memeriksa: pancingan 3 detik pertama, kamera berulang, dialog tanpa reaksi lawan bicara, tokoh diam terlalu lama, emosi tidak cocok dengan ekspresi, cuaca dan bunyi tidak sejalan, ending. Uji lewat agent bermodel kecil yang hanya diberi server MCP tanpa penjelasan lain: harus menghasilkan naskah lolos untuk 3 tema.
+
 **Interfaces:** Consumes: nama alat MCP dari Task 10.
 
 - [ ] **Step 1: Test gagal:** `tiap SKILL.md punya name yang sama dengan foldernya dan description berbahasa Indonesia`; `setiap alat yang disebut memang ada di server`; `contoh storyboard di buat-episode lolos validateStoryboard`.
@@ -304,7 +313,7 @@ test('scene_id memuat id serial, episode, dan adegan', ...)   // 'kisah-eka-a1b2
 
 **Interfaces:** Produces: `node install.mjs [--dry-run] [--tanpa-agy] [--tanpa-claude]`.
 
-Urutan: periksa Node >= 22.12 dan Python >= 3.10; `npm ci`; buat `.venv` dan pasang `requirements.txt`; unduh browser Remotion; buat `.env` dari contoh hanya jika belum ada; `agy mcp add studio-animasi node <repo>/mcp/server.mjs`; `claude mcp add -s user` bila Claude ada; salin skill ke `~/.gemini/config/skills/` dan `~/.claude/skills/`; jalankan pemeriksaan diri; cetak langkah berikutnya, termasuk kunci API mana yang masih kosong (nama saja).
+Urutan: periksa Node >= 22.12 dan Python >= 3.10; `npm ci`; buat `.venv` dan pasang `requirements.txt`; unduh browser Remotion; buat `.env` dari contoh hanya jika belum ada; tulis `.agents/mcp_config.json` dan `.mcp.json` di clone ini dengan path mutlak (keduanya diabaikan git); salin skill ke `.agents/skills/` dan `.claude/skills/` di clone ini; tidak menyentuh pengaturan global; jalankan pemeriksaan diri; cetak langkah berikutnya, termasuk kunci API mana yang masih kosong (nama saja).
 
 - [ ] **Step 1: Test gagal** (perintah luar dan folder rumah diganti palsu): `--dry-run tidak menulis apa pun`; `.env yang ada tidak ditimpa`; `skill lain milik pengguna dengan nama sama tidak ditimpa tanpa peringatan`; `dijalankan dua kali hasilnya sama`; `Python tidak ada menghasilkan pesan cara memasangnya`.
 - [ ] **Step 2:** `npm test`. Expected: FAIL. Implementasikan, lalu Expected: PASS.
@@ -330,6 +339,56 @@ def test_all_library_characters_use_elevenlabs(): ...
 
 - [ ] **Step 3:** Implementasikan: `default_provider: elevenlabs`, `default_model: eleven_v4`, `free_tier_only: false`, `allow_paid_provider: true` (disetujui pemilik: "full pake elevenlabs"). Maksimal dua tanda per baris: satu gaya dan satu emosi. Batas 10 permintaan per jalan tetap berlaku.
 - [ ] **Step 4:** Jalankan pytest dan `npm test`. Expected: PASS. Commit `feat(audio): pakai ElevenLabs sepenuhnya`.
+
+### Task 16: Kualitas gerak bawaan
+
+**Files:** Modify `engines/animation/src/motion.js`, `rig/pose.js`, `rig/Character.jsx`, `library/gestures/*.js`. Create `engines/animation/src/rig/susulan.js`, `library/gestures/{lari,berdiri,menoleh,menunduk,menangis,memeluk,mengetuk,menelepon,memegang-payung,naik-motor,jatuh,gemetar}.js`, `tests/gerak.test.mjs`.
+
+**Interfaces:** Produces: `antisipasi(u, arah, kuat)`, `susulan(fnPose, t, { tunda, w, z })`; kunci Pose baru `berat` (-1..1) dan `kain` (sudut ujung kain). Berlaku otomatis untuk semua gerakan dan karakter, tanpa kolom storyboard baru.
+
+- [ ] **Step 1: Test gagal:**
+
+```js
+test('gerakan besar diawali gerak berlawanan 2-5 frame', ...)            // kaget, menunjuk, lari, berdiri, jatuh
+test('saat jalan, pinggul berada di atas kaki tumpu', ...)               // selisih <= 25% lebar langkah
+test('telapak kaki tumpu tidak bergeser di lantai saat jalan dan lari', ...)
+test('rambut, kerudung, rok, dan tangan mencapai puncak setelah badan', ...)  // 2-6 frame
+test('kain berhenti berayun <= 1.2 detik setelah badan diam', ...)
+test('diam tetap hidup: napas, kedip, dan pindah tumpuan tiap 3-6 detik', ...)
+test('pose murni dan bebas urutan frame', ...)
+```
+
+- [ ] **Step 2:** FAIL, implementasikan, PASS. Bandingkan lembar gerak per frame sebelum dan sesudah. Commit `feat: kualitas gerak bawaan`.
+
+### Task 17: Cuaca, cahaya, dan hasil gambar
+
+**Files:** Create `engines/animation/src/stage/{cuaca.jsx,basah.jsx,tekstur.js,akhir.jsx}`, `tests/cuaca.test.mjs`, bunyi `hujan guntur angin` di `scripts/make-audio.mjs`. Modify `Stage.jsx`, `mcp/lib/{storyboard,timeline}.mjs`, latar yang ada.
+
+**Interfaces:** Produces: adegan `cuaca` (`cerah berangin berkabut gerimis hujan petir`, bawaan `cerah`), adegan `kilas_balik: { episode, adegan }`, efek shot `petir`; `petirPada(t, adegan) -> 0..1`; `GRADE = { netral hangat dingin mencekam kenangan senja }` dipilih dari suasana, cuaca, dan kilas balik.
+
+- [ ] **Step 1: Test gagal:** `petir dan percikan sama untuk t yang sama`; `guntur berbunyi 0.3-1.5 detik setelah kilat`; `suara hujan mengecil di dalam rumah`; `cuaca tidak dikenal ditolak dengan saran`; `kilas_balik ke adegan yang tidak ada ditolak`; `kilas_balik memakai grade kenangan`.
+- [ ] **Step 2:** Implementasikan. Hujan: tirai hujan dan percikan dengan instancing, permukaan lebih gelap dan licin (roughness turun menurut puddle mask), genangan dengan pantulan datar dan ripple normal map, pantulan tokoh SVG di genangan, tetes atap, rambut dan baju basah lebih gelap. Dalam ruangan: hujan hanya di jendela. Umum: tekstur PBR prosedural dari kode (bata, kayu, semen, kain, genteng), bloom hanya dari benda yang menyala, cahaya volumetrik dari lampu dan jendela, grading berlaku untuk latar dan tokoh sekaligus.
+- [ ] **Step 3:** Ukur waktu per frame tiap cuaca di tiap latar luar. Expected: <= 0,5 detik rata-rata. Preview boleh memakai mutu lebih rendah. Lihat hasilnya di lembar contoh dan video 3 detik. Commit `feat: cuaca, cahaya, dan color grading`.
+
+### Task 18: Dunia tetap
+
+**Files:** Create `library/dunia.json`, `library/sets/{teras-rumah,dapur,kamar-tidur,warung,jalan-kampung,pos-ronda}/`, `library/props/{motor,sepeda,mobil,payung,hp,senter,tas,piring,gelas,kursi,foto,uang}/`, `tests/dunia.test.mjs`. Modify `library/catalog.mjs`.
+
+**Interfaces:** Produces: `dunia.json = { tempat: [{ id, nama, latar, pemilik, tetangga: id[], barangTetap: id[] }] }`; properti besar (`motor sepeda mobil kursi`) bisa ditaruh di titik latar lewat adegan `benda: [{ properti, posisi }]`.
+
+- [ ] **Step 1: Test gagal:** `setiap tempat menunjuk latar yang ada`; `latar luar yang bertetangga memakai warna rumah yang sama`; `barang tetap selalu tampil walau storyboard tidak menyebutnya`; `setiap latar lolos semua kamera dan cuaca tanpa error`.
+- [ ] **Step 2:** Implementasikan setingkat mutu Task 6, lihat lembar contohnya. Commit `feat: dunia tetap`.
+
+### Task 19: Keluarga, tetangga, dan suara
+
+**Files:** Create `library/characters/*.json` dan `voice_profiles/characters/*.json` untuk tokoh di bawah, `tests/tokoh.test.mjs`. Modify `rig/Character.jsx` (rambut, baju, aksesori baru), `mcp/lib/storyboard.mjs`.
+
+**Tokoh (id: nama awal):** `kakek`: Mbah Karto. `nek-ipah`: Nek Ipah. `bapak`: Pak Hadi. `ibu`: Bu Ratih. `bimo`: Bimo (anak 1). `anak-perempuan`: Sari (anak 2, SD). `anak-laki`: Dimas (SD). `remaja-perempuan`: Laras. `balita`: Adik. `raka`: Raka. Tetangga: `pak-rt`: Pak Joko. `bu-tetangga`: Bu Yuyun. `penjual-warung`: Mang Ujang (Sunda). `tukang-ojek`: Bang Jali (Betawi). `mas-jawa`: Mas Danu (Jawa). `mbak`: Mbak Wati. `pak-ustaz`: Ustaz Salim. `hansip`: Pak Slamet. `anak-kos`: Bli Wayan (Bali). `sosok`: bayangan hitam untuk horor. `narrator` dan `narrator-horor`.
+
+**Interfaces:** Produces: serial `pemain: [{ id, nama?, suara? }]` dan `pemain_khusus: [{ id, dasar, nama, ubah: { baju, rambut, warna, tinggi } }]`; profil suara dengan `voice_id` ElevenLabs milik pemilik.
+
+- [ ] **Step 1: Test gagal:** `semua tokoh lolos 24 gerakan x 8 ekspresi tanpa sendi lepas`; `nama yang diganti tampil di subtitle dan ingatan, id tetap`; `anak ketiga dari pemain_khusus bisa dipakai di storyboard`; `tidak ada dua tokoh satu keluarga dengan siluet dan warna sama`; `setiap tokoh bersuara punya voice_id berbahasa Indonesia`.
+- [ ] **Step 2:** Implementasikan, lihat lembar contohnya. Pasangan suara mengikuti berkas `suara.md` di folder kerja. Commit `feat: keluarga, tetangga, dan suara`.
 
 ### Task 14: Uji akhir dari salinan bersih
 

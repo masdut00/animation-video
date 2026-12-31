@@ -212,3 +212,21 @@ Pengujian: skema dan aturan serial diuji otomatis. Tiap karakter, latar, dan ger
 ## 13. Yang diserahkan ke pembangun
 
 Struktur kode di dalam tiap folder, pustaka validasi skema, format internal gerakan, cara menyimpan status tugas, dan rincian visual selama setara dengan acuan gaya A.
+
+## 14. Perluasan dari pemilik (menang atas bagian lain bila berbeda)
+
+**Satu clone untuk satu cerita.** Tiap cerita baru memakai clone repo sendiri. Cerita disimpan di `cerita/` di dalam clone itu dan diabaikan git, jadi `git pull` tidak pernah bentrok. MCP didaftarkan per folder (`.agents/mcp_config.json` untuk agy, `.mcp.json` untuk Claude), bukan global, supaya beberapa cerita tidak saling tertukar. Alat MCP tidak lagi meminta `folder_serial`.
+
+**Satu dunia untuk semua cerita.** Rumah, gang, warung, motor, dan tokoh sama di semua cerita, karena berasal dari pustaka repo. `library/dunia.json` mencatat tempat, letaknya, pemiliknya, dan barang tetapnya. Aset baru yang disetujui di satu cerita masuk ke cerita lain setelah di-push ke GitHub dan di-pull.
+
+**Nama tokoh bebas.** Id tokoh tetap, nama hanya nama awal. Tiap cerita boleh menulis `nama` sendiri untuk seorang tokoh, dan itu sah tanpa mengubah karakternya. Tokoh tambahan, misalnya anak ketiga, dibuat dari tokoh dasar dengan mengganti nama, baju, rambut, dan warna (`pemain_khusus`), tanpa menggambar baru.
+
+**Ingatan dan kilas balik.** Setiap episode yang ditutup mencatat kejadian penting, fakta tokoh, tempat, dan barang. Agent wajib membacanya sebelum menulis episode baru. Adegan boleh menunjuk adegan lama sebagai `kilas_balik`, yang memakai latar dan tokoh yang sama dengan warna kenangan.
+
+**Kualitas gerak bawaan, tanpa diminta:** antisipasi, perpindahan berat badan, siklus jalan, gerak susulan (rambut, kerudung, rok, lengan), easing, dan pose tahan. Kain tokoh digerakkan pegas yang dihitung dari waktu, bukan simulasi fisika penuh, karena Remotion merender frame tidak berurutan. Kain di latar (gorden, jemuran, spanduk) bergerak menurut angin.
+
+**Cuaca dan cahaya:** `cuaca` per adegan (`cerah berangin berkabut gerimis hujan petir`). Hujan otomatis membawa permukaan basah, genangan dengan pantulan dan riak, percikan, tetes dari atap, langit gelap, dan petir dengan guntur. Enam teknik gambar dipakai di mana pun cocok: instancing, tekstur PBR, pantulan datar, bloom, cahaya volumetrik, dan color grading. Semua buatan kode, tanpa aset pihak ketiga, dan tetap setia pada gaya A.
+
+**Bisa dipakai AI apa saja.** Panduan tidak hanya ada di skill. Server MCP memberi `instructions`, MCP prompts, alat `panduan`, dan `langkah_berikutnya` di setiap jawaban, sehingga AI yang lebih lemah tetap dituntun langkah demi langkah. Naskah yang datar atau melanggar aturan ditolak dengan contoh perbaikan.
+
+**Cerita nyata:** skill mengingatkan untuk menyamarkan nama dan identitas orang sungguhan.
