@@ -26,7 +26,7 @@ class DirectedPerformance:
 
 # Tanda audio ElevenLabs: hanya hal yang terdengar, ditulis dalam bahasa Inggris.
 DELIVERY_TAGS = {
-    "cartoon_exaggerated": "[highly animated]",
+    "cartoon_exaggerated": "[exaggerated cartoon voice]",
     "funny": "[amused]",
     "playful": "[playfully]",
     "energetic": "[energetic]",
