@@ -1,0 +1,14 @@
+[
+  {"id":"diam","durasi":null,"keterangan":"Berdiri tenang, hanya bernapas dan berkedip."},
+  {"id":"bicara","durasi":null,"keterangan":"Tangan ikut bergerak santai saat berbicara."},
+  {"id":"kaget","durasi":1,"keterangan":"Tersentak dan melompat kecil."},
+  {"id":"menunjuk","durasi":1.2,"keterangan":"Mengangkat tangan menunjuk sesuatu."},
+  {"id":"lipat-tangan","durasi":null,"keterangan":"Menyilangkan tangan di dada, tidak terkesan."},
+  {"id":"tepuk-tangan","durasi":1.5,"keterangan":"Bertepuk tangan beberapa kali."},
+  {"id":"garuk-kepala","durasi":1.5,"keterangan":"Menggaruk kepala karena bingung atau malu."},
+  {"id":"jalan","durasi":null,"butuhPosisi":true,"keterangan":"Berjalan ke posisi lain, wajib isi \"ke\"."},
+  {"id":"duduk","durasi":null,"keterangan":"Duduk, pakai di posisi sofa atau kursi."},
+  {"id":"bersandar","durasi":null,"keterangan":"Menyandarkan badan dengan santai atau lemas."},
+  {"id":"mengintip","durasi":null,"keterangan":"Melongok dari balik benda, pakai di posisi belakang benda."},
+  {"id":"tertawa","durasi":1.5,"keterangan":"Tertawa sampai badan berguncang."}
+]

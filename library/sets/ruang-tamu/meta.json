@@ -1,0 +1,13 @@
+{
+  "id": "ruang-tamu",
+  "keterangan": "Ruang tamu rumah sederhana: sofa, meja, jendela, foto, dan pintu.",
+  "suasana": ["siang","malam","mencekam"],
+  "titik": {
+    "kiri": {"x":-1.9,"z":0.2,"lapisan":"tengah"},
+    "kanan": {"x":1.9,"z":0.2,"lapisan":"tengah"},
+    "tengah": {"x":0,"z":0.4,"lapisan":"tengah"},
+    "sofa-kiri": {"x":-1.4,"z":-0.8,"lapisan":"tengah"},
+    "sofa-kanan": {"x":1.4,"z":-0.8,"lapisan":"tengah"},
+    "balik-pintu": {"x":3.6,"z":-2,"lapisan":"belakang-benda"}
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "id": "gang-malam",
+  "keterangan": "Gang kampung malam hari: lampu jalan, rumah berdempetan, tiang listrik untuk bersembunyi.",
+  "suasana": ["malam","mencekam"],
+  "titik": {
+    "kiri": {"x":-1.4,"z":0.3,"lapisan":"tengah"},
+    "kanan": {"x":2.45,"z":-0.3,"lapisan":"tengah"},
+    "tengah": {"x":0.4,"z":0,"lapisan":"tengah"},
+    "tiang": {"x":-3,"z":-0.9,"lapisan":"belakang-benda"}
+  }
+}

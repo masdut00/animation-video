@@ -1,0 +1,141 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, mkdirSync, writeFileSync, rmSync, rmdirSync } from 'node:fs';
+import { loadCatalog } from '../library/catalog.mjs';
+import { validateStoryboard, EMOSI, GAYA, normalKata } from '../mcp/lib/storyboard.mjs';
+
+const contoh = JSON.parse(readFileSync(new URL('fixtures/episode-contoh.json', import.meta.url), 'utf8'));
+const katalog = loadCatalog();
+const cek = (ubah = () => {}, episodeTerakhir = false) => {
+  const sb = structuredClone(contoh);
+  ubah(sb);
+  return validateStoryboard(sb, katalog, { episodeTerakhir });
+};
+const lokasi = (h) => h.kesalahan.map((k) => k.lokasi);
+const pesan = (h) => h.kesalahan.map((k) => k.pesan).join('\n');
+const tolak = (ubah, di, teks) => {
+  const h = cek(ubah);
+  assert.equal(h.ok, false);
+  assert.ok(lokasi(h).includes(di), `${di} tidak ada di ${JSON.stringify(h.kesalahan)}`);
+  if (teks) assert.match(pesan(h), teks);
+};
+const shot = (sb, a = 0, s = 0) => sb.adegan[a].shot[s];
+
+test('episode contoh lolos', () => {
+  const h = cek();
+  assert.deepEqual(h, { ok: true, kesalahan: [], peringatan: [] });
+  const semua = contoh.adegan.flatMap((a) => a.shot);
+  const dialog = semua.filter((s) => s.dialog);
+  const aksi = semua.flatMap((s) => s.aksi ?? []);
+  assert.ok(dialog.length >= 11 && dialog.length <= 16);
+  assert.equal(new Set(contoh.adegan.map((a) => a.latar)).size, 3);
+  for (const g of ['jalan', 'duduk']) assert.ok(aksi.some((x) => x.gerakan === g), g);
+  assert.ok(aksi.some((x) => x.properti));
+  for (const k of ['bimo', 'raka', 'nek-ipah', 'narrator']) assert.ok(dialog.some((s) => s.dialog.karakter === k), k);
+});
+
+test('gerakan salah ketik diberi saran', () => {
+  tolak((sb) => { shot(sb).aksi[0].gerakan = 'tepuk-tanga'; }, 'adegan[0].shot[0].aksi[0].gerakan', /Maksudmu "tepuk-tangan"\?/);
+});
+
+test('posisi harus ada di latar', () => {
+  tolak((sb) => { sb.adegan[0].pemain[1].posisi = 'atap'; }, 'adegan[0].pemain[1].posisi');
+  tolak((sb) => { sb.adegan[0].pemain[1].posisi = 'constructor'; }, 'adegan[0].pemain[1].posisi');
+  tolak((sb) => { shot(sb, 0, 4).aksi[0].ke = 'atap'; }, 'adegan[0].shot[4].aksi[0].ke');
+  tolak((sb) => { delete shot(sb, 0, 4).aksi[0].ke; }, 'adegan[0].shot[4].aksi[0].ke');
+});
+
+test('narator tidak boleh jadi pemain di layar', () => {
+  tolak((sb) => { sb.adegan[0].pemain.push({ karakter: 'narrator', posisi: 'tengah' }); }, 'adegan[0].pemain[2].karakter', /suara/);
+});
+
+test('emosi di luar daftar mesin suara ditolak', () => {
+  assert.equal(EMOSI.length, 16);
+  assert.equal(GAYA.length, 15);
+  tolak((sb) => { shot(sb).dialog.emosi = 'galau'; }, 'adegan[0].shot[0].dialog.emosi');
+  tolak((sb) => { shot(sb).dialog.gaya = 'opera'; }, 'adegan[0].shot[0].dialog.gaya');
+});
+
+test('bukan episode terakhir wajib punya akhir menggantung', () => {
+  for (const jenis of ['terpotong', 'rahasia', 'pilihan', 'pertanyaan']) assert.equal(cek((sb) => { sb.akhir.jenis = jenis; }).ok, true, jenis);
+  tolak((sb) => { sb.akhir.jenis = 'tuntas'; }, 'akhir.jenis');
+  tolak((sb) => { delete sb.akhir; }, 'akhir');
+});
+
+test('episode terakhir wajib akhir.jenis === "tuntas"', () => {
+  assert.deepEqual(lokasi(cek(undefined, true)), ['akhir.jenis']);
+  assert.equal(cek((sb) => { sb.akhir.jenis = 'tuntas'; }, true).ok, true);
+});
+
+test('shot tanpa dialog dan tanpa durasi ditolak', () => {
+  tolak((sb) => { delete shot(sb, 0, 4).durasi; }, 'adegan[0].shot[4]', /durasi/);
+  tolak((sb) => { shot(sb, 0, 4).durasi = 7; }, 'adegan[0].shot[4].durasi');
+});
+
+test('bentuk salah ditolak dengan pesan Indonesia', () => {
+  tolak((sb) => { shot(sb).dialog.tekana = []; }, 'adegan[0].shot[0].dialog', /Kunci tidak dikenali/);
+  tolak((sb) => { shot(sb).sfx = [5]; }, 'adegan[0].shot[0].sfx[0]', /nama efek suara/);
+  assert.equal(validateStoryboard(null, katalog, { episodeTerakhir: false }).ok, false);
+});
+
+test('pemain, kamera, dan id adegan diperiksa', () => {
+  tolak((sb) => { sb.adegan[1].id = 'a01'; }, 'adegan[1].id');
+  tolak((sb) => { sb.adegan[0].id = 'a 01/..'; }, 'adegan[0].id');
+  tolak((sb) => { sb.adegan[0].pemain[1].karakter = 'bimo'; }, 'adegan[0].pemain[1].karakter');
+  tolak((sb) => { shot(sb).aksi[0].karakter = 'nek-ipah'; }, 'adegan[0].shot[0].aksi[0].karakter');
+  tolak((sb) => { shot(sb, 0, 1).dialog.karakter = 'nek-ipah'; }, 'adegan[0].shot[1].dialog.karakter');
+  tolak((sb) => { shot(sb).kamera = 'dekat:nek-ipah'; }, 'adegan[0].shot[0].kamera');
+  tolak((sb) => { shot(sb).kamera = 'dekat'; }, 'adegan[0].shot[0].kamera');
+  tolak((sb) => { shot(sb).kamera = 'lebar:bimo'; }, 'adegan[0].shot[0].kamera');
+  tolak((sb) => { shot(sb).kamera = 'detail:gitar'; }, 'adegan[0].shot[0].kamera');
+  tolak((sb) => { shot(sb).kamera = 'tetap'; }, 'adegan[0].shot[0].kamera');
+  tolak((sb) => { sb.adegan[0].suasana = 'malam'; }, 'adegan[0].suasana');
+});
+
+test('pada "kata:" harus cocok dengan satu kata utuh di dialog', () => {
+  const di = 'adegan[0].shot[1].aksi[1].pada';
+  assert.equal(cek((sb) => { shot(sb, 0, 1).aksi[1].pada = 'kata:GAWAT!'; }).ok, true);
+  for (const pada of ['kata:Gawa', 'kata:', 'kata:!!', 'tengah']) tolak((sb) => { shot(sb, 0, 1).aksi[1].pada = pada; }, di);
+  tolak((sb) => { shot(sb, 0, 4).sfx = [{ id: 'wus', pada: 'kata:dompet' }]; }, 'adegan[0].shot[4].sfx[0].pada');
+  assert.equal(normalKata('Jalan-jalan...'), 'jalanjalan');
+});
+
+test('baris lebih dari 90 huruf hanya peringatan', () => {
+  const h = cek((sb) => { shot(sb).dialog.teks += ' lagi'.repeat(10); });
+  assert.equal(h.ok, true);
+  assert.equal(h.peringatan[0].lokasi, 'adegan[0].shot[0].dialog.teks');
+});
+
+test('katalog lengkap dan setiap emosi punya tepat satu ekspresi bawaan', () => {
+  const ukuran = Object.fromEntries(Object.entries(katalog).map(([k, v]) => [k, v.size]));
+  assert.deepEqual(ukuran, { karakter: 4, latar: 3, gerakan: 12, ekspresi: 8, kamera: 8, gerakKamera: 6, properti: 3, sfx: 7, musik: 4 });
+  assert.deepEqual([...katalog.ekspresi.values()].flatMap((e) => e.emosi).sort(), [...EMOSI].sort());
+  for (const [id, latar] of katalog.latar) {
+    for (const t of ['kiri', 'kanan', 'tengah']) assert.ok(latar.titik[t], `${id} ${t}`);
+    assert.ok(Object.values(latar.titik).some((t) => t.lapisan === 'belakang-benda'), id);
+  }
+  for (const map of Object.values(katalog)) for (const [id, m] of map) if (map !== katalog.karakter) assert.ok(m.keterangan, id);
+});
+
+test('draft hanya ikut dengan includeDrafts dan tidak menimpa aset lama', () => {
+  const dirs = ['uji-draf', 'dompet'].map((id) => new URL(`../library/drafts/props/${id}/`, import.meta.url));
+  const dibuat = [];
+  try {
+    for (const dir of dirs) {
+      // Draf asli dengan nama sama tidak boleh tertimpa atau terhapus oleh test.
+      if (!mkdirSync(dir, { recursive: true })) continue;
+      dibuat.push(dir);
+      writeFileSync(new URL('meta.json', dir), '{"keterangan":"draf"}');
+    }
+    assert.equal(loadCatalog().properti.has('uji-draf'), false);
+    const k = loadCatalog({ includeDrafts: true });
+    assert.equal(k.properti.get('uji-draf').draft, true);
+    assert.equal(k.properti.get('dompet').draft, undefined);
+  } finally {
+    for (const dir of dibuat) {
+      rmSync(new URL('meta.json', dir), { force: true });
+      rmdirSync(dir);
+    }
+    try { rmdirSync(new URL('../library/drafts/props/', import.meta.url)); } catch { /* masih ada draf lain */ }
+  }
+});

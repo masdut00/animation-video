@@ -1,0 +1,12 @@
+{
+  "id": "narrator",
+  "nama": "Narator",
+  "sifat": "Pencerita yang hangat dan dramatis.",
+  "keterangan": "Hanya suara, tidak pernah tampil di layar.",
+  "hanyaSuara": true,
+  "emosi": "curious",
+  "suara_bawaan": {
+    "penyedia": "gemini",
+    "profil": "narrator"
+  }
+}

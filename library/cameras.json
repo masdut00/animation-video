@@ -1,0 +1,20 @@
+{
+"kamera": [
+  {"id":"lebar","keterangan":"Seluruh badan dan latar, untuk membuka adegan atau saat berjalan."},
+  {"id":"berdua","keterangan":"Dua tokoh setengah badan dalam satu bingkai."},
+  {"id":"rendah","keterangan":"Dari bawah, membuat suasana mengancam atau gagah."},
+  {"id":"atas","keterangan":"Dari atas, membuat tokoh terlihat kecil atau terjebak."},
+  {"id":"dekat","target":"karakter","keterangan":"Kepala dan bahu satu tokoh: \"dekat:<karakter>\"."},
+  {"id":"sangat-dekat","target":"karakter","keterangan":"Wajah memenuhi layar, untuk kejutan: \"sangat-dekat:<karakter>\"."},
+  {"id":"bahu","target":"karakter","keterangan":"Dari balik bahu satu tokoh: \"bahu:<karakter>\"."},
+  {"id":"detail","target":"properti","keterangan":"Benda penting diperbesar: \"detail:<properti>\"."}
+],
+"gerak": [
+  {"id":"tetap","keterangan":"Kamera diam."},
+  {"id":"maju-pelan","keterangan":"Mendekat perlahan, menambah ketegangan."},
+  {"id":"mundur-pelan","keterangan":"Menjauh perlahan, membuka keadaan."},
+  {"id":"geser-kiri","keterangan":"Bergeser perlahan ke kiri."},
+  {"id":"geser-kanan","keterangan":"Bergeser perlahan ke kanan."},
+  {"id":"memutar","keterangan":"Mengitari sedikit, untuk rasa tidak tenang."}
+]
+}

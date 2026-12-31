@@ -1,0 +1,29 @@
+{
+  "id": "bimo",
+  "nama": "Bimo",
+  "sifat": "Energik, ceroboh, mudah panik, dan sangat ekspresif.",
+  "keterangan": "Pemuda jabrik berkaus jingga, pemeran utama yang kocak.",
+  "badan": {
+    "tinggi": 1,
+    "lebar": 1,
+    "kepala": 1
+  },
+  "warna": {
+    "kulit": "#fbe3c6",
+    "kulit2": "#e9b98c",
+    "rambut": "#5b2f22",
+    "baju": "#ffb52e",
+    "baju2": "#e57a1f",
+    "motif": "#fff3d6",
+    "celana": "#3f6fb5",
+    "sepatu": "#e2483d"
+  },
+  "rambut": "jabrik",
+  "baju": "kaus-garis",
+  "aksesori": [],
+  "emosi": "excited",
+  "suara_bawaan": {
+    "penyedia": "gemini",
+    "profil": "bimo"
+  }
+}

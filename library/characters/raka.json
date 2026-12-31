@@ -1,0 +1,30 @@
+{
+  "id": "raka",
+  "nama": "Raka",
+  "sifat": "Tenang, cerdas, dan sarkastik.",
+  "keterangan": "Sahabat Bimo berkacamata dan berkemeja toska, komentator datar.",
+  "badan": {
+    "tinggi": 1,
+    "lebar": 1,
+    "kepala": 1
+  },
+  "warna": {
+    "kulit": "#f3d3b0",
+    "kulit2": "#cf9a6c",
+    "rambut": "#2a2742",
+    "baju": "#2fa39a",
+    "baju2": "#186a70",
+    "celana": "#3a3650",
+    "sepatu": "#f1efe6"
+  },
+  "rambut": "belah-samping",
+  "baju": "kemeja",
+  "aksesori": [
+    "kacamata"
+  ],
+  "emosi": "sarcastic",
+  "suara_bawaan": {
+    "penyedia": "gemini",
+    "profil": "raka"
+  }
+}

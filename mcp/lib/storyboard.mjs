@@ -1,0 +1,197 @@
+import { readFileSync } from 'node:fs';
+import { z } from 'zod';
+
+const py = readFileSync(new URL('../../engines/audio/voice_engine/emotion_controller.py', import.meta.url), 'utf8');
+const daftarPy = (nama) => {
+  const blok = py.match(new RegExp(`^${nama}\\b[^{]*\\{([\\s\\S]*?)^\\}`, 'm'))?.[1] ?? '';
+  const hasil = [...blok.matchAll(/^\s+"(\w+)":/gm)].map((m) => m[1]);
+  if (!hasil.length) throw new Error(`${nama} tidak ditemukan di emotion_controller.py`);
+  return hasil;
+};
+export const EMOSI = daftarPy('SUPPORTED_EMOTIONS');
+export const GAYA = daftarPy('SUPPORTED_DELIVERIES');
+export const EFEK = ['garis-kejut', 'getar', 'gelap', 'kabut'];
+const GANTUNG = ['terpotong', 'rahasia', 'pilihan', 'pertanyaan'];
+const MAKS_HURUF = 90;
+
+// dipakai juga oleh penyusun timeline supaya "kata:" dicocokkan dengan cara yang sama
+export const normalKata = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+
+const nama = z.string().min(1);
+const bentuk = z.strictObject({
+  episode: z.int().positive(),
+  judul: nama,
+  latar_default: nama.optional(),
+  adegan: z.array(z.strictObject({
+    // id dipakai sebagai nama file suara
+    id: z.string().regex(/^[a-z0-9-]+$/, { error: 'Id adegan hanya boleh huruf kecil, angka, dan "-"' }),
+    latar: nama.optional(),
+    suasana: nama.optional(),
+    musik: nama.optional(),
+    pemain: z.array(z.strictObject({ karakter: nama, posisi: nama })),
+    shot: z.array(z.strictObject({
+      kamera: nama,
+      gerak_kamera: nama.optional(),
+      durasi: z.number().min(0.5).max(6).optional(),
+      dialog: z.strictObject({
+        karakter: nama,
+        teks: z.string().trim().min(1),
+        emosi: nama.optional(),
+        gaya: nama.optional(),
+        tekanan: z.array(nama).optional(),
+      }).optional(),
+      aksi: z.array(z.strictObject({
+        karakter: nama,
+        gerakan: nama.optional(),
+        ekspresi: nama.optional(),
+        pada: nama.optional(),
+        ke: nama.optional(),
+        properti: nama.optional(),
+      })).optional(),
+      efek: z.array(nama).optional(),
+      sfx: z.array(z.union([nama, z.strictObject({ id: nama, pada: nama.optional() })], {
+        error: 'Isi dengan nama efek suara, atau { "id": ..., "pada": ... }',
+      })).optional(),
+    })).min(1),
+  })).min(1),
+  akhir: z.strictObject({ jenis: nama, teks: z.string().optional() }),
+});
+const bahasa = z.locales.id().localeError;
+
+const jalur = (path) => path.reduce((s, k) => (typeof k === 'number' ? `${s}[${k}]` : s ? `${s}.${k}` : k), '') || 'storyboard';
+
+function jarak(a, b) {
+  let baris = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const baru = [i];
+    for (let j = 1; j <= b.length; j++) baru[j] = Math.min(baru[j - 1] + 1, baris[j] + 1, baris[j - 1] + (a[i - 1] !== b[j - 1]));
+    baris = baru;
+  }
+  return baris[b.length];
+}
+
+export function validateStoryboard(json, catalog, { episodeTerakhir }) {
+  const kesalahan = [];
+  const peringatan = [];
+  const hasil = () => ({ ok: !kesalahan.length, kesalahan, peringatan });
+  const salah = (lokasi, pesan) => { kesalahan.push({ lokasi, pesan }); };
+  const ingat = (lokasi, pesan) => { peringatan.push({ lokasi, pesan }); };
+
+  const parsed = bentuk.safeParse(json, { error: bahasa });
+  if (!parsed.success) {
+    for (const i of parsed.error.issues) salah(jalur(i.path), i.message);
+    return hasil();
+  }
+  const sb = parsed.data;
+
+  const kenal = (lokasi, jenis, id, pilihan) => {
+    const semua = [...pilihan];
+    if (semua.includes(id)) return true;
+    const [dekat] = semua.map((p) => [jarak(id, p), p]).sort((x, y) => x[0] - y[0]);
+    const saran = dekat && dekat[0] <= 3 ? ` Maksudmu "${dekat[1]}"?` : ` Pilihan: ${semua.join(', ')}.`;
+    salah(lokasi, `${jenis} "${id}" tidak dikenal.${saran}`);
+    return false;
+  };
+  const cekPada = (lokasi, pada, teks) => {
+    if (pada === undefined || pada === 'awal' || pada === 'akhir') return;
+    if (!pada.startsWith('kata:')) return salah(lokasi, `"pada" berisi "awal", "akhir", atau "kata:<kata>", bukan "${pada}".`);
+    const kata = normalKata(pada.slice(5));
+    if (!teks) return salah(lokasi, '"kata:" hanya bisa dipakai di shot yang punya dialog.');
+    if (!kata || !teks.split(/\s+/).some((k) => normalKata(k) === kata)) salah(lokasi, `Kata "${pada.slice(5)}" tidak ada di dialog shot ini.`);
+  };
+
+  if (sb.latar_default !== undefined) kenal('latar_default', 'Latar', sb.latar_default, catalog.latar.keys());
+
+  const idAdegan = new Set();
+  sb.adegan.forEach((adegan, a) => {
+    const di = `adegan[${a}]`;
+    if (idAdegan.has(adegan.id)) salah(`${di}.id`, `Id adegan "${adegan.id}" dipakai dua kali.`);
+    idAdegan.add(adegan.id);
+
+    const idLatar = adegan.latar ?? sb.latar_default;
+    if (idLatar === undefined) salah(`${di}.latar`, 'Isi "latar" di adegan ini atau "latar_default".');
+    else if (adegan.latar !== undefined) kenal(`${di}.latar`, 'Latar', idLatar, catalog.latar.keys());
+    const latar = catalog.latar.get(idLatar);
+    if (latar && adegan.suasana !== undefined) kenal(`${di}.suasana`, 'Suasana', adegan.suasana, latar.suasana ?? []);
+    if (adegan.musik !== undefined) kenal(`${di}.musik`, 'Musik', adegan.musik, catalog.musik.keys());
+    const titik = (lokasi, id) => { if (latar) kenal(lokasi, 'Posisi', id, Object.keys(latar.titik ?? {})); };
+
+    const pemain = new Set();
+    const terisi = new Set();
+    adegan.pemain.forEach((p, i) => {
+      const lok = `${di}.pemain[${i}]`;
+      titik(`${lok}.posisi`, p.posisi);
+      if (terisi.has(p.posisi)) ingat(`${lok}.posisi`, `Posisi "${p.posisi}" dipakai lebih dari satu pemain.`);
+      terisi.add(p.posisi);
+      if (!kenal(`${lok}.karakter`, 'Karakter', p.karakter, catalog.karakter.keys())) return;
+      if (catalog.karakter.get(p.karakter).hanyaSuara) salah(`${lok}.karakter`, `"${p.karakter}" hanya suara, tidak bisa tampil sebagai pemain.`);
+      if (pemain.has(p.karakter)) salah(`${lok}.karakter`, `"${p.karakter}" tercantum dua kali di adegan ini.`);
+      pemain.add(p.karakter);
+    });
+    const hadir = (lokasi, id) => {
+      if (!kenal(lokasi, 'Karakter', id, catalog.karakter.keys())) return;
+      if (!pemain.has(id)) salah(lokasi, `"${id}" tidak ada di "pemain" adegan ini.`);
+    };
+
+    adegan.shot.forEach((shot, s) => {
+      const lok = `${di}.shot[${s}]`;
+      const { dialog } = shot;
+
+      const [dasar, ...sisa] = shot.kamera.split(':');
+      const sasaran = sisa.join(':');
+      if (kenal(`${lok}.kamera`, 'Kamera', dasar, catalog.kamera.keys())) {
+        const { target } = catalog.kamera.get(dasar);
+        if (!target) {
+          if (sisa.length) salah(`${lok}.kamera`, `Kamera "${dasar}" tidak memakai sasaran.`);
+        } else if (!sasaran) salah(`${lok}.kamera`, `Kamera "${dasar}" butuh sasaran: "${dasar}:<${target}>".`);
+        else if (target === 'karakter') hadir(`${lok}.kamera`, sasaran);
+        else kenal(`${lok}.kamera`, 'Properti', sasaran, catalog.properti.keys());
+      }
+      if (shot.gerak_kamera !== undefined) kenal(`${lok}.gerak_kamera`, 'Gerak kamera', shot.gerak_kamera, catalog.gerakKamera.keys());
+
+      if (!dialog && shot.durasi === undefined) salah(lok, 'Shot tanpa dialog wajib punya "durasi" (0.5-6 detik).');
+      if (dialog && shot.durasi !== undefined) ingat(`${lok}.durasi`, '"durasi" diabaikan karena shot punya dialog.');
+      if (dialog) {
+        if (kenal(`${lok}.dialog.karakter`, 'Karakter', dialog.karakter, catalog.karakter.keys())
+          && !pemain.has(dialog.karakter) && !catalog.karakter.get(dialog.karakter).hanyaSuara) {
+          salah(`${lok}.dialog.karakter`, `"${dialog.karakter}" tidak ada di "pemain" adegan ini.`);
+        }
+        if (dialog.emosi !== undefined) kenal(`${lok}.dialog.emosi`, 'Emosi', dialog.emosi, EMOSI);
+        if (dialog.gaya !== undefined) kenal(`${lok}.dialog.gaya`, 'Gaya', dialog.gaya, GAYA);
+        if (dialog.teks.length > MAKS_HURUF) ingat(`${lok}.dialog.teks`, `Dialog ${dialog.teks.length} huruf, sebaiknya maksimal ${MAKS_HURUF}.`);
+        const teks = dialog.teks.split(/\s+/).map(normalKata).join(' ');
+        dialog.tekanan?.forEach((t, i) => {
+          if (!` ${teks} `.includes(` ${t.split(/\s+/).map(normalKata).join(' ')} `)) ingat(`${lok}.dialog.tekanan[${i}]`, `"${t}" tidak ada di dialog.`);
+        });
+      }
+
+      shot.aksi?.forEach((aksi, i) => {
+        const la = `${lok}.aksi[${i}]`;
+        hadir(`${la}.karakter`, aksi.karakter);
+        if (aksi.gerakan === undefined && aksi.ekspresi === undefined && aksi.properti === undefined) salah(la, 'Aksi butuh "gerakan", "ekspresi", atau "properti".');
+        if (aksi.ekspresi !== undefined) kenal(`${la}.ekspresi`, 'Ekspresi', aksi.ekspresi, catalog.ekspresi.keys());
+        if (aksi.properti !== undefined) kenal(`${la}.properti`, 'Properti', aksi.properti, catalog.properti.keys());
+        if (aksi.ke !== undefined) titik(`${la}.ke`, aksi.ke);
+        if (aksi.gerakan === undefined || kenal(`${la}.gerakan`, 'Gerakan', aksi.gerakan, catalog.gerakan.keys())) {
+          const pindah = catalog.gerakan.get(aksi.gerakan)?.butuhPosisi;
+          if (pindah && aksi.ke === undefined) salah(`${la}.ke`, `Gerakan "${aksi.gerakan}" butuh "ke" (posisi tujuan).`);
+          if (!pindah && aksi.ke !== undefined) salah(`${la}.ke`, '"ke" hanya untuk gerakan yang berpindah, misalnya "jalan".');
+        }
+        cekPada(`${la}.pada`, aksi.pada, dialog?.teks);
+      });
+      shot.efek?.forEach((efek, i) => kenal(`${lok}.efek[${i}]`, 'Efek', efek, EFEK));
+      shot.sfx?.forEach((sfx, i) => {
+        const bunyi = typeof sfx === 'string' ? { id: sfx } : sfx;
+        kenal(`${lok}.sfx[${i}]`, 'Efek suara', bunyi.id, catalog.sfx.keys());
+        cekPada(`${lok}.sfx[${i}].pada`, bunyi.pada, dialog?.teks);
+      });
+    });
+  });
+
+  if (episodeTerakhir) {
+    if (sb.akhir.jenis !== 'tuntas') salah('akhir.jenis', 'Episode terakhir harus ditutup dengan jenis "tuntas".');
+  } else if (!GANTUNG.includes(sb.akhir.jenis)) {
+    salah('akhir.jenis', `Episode ini belum yang terakhir, akhirnya harus menggantung: ${GANTUNG.join(', ')}.`);
+  }
+  return hasil();
+}

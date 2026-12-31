@@ -1,0 +1,17 @@
+{
+"sfx": [
+  {"id":"deg","file":"audio/sfx/deg.wav","keterangan":"Dentum jantung untuk kaget atau kenyataan pahit."},
+  {"id":"wus","file":"audio/sfx/wus.wav","keterangan":"Desiran gerak cepat."},
+  {"id":"plop","file":"audio/sfx/plop.wav","keterangan":"Bunyi kecil saat benda atau ide muncul."},
+  {"id":"tepuk","file":"audio/sfx/tepuk.wav","keterangan":"Tepukan tangan."},
+  {"id":"listrik","file":"audio/sfx/listrik.wav","keterangan":"Percikan listrik, lampu berkedip."},
+  {"id":"ketuk-pintu","file":"audio/sfx/ketuk-pintu.wav","keterangan":"Ketukan di pintu."},
+  {"id":"jangkrik","file":"audio/sfx/jangkrik.wav","keterangan":"Jangkrik malam atau suasana canggung."}
+],
+"musik": [
+  {"id":"santai","file":"audio/musik/santai.wav","keterangan":"Ringan dan riang untuk obrolan atau komedi."},
+  {"id":"tegang","file":"audio/musik/tegang.wav","keterangan":"Denyut pelan yang membuat waswas."},
+  {"id":"sedih","file":"audio/musik/sedih.wav","keterangan":"Lembut dan muram."},
+  {"id":"horor","file":"audio/musik/horor.wav","keterangan":"Dengung dingin yang mencekam."}
+]
+}

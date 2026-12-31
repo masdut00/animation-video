@@ -1,0 +1,31 @@
+{
+  "id": "nek-ipah",
+  "nama": "Nek Ipah",
+  "sifat": "Ramah, jeli, dan tahu lebih banyak daripada yang ia ucapkan.",
+  "keterangan": "Nenek pendek dan lebar berkerudung ungu.",
+  "badan": {
+    "tinggi": 0.78,
+    "lebar": 1.2,
+    "kepala": 1
+  },
+  "warna": {
+    "kulit": "#ecc39c",
+    "kulit2": "#c08a62",
+    "rambut": "#c9c6d3",
+    "kerudung": "#7b4f8f",
+    "baju": "#d9777f",
+    "baju2": "#a94a63",
+    "celana": "#5a3d5c",
+    "sepatu": "#8a5a44"
+  },
+  "rambut": "kerudung",
+  "baju": "daster",
+  "aksesori": [
+    "kacamata-baca"
+  ],
+  "emosi": "happy",
+  "suara_bawaan": {
+    "penyedia": "gemini",
+    "profil": null
+  }
+}

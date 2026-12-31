@@ -1,0 +1,460 @@
+{
+  "episode": 1,
+  "judul": "Surat di Tiang Gang",
+  "latar_default": "gang-siang",
+  "adegan": [
+    {
+      "id": "a01",
+      "latar": "gang-siang",
+      "suasana": "senja",
+      "musik": "santai",
+      "pemain": [
+        {
+          "karakter": "bimo",
+          "posisi": "kiri"
+        },
+        {
+          "karakter": "raka",
+          "posisi": "kanan"
+        }
+      ],
+      "shot": [
+        {
+          "kamera": "lebar",
+          "gerak_kamera": "maju-pelan",
+          "dialog": {
+            "karakter": "narrator",
+            "teks": "Sore itu Bimo kehilangan dompet. Di dalamnya ada kunci titipan.",
+            "emosi": "curious",
+            "gaya": "cinematic_narration",
+            "tekanan": [
+              "kunci"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "garuk-kepala",
+              "ekspresi": "panik"
+            },
+            {
+              "karakter": "raka",
+              "gerakan": "diam",
+              "ekspresi": "datar"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:bimo",
+          "gerak_kamera": "maju-pelan",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Waduh, gawat! Kunci rumah Nek Ipah ikut hilang, Rak!",
+            "emosi": "nervous",
+            "gaya": "cartoon_exaggerated",
+            "tekanan": [
+              "gawat"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "kaget",
+              "ekspresi": "panik"
+            },
+            {
+              "karakter": "raka",
+              "gerakan": "lipat-tangan",
+              "ekspresi": "datar",
+              "pada": "kata:Kunci"
+            }
+          ],
+          "efek": [
+            "garis-kejut"
+          ],
+          "sfx": [
+            "deg"
+          ]
+        },
+        {
+          "kamera": "dekat:raka",
+          "dialog": {
+            "karakter": "raka",
+            "teks": "Hebat. Baru dititipi sehari, Nenek sudah terancam tidur di teras.",
+            "emosi": "sarcastic",
+            "gaya": "relaxed",
+            "tekanan": [
+              "teras"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "raka",
+              "gerakan": "bicara",
+              "ekspresi": "sinis"
+            },
+            {
+              "karakter": "bimo",
+              "gerakan": "diam",
+              "ekspresi": "malu",
+              "pada": "kata:Nenek"
+            }
+          ]
+        },
+        {
+          "kamera": "berdua",
+          "dialog": {
+            "karakter": "raka",
+            "teks": "Tadi siang lu pamer isi dompet di dekat tiang itu. Coba cek.",
+            "emosi": "confident",
+            "gaya": "serious",
+            "tekanan": [
+              "tiang"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "raka",
+              "gerakan": "menunjuk",
+              "ekspresi": "datar",
+              "pada": "kata:tiang"
+            }
+          ]
+        },
+        {
+          "kamera": "lebar",
+          "durasi": 2,
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "jalan",
+              "ekspresi": "panik",
+              "ke": "tiang"
+            }
+          ],
+          "sfx": [
+            "wus"
+          ]
+        },
+        {
+          "kamera": "detail:surat",
+          "gerak_kamera": "maju-pelan",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Ada surat! Katanya, dompetmu aman. Pulanglah sebelum gelap.",
+            "emosi": "curious",
+            "gaya": "dramatic",
+            "tekanan": [
+              "aman"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "bicara",
+              "ekspresi": "takut",
+              "properti": "surat"
+            }
+          ],
+          "sfx": [
+            {
+              "id": "plop",
+              "pada": "awal"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a02",
+      "latar": "ruang-tamu",
+      "suasana": "siang",
+      "musik": "tegang",
+      "pemain": [
+        {
+          "karakter": "bimo",
+          "posisi": "sofa-kiri"
+        },
+        {
+          "karakter": "raka",
+          "posisi": "sofa-kanan"
+        },
+        {
+          "karakter": "nek-ipah",
+          "posisi": "balik-pintu"
+        }
+      ],
+      "shot": [
+        {
+          "kamera": "lebar",
+          "durasi": 1.5,
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "duduk",
+              "ekspresi": "takut"
+            },
+            {
+              "karakter": "raka",
+              "gerakan": "duduk",
+              "ekspresi": "datar"
+            },
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "jalan",
+              "ekspresi": "senang",
+              "ke": "tengah"
+            }
+          ],
+          "sfx": [
+            "ketuk-pintu"
+          ]
+        },
+        {
+          "kamera": "dekat:nek-ipah",
+          "dialog": {
+            "karakter": "nek-ipah",
+            "teks": "Minum dulu tehnya. Kok muka kalian seperti habis dikejar utang?",
+            "emosi": "happy",
+            "gaya": "relaxed",
+            "tekanan": [
+              "utang"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "bicara",
+              "ekspresi": "senang"
+            }
+          ]
+        },
+        {
+          "kamera": "bahu:nek-ipah",
+          "dialog": {
+            "karakter": "raka",
+            "teks": "Bukan utang, Nek. Kunci Nenek cuma sedang... jalan-jalan.",
+            "emosi": "embarrassed",
+            "gaya": "funny",
+            "tekanan": [
+              "jalan-jalan"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "raka",
+              "gerakan": "garuk-kepala",
+              "ekspresi": "malu",
+              "pada": "kata:Kunci"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:bimo",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Raka! Katanya mau bilang pelan-pelan! Itu bukan pelan-pelan!",
+            "emosi": "frustrated",
+            "gaya": "shouting",
+            "tekanan": [
+              "bukan"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "menunjuk",
+              "ekspresi": "marah"
+            }
+          ],
+          "efek": [
+            "getar"
+          ]
+        },
+        {
+          "kamera": "detail:kunci",
+          "dialog": {
+            "karakter": "nek-ipah",
+            "teks": "Kunci gantungan merah? Dari tadi siang sudah ada di meja Nenek.",
+            "emosi": "confused",
+            "gaya": "playful",
+            "tekanan": [
+              "meja"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "menunjuk",
+              "ekspresi": "datar",
+              "properti": "kunci"
+            }
+          ],
+          "sfx": [
+            "plop"
+          ]
+        },
+        {
+          "kamera": "berdua",
+          "gerak_kamera": "mundur-pelan",
+          "dialog": {
+            "karakter": "raka",
+            "teks": "Tunggu. Kalau kuncinya di sini, siapa yang pegang dompet Bimo?",
+            "emosi": "curious",
+            "gaya": "serious",
+            "tekanan": [
+              "siapa"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "raka",
+              "gerakan": "bersandar",
+              "ekspresi": "takut"
+            },
+            {
+              "karakter": "bimo",
+              "gerakan": "kaget",
+              "ekspresi": "takut",
+              "pada": "kata:siapa"
+            }
+          ],
+          "sfx": [
+            {
+              "id": "deg",
+              "pada": "kata:siapa"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a03",
+      "latar": "gang-malam",
+      "suasana": "mencekam",
+      "musik": "horor",
+      "pemain": [
+        {
+          "karakter": "bimo",
+          "posisi": "kiri"
+        },
+        {
+          "karakter": "raka",
+          "posisi": "kanan"
+        },
+        {
+          "karakter": "nek-ipah",
+          "posisi": "tiang"
+        }
+      ],
+      "shot": [
+        {
+          "kamera": "atas",
+          "gerak_kamera": "memutar",
+          "dialog": {
+            "karakter": "narrator",
+            "teks": "Malamnya mereka kembali. Dompet itu tergeletak tepat di bawah lampu.",
+            "emosi": "scared",
+            "gaya": "cinematic_narration",
+            "tekanan": [
+              "lampu"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "diam",
+              "ekspresi": "takut",
+              "properti": "dompet"
+            },
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "mengintip",
+              "ekspresi": "datar"
+            }
+          ],
+          "efek": [
+            "kabut"
+          ],
+          "sfx": [
+            "jangkrik"
+          ]
+        },
+        {
+          "kamera": "dekat:bimo",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Rak, isinya foto gue lagi tidur. Siapa yang motret dari kamar gue?",
+            "emosi": "scared",
+            "gaya": "whispering",
+            "tekanan": [
+              "tidur"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "bicara",
+              "ekspresi": "takut",
+              "properti": "dompet"
+            }
+          ]
+        },
+        {
+          "kamera": "rendah",
+          "gerak_kamera": "maju-pelan",
+          "dialog": {
+            "karakter": "nek-ipah",
+            "teks": "Jangan menoleh, Nak. Yang memotret sedang berdiri di belakang kalian.",
+            "emosi": "nervous",
+            "gaya": "whispering",
+            "tekanan": [
+              "belakang"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "menunjuk",
+              "ekspresi": "takut",
+              "pada": "kata:belakang"
+            }
+          ],
+          "efek": [
+            "gelap"
+          ],
+          "sfx": [
+            "listrik"
+          ]
+        },
+        {
+          "kamera": "sangat-dekat:bimo",
+          "durasi": 2,
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "kaget",
+              "ekspresi": "panik"
+            },
+            {
+              "karakter": "raka",
+              "gerakan": "kaget",
+              "ekspresi": "panik"
+            }
+          ],
+          "efek": [
+            "garis-kejut",
+            "getar"
+          ],
+          "sfx": [
+            "deg"
+          ]
+        }
+      ]
+    }
+  ],
+  "akhir": {
+    "jenis": "terpotong",
+    "teks": "BERSAMBUNG"
+  }
+}
