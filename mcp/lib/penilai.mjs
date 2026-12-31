@@ -5,6 +5,8 @@ export const LULUS = 75;
 
 const FATAL = 30; // satu cacat besar saja sudah cukup untuk menolak naskah
 const TEGANG = ['sad', 'angry', 'surprised', 'nervous', 'scared', 'embarrassed', 'disappointed', 'frustrated'];
+// belum tentu datar: rahasia dan teka-teki sering diucapkan begini, jadi potongannya kecil
+const SAMAR = ['curious', 'mischievous', 'sarcastic', 'confused'];
 const WAJAH_TEGANG = ['panik', 'sedih', 'marah', 'takut', 'malu'];
 const EFEK_KEJUT = ['garis-kejut', 'getar', 'gelap', 'petir'], BUNYI_KEJUT = ['deg', 'guntur', 'listrik', 'ketuk-pintu'];
 // emosi suara yang bertolak belakang dengan wajah; pasangan yang hanya kurang tepat dibiarkan
@@ -41,11 +43,14 @@ export function nilaiNaskah(sb, catalog) {
     || s.efek.some((x) => EFEK_KEJUT.includes(x)) || s.sfx.some((x) => BUNYI_KEJUT.includes(x));
   const lainDari = (s, id) => s.adegan.pemain.find((p) => p.karakter !== id)?.karakter;
 
+  const samar = (s) => SAMAR.includes(s.dialog?.emosi) || /\.\.\.|…/.test(s.dialog?.teks ?? '');
+  const contohTokoh = shots.flatMap((s) => s.adegan.pemain)[0]?.karakter ?? 'bimo', contohBenda = [...catalog.properti.keys()][0];
+
   // ---------- pancingan ----------
   const awal = shots.filter((s) => s.dari < 3), pertama = awal.find((s) => s.dialog), sapa = pertama && SAPAAN.test(pertama.dialog.teks.trim());
   if (sapa || !awal.some((s) => tegang(s) || s.dialog?.teks.includes('?'))) {
-    lapor(sapa && awal.some(tegang) ? 10 : FATAL, (sapa ? pertama : shots[0]).lok, sapa ? `Naskah dibuka dengan sapaan atau perkenalan ("${pertama.dialog.teks}"). Penonton pergi sebelum masalahnya terlihat.` : 'Tidak ada pancingan dalam 3 detik pertama: belum ada masalah, pertanyaan, atau reaksi kuat.',
-      'Buka dengan masalahnya, misalnya dialog "Kuncinya hilang!" dengan "emosi": "nervous", "aksi": [{"karakter": "<tokoh>", "gerakan": "kaget", "ekspresi": "panik"}], dan "sfx": [{"id": "deg"}].');
+    lapor((sapa ? awal.some(tegang) : awal.some(samar)) ? 10 : FATAL, (sapa ? pertama : shots[0]).lok, sapa ? `Naskah dibuka dengan sapaan atau perkenalan ("${pertama.dialog.teks}"). Penonton pergi sebelum masalahnya terlihat.` : 'Tidak ada pancingan dalam 3 detik pertama: belum ada masalah, pertanyaan, atau reaksi kuat.',
+      `Buka dengan masalahnya, misalnya dialog "Kuncinya hilang!" dengan "emosi": "nervous", "aksi": [{"karakter": "${(pertama ?? shots[0]).adegan.pemain[0]?.karakter ?? contohTokoh}", "gerakan": "kaget", "ekspresi": "panik"}], dan "sfx": [{"id": "deg"}].`);
   }
   if (!shots[0].dialog && shots[0].lama > 2.5) lapor(5, `${shots[0].lok}.durasi`, `Naskah dibuka dengan ${shots[0].durasi} detik tanpa suara tokoh.`, 'Isi "durasi": 1.5 atau kurang, atau mulai dengan dialog.');
 
@@ -72,7 +77,7 @@ export function nilaiNaskah(sb, catalog) {
     const tampil = s.adegan.pemain.some((p) => p.karakter === siapa), lain = lainDari(s, siapa);
     const ganti = !tampil ? 'lebar' : kamera.isi !== 'dekat' ? `dekat:${siapa}` : lain ? `bahu:${lain}` : 'rendah';
     lapor(kamera.bagian > 0.6 || ragam < 3 ? FATAL : 10, `${s.lok}.kamera`, `Kamera monoton: ${kamera.n} dari ${shots.length} shot memakai "${kamera.isi}", dan hanya ${ragam} jenis kamera dipakai.`,
-      `Pakai minimal 4 jenis di seluruh episode. Misalnya isi ${s.lok}.kamera dengan "${ganti}". Buka tempat dengan "lebar", ucapan penting dengan "dekat:<tokoh>", kejutan dengan "sangat-dekat:<tokoh>", benda dengan "detail:<benda>".`);
+      `Pakai minimal 4 jenis di seluruh episode. Misalnya isi ${s.lok}.kamera dengan "${ganti}". Buka tempat dengan "lebar", ucapan penting dengan "dekat:${contohTokoh}", kejutan dengan "sangat-dekat:${contohTokoh}", benda dengan "detail:${contohBenda}".`);
   }
   const ulang = shots.filter((s, i) => shots[i - 1]?.adegan === s.adegan && shots[i - 1].kamera === s.kamera);
   if (ulang.length) lapor(Math.min(12, 4 * ulang.length), `${ulang[0].lok}.kamera`, `${ulang.length} kali kamera sama persis dengan shot sebelumnya, jadi gambarnya terasa tidak berganti.`, `Ganti "${ulang[0].kamera}" di ${ulang[0].lok} dengan kamera lain, misalnya "${ulang[0].dasar === 'berdua' || ulang[0].adegan.pemain.length < 2 ? 'lebar' : 'berdua'}".`);
@@ -106,7 +111,7 @@ export function nilaiNaskah(sb, catalog) {
   if (berteman.length > 3 && ditanggapi / berteman.length < 0.35) {
     lapor(ditanggapi ? 10 : 20, `${sepi[0].lok}.aksi`, `Lawan bicara seperti patung: hanya ${ditanggapi} dari ${berteman.length} dialog yang ditanggapi tokoh lain.`, `Tambah aksi pendengar, misalnya {"karakter": "${lainDari(sepi[0], sepi[0].dialog.karakter)}", "ekspresi": "malu", "pada": "akhir"}, atau shot reaksi tanpa dialog sesudahnya.`);
   }
-  if (!senyap.length) lapor(6, 'adegan', 'Tidak ada satu pun shot tanpa dialog, jadi kejutan dan lelucon tidak punya jeda.', 'Tambah shot tepat sebelum atau sesudah kejutan: {"kamera": "sangat-dekat:<tokoh>", "durasi": 1.5, "aksi": [{"karakter": "<tokoh>", "gerakan": "kaget", "ekspresi": "panik"}]}.');
+  if (!senyap.length) lapor(6, 'adegan', 'Tidak ada satu pun shot tanpa dialog, jadi kejutan dan lelucon tidak punya jeda.', `Tambah shot tepat sebelum atau sesudah kejutan: {"kamera": "sangat-dekat:${contohTokoh}", "durasi": 1.5, "aksi": [{"karakter": "${contohTokoh}", "gerakan": "kaget", "ekspresi": "panik"}]}.`);
 
   let patung = 0;
   sb.adegan.forEach((adegan, a) => {
@@ -145,11 +150,11 @@ export function nilaiNaskah(sb, catalog) {
 
   // ---------- akhir ----------
   const ujung = shots.at(-1), duaAkhir = bicara.slice(-2);
-  const terbuka = duaAkhir.some((s) => /\?|(\.\.\.|…|-)["'”’]?$/.test(s.dialog.teks.trim())) || (!ujung.dialog && tegang(ujung));
+  const terbuka = duaAkhir.some((s) => /\?|(\.\.\.|…|-)["'”’]?$/.test(s.dialog.teks.trim())) || tegang(ujung) || (duaAkhir.length > 0 && tegang(duaAkhir.at(-1)));
   if (sb.akhir.jenis === 'tuntas') {
     if (bicara.at(-1)?.dialog.teks.trim().endsWith('?')) usul(`${bicara.at(-1).lok}.dialog.teks`, 'Episode terakhir berakhir dengan pertanyaan.', 'Pastikan semua pertanyaan cerita sudah terjawab.');
   } else if (!terbuka) {
-    lapor(FATAL, `${(duaAkhir.at(-1) ?? ujung).lok}.dialog.teks`, 'Episode ini harus menggantung, tetapi akhirnya selesai begitu saja: tidak ada pertanyaan atau kejutan di dua dialog terakhir dan shot terakhir.',
+    lapor(duaAkhir.some(samar) ? 10 : FATAL, `${(duaAkhir.at(-1) ?? ujung).lok}.dialog.teks`, 'Episode ini harus menggantung, tetapi akhirnya selesai begitu saja: tidak ada pertanyaan atau kejutan yang jelas di dua dialog terakhir dan shot terakhir.',
       'Akhiri dengan hal baru yang belum terjawab, misalnya dialog "Kalau bukan kamu, siapa yang mengirimnya?", lalu shot reaksi tanpa dialog 1.5-2 detik. Jawabannya baru muncul di episode berikutnya.');
   }
 

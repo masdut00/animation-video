@@ -77,8 +77,7 @@ const TOPIK = {
   simpan_konsep: 'wawancara', atur_pemain: 'dunia-tokoh', simpan_naskah: 'penulis-cerita', ingat_cerita: 'kilas-balik', catat_persetujuan: 'persetujuan',
   buat_suara: 'suara', tutup_episode: 'tutup-episode', ajukan_aset: 'aset-baru',
 };
-function arah(alat, pesan, { contoh = ALAT[alat].contoh(), tanya = null } = {}) {
-  const topik = contoh.gaya ? 'gaya' : TOPIK[alat];
+function arah(alat, pesan, { contoh = ALAT[alat].contoh(), tanya = null, topik = contoh.gaya ? 'gaya' : TOPIK[alat] } = {}) {
   return { alat, contoh, tanya_pemilik: tanya, pesan: topik ? `${pesan} Belum membaca caranya? Panggil panduan ${JSON.stringify({ topik })}.` : pesan };
 }
 
@@ -473,7 +472,7 @@ export const ALAT = {
         }
       };
       try { hasil = saveScript(FOLDER, ep, naskah, cekMutu); } catch (e) {
-        throw e.kesalahan && !e.langkah ? galat('Naskah ditolak. Perbaiki bagian di "kesalahan", lalu kirim lagi naskah lengkap.', { kesalahan: e.kesalahan, alat: 'simpan_naskah' }) : e;
+        throw e.kesalahan && !e.langkah ? galat('Naskah ditolak. Perbaiki bagian di "kesalahan", lalu kirim lagi naskah lengkap.', { kesalahan: e.kesalahan, alat: 'simpan_naskah', topik: 'periksa-naskah' }) : e;
       }
       const { perkiraan_detik, peringatan } = taksir(naskah, s, loadCatalog());
       return { file: fileNaskah(ep), nilai: mutu.nilai, boleh_diperbaiki: [...mutu.masalah, ...mutu.saran], perkiraan_detik, peringatan: [...hasil.peringatan.map((p) => `${p.lokasi}: ${p.pesan}`), ...peringatan] };
@@ -680,7 +679,7 @@ export async function jawab(nama, args) {
   } catch (e) {
     isi = { ok: false, pesan: e.message, ...(e.kesalahan && { kesalahan: e.kesalahan }) };
     const alat = e.alat ?? (e.ulang && nama);
-    langkah = e.langkah ?? (alat && (e.contoh || bisa(alat)) && arah(alat, `Perbaiki isinya, lalu panggil ${alat} lagi.`, { contoh: e.contoh }));
+    langkah = e.langkah ?? (alat && (e.contoh || bisa(alat)) && arah(alat, `Perbaiki isinya, lalu panggil ${alat} lagi.`, { contoh: e.contoh, topik: e.topik }));
   }
   langkah ||= langkahBerikut();
   return { content: [{ type: 'text', text: JSON.stringify({ ...isi, langkah_berikutnya: langkah }) }, ...gambar], ...(!isi.ok && { isError: true }) };

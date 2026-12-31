@@ -144,6 +144,28 @@ test('penilai: fixture dan ketiga contoh lulus dengan jelas', () => {
   }
 });
 
+// Pancingan dan akhir yang diajarkan panduan harus diterima penilai, dengan emosi yang dianjurkan panduan suara.
+test('penilai: kalimat pembuka dan penutup di panduan penulis-cerita tidak ditolak', () => {
+  const teks = baca('panduan/penulis-cerita.md'), tabel = (judul) => teks.split(`## ${judul}`)[1].split('\n## ')[0].split('\n').filter((b) => /^\|.*"/.test(b)).map((b) => b.match(/"([^"]+)" \|$/)[1]);
+  const pembuka = tabel('Pancingan'), penutup = tabel('Akhir yang menggantung');
+  assert.ok(pembuka.length === 5 && penutup.length === 4, JSON.stringify([pembuka, penutup]));
+  for (const [asal, sb] of Object.entries(CONTOH)) for (const emosi of ['curious', 'mischievous', 'scared', 'sad']) {
+    const uji = (kalimat, ubah) => {
+      const naskah = salin(sb);
+      ubah(naskah, { karakter: 'bimo', teks: kalimat, emosi });
+      const { nilai, masalah } = nilaiNaskah(naskah, catalog);
+      assert.ok(nilai >= LULUS, `${asal}, ${emosi}, "${kalimat}": ${nilai} ${JSON.stringify(masalah)}`);
+    };
+    for (const k of pembuka) uji(k, (n, dialog) => { const [s] = n.adegan[0].shot; Object.assign(s, { dialog, aksi: [{ karakter: 'bimo', gerakan: 'bicara' }], sfx: [], efek: [] }); });
+    // berakhir di dialog itu sendiri, atau dengan wajah datar sesudahnya
+    for (const k of penutup) for (const senyap of [false, true]) uji(k, (n, dialog) => {
+      const a = n.adegan.at(-1), i = a.shot.findLastIndex((s) => s.dialog);
+      a.shot = [...a.shot.slice(0, i), { kamera: 'rendah', dialog, aksi: [{ karakter: 'bimo', gerakan: 'bicara' }] }];
+      if (senyap) a.shot.push({ kamera: 'lebar', durasi: 1.5, aksi: [{ karakter: 'bimo', gerakan: 'diam', ekspresi: 'datar' }] });
+    });
+  }
+});
+
 const tiapShot = (sb, fn) => { sb.adegan.forEach((a) => a.shot.forEach((s) => fn(s, a))); return sb; };
 const LEMAH = {
   'semua shot berdua': [/monoton/, (sb) => { sb.adegan = sb.adegan.filter((a) => a.pemain.length > 1); return tiapShot(sb, (s) => { s.kamera = 'berdua'; }); }],
@@ -155,6 +177,10 @@ const LEMAH = {
   'tanpa gerakan': [/kurang bergerak/, (sb) => tiapShot(sb, (s) => s.aksi?.forEach((x) => { if (x.gerakan !== 'duduk') { x.gerakan = 'bicara'; delete x.ke; } }))],
   'tanpa pancingan': [/pancingan|sapaan/, (sb) => {
     Object.assign(sb.adegan[0].shot[0], { dialog: { karakter: 'bimo', teks: 'Halo semuanya, perkenalkan, nama gue Bimo dari gang ini.', emosi: 'happy' }, aksi: [{ karakter: 'bimo', gerakan: 'bicara', ekspresi: 'senang' }], sfx: [], efek: [] });
+    return sb;
+  }],
+  'pembuka tanpa masalah': [/pancingan/, (sb) => {
+    Object.assign(sb.adegan[0].shot[0], { dialog: { karakter: 'bimo', teks: 'Hari ini cuacanya cerah, enak buat jalan-jalan di gang.', emosi: 'happy' }, aksi: [{ karakter: 'bimo', gerakan: 'bicara', ekspresi: 'senang' }], sfx: [], efek: [] });
     return sb;
   }],
   'akhir tanpa pertanyaan': [/menggantung/, (sb) => {
@@ -180,7 +206,7 @@ for (const [nama, [pola, rusak]] of Object.entries(LEMAH)) {
       assert.match(masalah.map((m) => m.pesan).join('\n'), pola, asal);
       for (const m of masalah) {
         assert.match(m.lokasi, /^adegan(\[\d+\](\.\w+(\[\d+\])?)*)?$/, m.lokasi);
-        assert.ok(m.perbaikan.length > 20 && m.potong > 0 && !/undefined|null|NaN/.test(m.pesan + m.perbaikan), JSON.stringify(m));
+        assert.ok(m.perbaikan.length > 20 && m.potong > 0 && !/undefined|null|NaN|</.test(m.pesan + m.perbaikan), JSON.stringify(m));
       }
       assert.deepEqual(masalah.map((m) => m.potong), masalah.map((m) => m.potong).sort((a, b) => b - a), 'yang terbesar di atas');
     }

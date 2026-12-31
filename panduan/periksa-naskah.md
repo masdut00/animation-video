@@ -32,12 +32,21 @@ Semua sudah benar? Kirim dengan `simpan_naskah`.
 
 ## Bila naskah ditolak
 
-Jawabannya berisi `kesalahan`. Setiap isinya punya:
+Baca kalimat pertama di `pesan`. Ada dua macam penolakan:
+
+| `pesan` | Artinya | Perbaiki dari |
+|---|---|---|
+| "Naskah ditolak" | Ada nama atau bentuk yang salah. Belum dinilai | `pesan` di setiap `kesalahan`: di situ ada nama yang benar |
+| "Naskah belum disimpan: nilainya ..." | Bentuknya benar, tetapi nilainya kurang | `perbaikan` di setiap `kesalahan` |
+
+Sesudah macam pertama beres, macam kedua bisa muncul. Itu biasa.
+
+Isi `kesalahan`:
 
 - `lokasi`: letaknya. `adegan[0].shot[2].kamera` berarti adegan **pertama**, shot **ketiga**, bagian `kamera`. Hitungan mulai dari 0.
 - `pesan`: apa yang salah.
-- `perbaikan`: apa yang harus diisi.
-- `potong`: berapa nilai yang hilang. Perbaiki yang terbesar dulu.
+- `perbaikan`, hanya di macam kedua: apa yang harus diisi.
+- `potong`, hanya di macam kedua: berapa nilai yang hilang. Perbaiki yang terbesar dulu.
 
 Langkah:
 

@@ -208,7 +208,9 @@ test('contoh naskah di langkah_berikutnya benar bentuknya, dan ditolak bila diki
   assert.match(isi.kilas_balik.description, /"episode".*"adegan"/);
   const salah = structuredClone(l.contoh.naskah);
   salah.adegan[0].cuaca = 'hujn';
-  assert.match(JSON.stringify((await ditolak(/Naskah ditolak/, k, 'simpan_naskah', { naskah: salah })).kesalahan), /cuaca.*hujan/);
+  const h = await ditolak(/Naskah ditolak/, k, 'simpan_naskah', { naskah: salah });
+  assert.match(JSON.stringify(h.kesalahan), /cuaca.*hujan/);
+  assert.match(h.l.pesan, /periksa-naskah/);
 });
 
 test('alur palsu konsep sampai tutup berhasil di folder berspasi', async () => {
