@@ -1,4 +1,6 @@
 import GERAKAN from '../../../../library/gestures/index.js';
+import { JANGKAUAN } from '../../../../library/gestures/memeluk.js';
+import { lamaJalan } from '../../../../library/gestures/jalan.js';
 import { SIAP, antisipasi, blink, clamp, ease, hentak, lerp, spr, tumpuan } from '../motion.js';
 import { susulan } from './susulan.js';
 
@@ -108,10 +110,10 @@ const keBusur = ([x, y], sx, sy) => {
   const dx = (x - sx) * Math.sign(sx), dy = y - sy, a = Math.atan2(dy, dx);
   return [a < -2.6 ? a + 2 * Math.PI : a, Math.hypot(dx, dy)];
 };
-function busur(dari, ke, dt, [w, z], sx, sy, lengan) {
+function busur(dari, ke, dt, [w, z], sx, sy, jauh) {
   const [a, r] = keBusur(dari, sx, sy), [b, q] = keBusur(ke, sx, sy);
   // makin panjang lintasannya makin lama tangannya di jalan
-  const u = spr(dt, Math.min(w, (27.5 * lengan) / (Math.abs(b - a) * (r + q) * 0.5 + 1)), z), sudut = lerp(a, b, u), jari = lerp(r, q, u);
+  const u = spr(dt, Math.min(w, jauh / (Math.abs(b - a) * (r + q) * 0.5 + 1)), z), sudut = lerp(a, b, u), jari = lerp(r, q, u);
   return [sx + Math.sign(sx) * jari * Math.cos(sudut), sy + jari * Math.sin(sudut)];
 }
 
@@ -122,15 +124,16 @@ function campur(daftar, t, nilai, badan) {
     for (const k in p) {
       const [w, z, jeda = 0] = PEGAS[k], dt = u - jeda - (WAJAH.has(k) ? 0 : s.siap), maju = spr(dt, w, z);
       if (k === 'tanganL' || k === 'tanganR') {
-        const mundur = s.siap ? p[k].map((v, i) => clamp(antisipasi(u, q[k][i] - v, 0.16), -26, 26)) : [0, 0];
-        p[k] = busur(p[k], q[k], dt, [w, z], k === 'tanganL' ? -badan.bahuX : badan.bahuX, badan.bahuY, badan.lengan).map((v, i) => v + mundur[i]);
+        // refleks: tangan melesat tanpa menunggu ancang-ancang badan
+        const mundur = s.siap && !s.refleks ? p[k].map((v, i) => clamp(antisipasi(u, q[k][i] - v, 0.16, s.siap), -26, 26)) : [0, 0];
+        p[k] = busur(p[k], q[k], s.refleks ? u : dt, [w, z], k === 'tanganL' ? -badan.bahuX : badan.bahuX, badan.bahuY, (s.refleks ? 45 : 27.5) * badan.lengan).map((v, i) => v + mundur[i]);
       } else if (Array.isArray(p[k])) {
         // telapak yang pindah tempat diangkat bergantian, bukan digeser di lantai; saat duduk dan bangkit keduanya menahan badan
         const angkat = Math.min(26, 0.6 * Math.abs(q[k][0] - p[k][0])) * (1 - 0.85 * clamp(turun)) * 4 * clamp(maju) * (1 - clamp(maju));
         p[k] = p[k].map((v, i) => lerp(v, q[k][i], maju) - (i === 1 ? angkat : 0));
       } else p[k] = lerp(p[k], q[k], maju);
     }
-    for (const k in s.ancang) p[k] += antisipasi(u, s.ancang[k], 1);
+    for (const k in s.ancang) p[k] += antisipasi(u, s.ancang[k], 1, s.siap);
   }
   return p;
 }
@@ -147,64 +150,80 @@ const jauhnya = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 // Memeluk butuh lawan yang dekat: tokoh melangkah sendiri sampai RAPAT satuan di depannya, dan mundur lagi pada gerakan
 // berikutnya. Dua tokoh yang saling memeluk bertemu di tengah. Lawan terlalu jauh, duduk, atau di balik benda: peluk di tempat.
-const RAPAT = 2.6;
-function tempatPeluk({ aksi: semua }, adegan, a, dari) {
-  const di = (p) => ({ ...p, ...semua.findLast((b) => b.karakter === p.karakter && b.ke && b.t >= adegan[0].dari && b.t <= a.t)?.ke });
-  const duduk = (karakter) => {
-    const akhir = semua.findLast((b) => b.karakter === karakter && b.t >= adegan[0].dari && b.t <= a.t && (b.gerakan === 'berdiri' || GERAKAN[b.gerakan]?.postur || GERAKAN[b.gerakan]?.pindah));
-    return !!GERAKAN[akhir?.gerakan]?.postur;
-  };
-  const [lawan] = adegan[0].pemain.filter((p) => p.karakter !== a.karakter).map(di).sort((p, q) => jauhnya(p, dari) - jauhnya(q, dari));
-  if (!lawan || dari.lapisan !== 'tengah' || lawan.lapisan !== 'tengah' || jauhnya(lawan, dari) > 4.5 || duduk(a.karakter) || duduk(lawan.karakter)) return null;
-  const arah = Math.sign(lawan.x - dari.x) || 1, depan = a.karakter < lawan.karakter ? 0.04 : -0.04;
-  const membalas = semua.some((b) => b.karakter === lawan.karakter && b.gerakan === 'memeluk' && Math.abs(b.t - a.t) < 1);
-  return membalas
-    ? { arah, x: (dari.x + lawan.x) / 2 - (arah * RAPAT) / 2, z: (dari.z + lawan.z) / 2 + depan }
-    : { arah, x: lawan.x - arah * RAPAT, z: lawan.z + 0.04 };
+const RAPAT = 2.8;
+const tujuanAkhir = (o) => o.daftar.at(-1)?.ke ?? o.awal;
+function tempatPeluk(orang, aksi, a, dari) {
+  const aku = orang.get(a.karakter);
+  if (aku.postur) return null;
+  const hadapi = (lawan, tempat) => ({ lawan, hadap: Math.sign(tempat.x - dari.x) || 1 });
+  // sudah dipeluk: cukup berdiri di depan pemeluknya, yang mungkin sudah melangkah ke sini
+  const pemelukDari = (siapa) => [...orang].find(([, o]) => o.peluk?.lawan === siapa)?.[0], pemeluk = pemelukDari(a.karakter);
+  if (pemeluk) {
+    const di = tujuanAkhir(orang.get(pemeluk)), h = hadapi(pemeluk, di);
+    return { ...h, ke: { x: di.x - h.hadap * RAPAT, z: di.z - 0.04 } };
+  }
+  const ikut = (k) => !orang.get(k).peluk && aksi.some((b) => b.karakter === k && b.gerakan === 'memeluk' && b.t >= a.t && b.t < a.t + 1);
+  const [calon] = [...orang].filter(([k, o]) => k !== a.karakter && !o.postur)
+    // jangkauan diukur dari tempat asal lawan sebelum ia melangkah untuk memeluk, sama dengan pemeriksa storyboard
+    .map(([k, o]) => ({ k, di: tujuanAkhir(o), ikut: ikut(k), jauh: jauhnya(o.peluk?.asal ?? tujuanAkhir(o), dari) }))
+    .filter(({ di, jauh }) => di.lapisan === 'tengah' && jauh <= JANGKAUAN)
+    .sort((p, q) => q.ikut - p.ikut || p.jauh - q.jauh);
+  if (!calon || dari.lapisan !== 'tengah') return null;
+  const { k } = calon;
+  // lawan yang sudah dipeluk orang lain akan membalas pemeluknya, bukan datang ke tengah
+  const balasLain = calon.ikut && pemelukDari(k) && tempatPeluk(orang, aksi, { karakter: k }, calon.di).ke;
+  const di = balasLain || calon.di, h = hadapi(k, di);
+  return { ...h, ke: calon.ikut && !balasLain
+    ? { x: (dari.x + di.x) / 2 - (h.hadap * RAPAT) / 2, z: (dari.z + di.z) / 2 + 0.04 }
+    : { x: di.x - h.hadap * RAPAT, z: di.z + 0.04 } };
 }
 
 // Makin cepat makin lebar langkahnya, supaya kaki tidak berkedip; dibulatkan ke putaran penuh supaya tiba dengan sikap berdiri.
 const lebar = (jarak, langkah) => jarak / (2 * Math.max(1, Math.round(jarak / (2 * langkah))));
 
-// Perpindahan tempat: laju dari gerakannya, dipercepat sampai `maks` supaya tiba sebelum shot berakhir.
-function susunJalan(timeline, adegan, aksi, awal) {
-  const daftar = [];
-  let peluk;
+// Perpindahan semua pemain satu adegan sekaligus, karena pemeluk perlu tahu di mana lawannya benar-benar berdiri.
+// Hasil per karakter: daftar jalan, dan pelukan = kapan ia memeluk dan menghadap ke mana.
+function susunJalan(adegan, aksi) {
+  const orang = new Map(adegan[0].pemain.map(({ karakter, x, z, lapisan, lewat }) => [karakter, { awal: { x, z, lapisan, lewat }, daftar: [], pelukan: [] }]));
   for (const a of aksi) {
-    const dari = tempatPada(daftar, awal, a.t);
+    const o = orang.get(a.karakter), { daftar } = o, dari = tempatPada(daftar, o.awal, a.t);
     let { ke } = a, hadap;
     if (a.gerakan === 'memeluk') {
-      const { arah, ...tempat } = (!peluk && tempatPeluk(timeline, adegan, a, dari)) || {};
-      if (arah) {
-        [ke, hadap] = [tempat, arah];
-        peluk = { asal: dari, hadap };
+      const p = !o.peluk && tempatPeluk(orang, aksi, a, dari);
+      if (p) {
+        ({ ke, hadap } = p);
+        o.peluk = { asal: dari, hadap, lawan: p.lawan, mulai: a.t, selesai: Infinity };
+        o.pelukan.push(o.peluk);
       }
-    } else if (a.gerakan && peluk) {
-      if (!ke) [ke, hadap] = [peluk.asal, peluk.hadap];
-      peluk = null;
+    } else if (a.gerakan && o.peluk) {
+      if (!ke) [ke, hadap] = [o.peluk.asal, o.peluk.hadap];
+      o.peluk.selesai = a.t;
+      o.peluk = null;
     }
+    const g = GERAKAN[a.gerakan];
+    if (g?.postur || g?.pindah || a.gerakan === 'berdiri') o.postur = !!g.postur;
     if (!ke || jauhnya(dari, ke) < 0.05) continue;
     // titik seperti balik pintu punya titik singgah, supaya jalannya tidak menembus dinding dan perabot;
     // kembali ke titik yang belum lepas dari singgahnya tidak perlu keluar dulu
     const sisi = dari.lewat && ke.lewat && jauhnya(dari.lewat, ke.lewat) < 0.05 ? [] : [dari.lewat, ke.lewat];
     const rute = [dari, ...sisi, ke].filter(Boolean);
     const dx = ke.x - dari.x, jarak = rute.slice(1).reduce((n, p, i) => n + jauhnya(p, rute[i]), 0);
-    const { pindah: { laju, maks, langkah, tempo }, ancang } = GERAKAN[ke === a.ke ? a.gerakan : 'jalan'];
+    const { pindah, ancang } = GERAKAN[ke === a.ke ? a.gerakan : 'jalan'];
     const shot = adegan.findLast((s) => s.dari <= a.t + EPS), siap = ancang ? SIAP : 0;
     const tujuan = shot.pemain.find((p) => p.karakter === a.karakter)?.posisiBerikut;
-    const lama = Math.max(Math.min(jarak / laju + 0.25, shot.sampai - a.t - siap), jarak / maks + 0.25, 0.5), selesai = a.t + siap + lama;
+    const lama = lamaJalan(jarak, shot.sampai - a.t - siap, pindah), selesai = a.t + siap + lama;
     // langkah kaki jalan yang digantikan memudar selagi jalan baru mulai
     if (daftar.length) daftar.at(-1).padam = Math.min(daftar.at(-1).selesai, a.t + 0.3);
     daftar.push({
       id: ke === a.ke ? a.gerakan : 'jalan', mulai: a.t, siap, selesai, padam: selesai, lama, dari, rute, jarak,
-      ke: { ...ke, lapisan: tujuan?.lapisan ?? dari.lapisan },
+      ke: { ...ke, lapisan: (ke === a.ke && tujuan?.lapisan) || dari.lapisan },
       hadap: hadap ?? (Math.sign(dx) || 1),
       mundur: hadap === -Math.sign(dx),
       samping: Math.abs(dx) / jarak,
-      langkah: lebar(jarak * DUNIA, Math.max(langkah, (DUNIA * tempo * jarak) / (lama - 0.25))),
+      langkah: lebar(jarak * DUNIA, Math.max(pindah.langkah, (DUNIA * pindah.tempo * jarak) / (lama - 0.25))),
     });
   }
-  return daftar;
+  return orang;
 }
 
 // Bagian jarak yang sudah ditempuh, dengan awal dan akhir yang dihaluskan
@@ -231,7 +250,7 @@ function tempatPada(jalan, awal, t) {
   return { x: lerp(a.x, b.x, u), z: lerp(a.z, b.z, u), lapisan: tertutup ? 'belakang-benda' : 'tengah', lewat };
 }
 
-function susunGerak(adegan, aksi, jalan, karakter) {
+function susunGerak(adegan, aksi, { daftar: jalan, pelukan }, karakter) {
   const mulai = adegan[0].dari;
   // id null = istirahat: diam saat berdiri, atau sikap postur yang sedang berlaku (duduk, naik motor, terduduk jatuh)
   const gerak = [{ t: mulai, id: null }];
@@ -245,6 +264,8 @@ function susunGerak(adegan, aksi, jalan, karakter) {
     if (g.pindah) {
       while (postur.at(-1).t > t) postur.pop();
     }
+    // pelukan dilepas saat mulai melangkah mundur, bukan baru saat duduk
+    if (t > saat && gerak.at(-1).id === 'memeluk') gerak.push({ t: saat, id: null });
     if (g.postur || g.pindah || id === 'berdiri') postur.push({ t, id: g.postur ? id : null });
     while (gerak.length && (gerak.at(-1).t > t || (gerak.at(-1).t === t && t === mulai && g.durasi === null && !g.pindah))) gerak.pop();
     gerak.push({ t, id: g.postur ? null : id });
@@ -253,7 +274,8 @@ function susunGerak(adegan, aksi, jalan, karakter) {
   }
 
   const hadapPada = (t) => {
-    const shot = adegan.findLast((s) => s.dari <= t + EPS);
+    const shot = adegan.findLast((s) => s.dari <= t + EPS), peluk = pelukan.findLast((p) => p.mulai <= t && t < p.selesai);
+    if (peluk) return peluk.hadap;
     const j = jalan.findLast((w) => w.mulai <= t);
     if (j && (t < j.selesai || shot.dari < j.selesai)) return (t >= j.selesai && j.ke.hadap) || j.hadap;
     return shot.pemain.find((p) => p.karakter === karakter).hadap;
@@ -261,14 +283,14 @@ function susunGerak(adegan, aksi, jalan, karakter) {
   const babak = (t) => {
     const g = gerak.findLast((s) => s.t <= t), duduk = postur.findLast((p) => p.t <= t);
     const id = g.id ?? duduk.id ?? 'diam', sejak = g.id || !duduk.id ? g.t : duduk.t, hadap = hadapPada(t);
-    const { ancang } = GERAKAN[id];
+    const { ancang, siap = SIAP, refleks } = GERAKAN[id];
     // sikap pembuka adegan sudah lama berlaku: tanpa ancang-ancang dan tanpa gerak menuju sikap itu
     const pembuka = sejak === mulai && GERAKAN[id].durasi === null && !GERAKAN[id].pindah;
     const baru = ancang && sejak === t && !pembuka;
     return {
-      id, t, hadap, postur: duduk.id, mulai: g.id ? g.t : 0, siap: baru ? SIAP : 0,
+      id, t, hadap, postur: duduk.id, mulai: g.id ? g.t : 0, siap: baru ? siap : 0, refleks: baru && refleks,
       // detik 0 gerakan = saat gerak utamanya berangkat
-      awal: pembuka && !g.id ? sejak - 9 : sejak + (ancang ? SIAP : 0),
+      awal: pembuka && !g.id ? sejak - 9 : sejak + (ancang ? siap : 0),
       ancang: baru ? (hadap < 0 ? cermin(ancang) : ancang) : null,
     };
   };
@@ -293,10 +315,10 @@ function suara(baris, karakter, t) {
 // Pose pada waktu s tanpa bagian yang terseret; dipakai lagi oleh gerak susulan untuk membaca keadaan sedetik ke belakang.
 function susunInti(timeline, adegan, karakter, look) {
   const mulai = adegan[0].dari, akhir = adegan.at(-1).sampai;
-  const aksi = timeline.aksi.filter((a) => a.karakter === karakter && a.t >= mulai && a.t < akhir);
-  const awal = adegan[0].pemain.find((p) => p.karakter === karakter);
-  const jalan = susunJalan(timeline, adegan, aksi, { x: awal.x, z: awal.z, lapisan: awal.lapisan, lewat: awal.lewat });
-  const gerak = susunGerak(adegan, aksi, jalan, karakter);
+  const seadegan = timeline.aksi.filter((a) => a.t >= mulai && a.t < akhir && adegan[0].pemain.some((p) => p.karakter === a.karakter));
+  const aksi = seadegan.filter((a) => a.karakter === karakter), awal = adegan[0].pemain.find((p) => p.karakter === karakter);
+  const perpindahan = susunJalan(adegan, seadegan).get(karakter), jalan = perpindahan.daftar;
+  const gerak = susunGerak(adegan, aksi, perpindahan, karakter);
   const wajah = [{ t: mulai, ekspresi: 'datar' }, ...aksi.filter((a) => a.ekspresi)];
   while (wajah[1]?.t === mulai) wajah.shift();
 
@@ -312,8 +334,7 @@ function susunInti(timeline, adegan, karakter, look) {
     for (let k = -4; k <= 4; k++) energi += suara(timeline.baris, karakter, s + k / 30) / 9;
 
     const pemain = shotPada(timeline, s).pemain.find((p) => p.karakter === karakter) ?? awal;
-    const posisi = tempatPada(jalan, awal, s), tiba = s - (jalan.findLast((j) => j.mulai <= s)?.selesai ?? s - 9);
-    const ctx = { t: s, badan, posisi, posisiBerikut: pemain.posisiBerikut, energi, tiba };
+    const posisi = tempatPada(jalan, awal, s), ctx = { t: s, badan, posisi, posisiBerikut: pemain.posisiBerikut, energi };
     const melangkah = (j) => GERAKAN[j.id].pose(s - j.mulai - j.siap, {
       ...ctx, posisiBerikut: j.ke, tempuh: porsi(j, s) * j.jarak * DUNIA * (j.mundur ? -1 : 1), langkah: j.langkah, samping: j.samping,
     });
@@ -326,7 +347,7 @@ function susunInti(timeline, adegan, karakter, look) {
     const dasar = { ...tegak, dudukan: sampai.dudukan ?? DUDUKAN, ...GERAKAN.diam.pose(0, ctx), ...muka };
     const p = campur(lampau(gerak), s, (g) => {
       const j = GERAKAN[g.id].pindah && jalan.findLast((w) => w.mulai === g.mulai);
-      const { kakiL, kakiR, ...atas } = j ? melangkah(j) : GERAKAN[g.id].pose(Math.max(0, s - g.awal), ctx);
+      const { kakiL, kakiR, ...atas } = j ? melangkah(j) : GERAKAN[g.id].pose(Math.max(0, s - g.awal), { ...ctx, tiba: s - (jalan.findLast((w) => w.mulai <= g.t)?.selesai ?? s - 9) });
       const q = { ...dasar, ...atas };
       // kaki melangkah diatur jalur perpindahan di bawah, supaya gerakan lain boleh dipakai sambil berjalan
       if (!GERAKAN[g.id].pindah && !g.postur && kakiL) Object.assign(q, { kakiL: [...kakiL, 0], kakiR: [...kakiR, 0] });
@@ -411,7 +432,7 @@ export function poseAt(timeline, karakter, t, look) {
   // ujung kain menggantung lurus ke bawah walau badan miring
   p.kain = lunak(0.6 * kain[0] + 0.6 * (kain[2] + jejak[2]), 30);
   p.rambut = lunak(0.09 * rambut[1] + 0.25 * rambut[3], 17);
-  p.kembang = lunak(-kain[4] / 105, 1);
+  p.kembang = lunak(-kain[4] / 112, 1);
   const lalu = inti(t - 0.1).p;
   p.siku = ['tanganL', 'tanganR'].flatMap((k) => p[k].map((v, i) => lunak(0.12 * (v - lalu[k][i]), 40)));
   for (const k of ['tanganL', 'tanganR']) p[k] = [p[k][0] + lunak(0.3 * tangan[0], 16), p[k][1] + lunak(0.18 * tangan[4], 16)];

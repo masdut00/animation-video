@@ -36,6 +36,9 @@ export const ayunTangan = (b, sisi, a, tekuk) => {
   return [sisi * b.bahuX + r * Math.sin(a), b.bahuY + r * Math.cos(a)];
 };
 
+// Lama berjalan sejauh jarak: dipercepat sampai `maks` supaya tiba sebelum sisa waktu shot habis.
+export const lamaJalan = (jarak, sisa, { laju, maks }) => Math.max(Math.min(jarak / laju + 0.25, sisa), jarak / maks + 0.25, 0.5);
+
 export default {
   id: 'jalan',
   durasi: null,

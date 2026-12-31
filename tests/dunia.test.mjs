@@ -190,6 +190,12 @@ test('tokoh yang menutupi, menembus, atau berjalan menembus benda ditolak dengan
   assert.deepEqual(lolos(motor, adegan('gang-siang', [['bimo', 'tengah']], [{ kamera: 'lebar', durasi: 3, aksi: [{ karakter: 'bimo', gerakan: 'jalan', ke: 'kiri' }, { ...naik, pada: 'akhir' }] }])), []);
   // mobil diparkir di belakang titiknya, jadi berdiri dan lewat di depannya boleh
   assert.deepEqual(lolos([{ properti: 'mobil', posisi: 'tengah' }], adegan('gang-siang', [['bimo', 'kiri']], jalan('kanan'))), []);
+  // saran untuk memeluk penunggang tidak menyuruhnya berdiri di dalam motor atau pergi ke tempat motor
+  const peluk = [{ kamera: 'lebar', durasi: 3, aksi: [naik] }, { kamera: 'lebar', durasi: 3, aksi: [{ karakter: 'raka', gerakan: 'memeluk' }] }], diGang = (posisi, shot) => adegan('gang-siang', [['bimo', 'kiri'], ['raka', posisi]], shot);
+  tolak(motor, 'adegan[0].shot[1].aksi[0].gerakan', /Jalankan "bimo" dulu ke posisi "tengah", lalu/, diGang('kanan', peluk));
+  tolak(motor, 'adegan[0].shot[1].aksi[0].gerakan', /"bimo" masih dalam gerakan "naik-motor"\. Jalankan "bimo" dulu ke posisi "kanan", lalu/, diGang('tengah', peluk));
+  assert.deepEqual(lolos(motor, diGang('tengah', peluk)), []);
+  tolak([{ properti: 'motor', posisi: 'tengah' }], 'adegan[0].shot[0].aksi[0].gerakan', /Tidak ada dua posisi bersebelahan yang kosong\. Taruh bendanya/, diGang('kanan', [{ kamera: 'lebar', durasi: 3, aksi: [{ karakter: 'raka', gerakan: 'memeluk' }] }]));
   for (const id of latar.keys()) assert.deepEqual(lolos(undefined, adegan(id, [['bimo', 'kiri']], jalan('kanan'))), [], id);
 });
 

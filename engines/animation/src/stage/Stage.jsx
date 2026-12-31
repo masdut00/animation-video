@@ -1,4 +1,4 @@
-import React, { useId, useLayoutEffect, useMemo } from 'react';
+import React, { useId, useLayoutEffect, useMemo, useState } from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'remotion';
 import { ThreeCanvas } from '@remotion/three';
 import { useThree } from '@react-three/fiber';
@@ -8,7 +8,12 @@ import PROPERTI from '../../../../library/props/index.js';
 import { ease, lerp } from '../motion.js';
 import { Character, warnai } from '../rig/Character.jsx';
 import { keRangka, rangka } from '../rig/pose.js';
-import { FOV, aturTempat, kendarai, letak, project, tempatBenda } from './camera.js';
+import { BerkasJendela, WarnaAkhir } from './akhir.jsx';
+import { Basahi, PantulanTokoh, TanahBasah } from './basah.jsx';
+import { FOV, LAYAR, aturTempat, kendarai, letak, project, tempatBenda } from './camera.js';
+import { CahayaKilat, DaunTerbang, Hujan, HujanDepan, HujanJendela, Mendung, Redup, Sambaran, TetesAtap, TokohBasah, basahkan, campurWarna, warnaAwan } from './cuaca.jsx';
+import { CUACA, petirPada, pilihGrade } from './langit.js';
+import { Angin } from './parts.jsx';
 
 const W = 1080, H = 1920;
 const ambil = (peta, jenis, id) => {
@@ -27,14 +32,14 @@ const Kamera = ({ cam }) => {
   });
   return null;
 };
-const Kanvas = ({ cam, kabut, bayangan, buram, children }) => {
+const Kanvas = ({ cam, kabut, bayangan, buram, angin, children }) => {
   const kamera = useMemo(() => Object.assign(new THREE.PerspectiveCamera(FOV, W / H, 0.1, 400), { manual: true }), []);
   return (
     <AbsoluteFill>
       <ThreeCanvas width={W} height={H} dpr={1} shadows={bayangan} camera={kamera} style={buram ? { filter: `blur(${buram}px)`, transform: 'scale(1.015)' } : undefined}>
         <Kamera cam={cam} />
         <fog attach="fog" args={kabut} />
-        {children}
+        <Angin.Provider value={angin}>{children}</Angin.Provider>
       </ThreeCanvas>
     </AbsoluteFill>
   );
@@ -143,14 +148,23 @@ const KabutRendah = ({ warna, t }) => {
   );
 };
 
+// Cahaya yang masuk dari jendela: [warna, kuat]
+const BERKAS = { siang: ['#fff0c8', 0.26], pagi: ['#fff0c8', 0.26], senja: ['#ffb070', 0.28] }, BERKAS_MALAM = ['#9fb4ff', 0.12];
+
 // shot = timeline.shots[i], cam = shotCamera(shot, u, pemain, meta), t = detik sejak awal video, pemain = pemainPada(timeline, t, looks)
 export const Stage = ({ shot, cam: kamera, t, pemain: asli }) => {
   const { Belakang, Depan, Cahaya, SUASANA, meta } = ambil(LATAR, 'Latar', shot.latar);
-  const { cahaya, kabut, tebal } = ambil(SUASANA, `Suasana latar ${shot.latar}`, shot.suasana);
+  const { cahaya: cahayaLatar, kabut, tebal } = ambil(SUASANA, `Suasana latar ${shot.latar}`, shot.suasana);
+  const cuaca = CUACA[shot.cuaca ?? 'cerah'], daftarKilat = shot.kilat ?? [], kilat = petirPada(t, { kilat: daftarKilat });
+  const luar = meta.luar !== false, { genangan, atap, jendela = [] } = meta.cuaca ?? {}, basah = luar ? cuaca.basah : 0, mendung = cuaca.mendung;
+  const awan = warnaAwan(tebal), air = campurWarna(awan, '#eef4ff', 0.75);
+  const cahaya = { ...cahayaLatar, warna: campurWarna(cahayaLatar.warna, '#dbe6ff', 0.7 * kilat) };
+  // latar tanpa tanah bernama lantai: tanahnya tidak basah, jadi tokoh juga tidak dicerminkan
+  const [kering, setKering] = useState(null);
   const s = t - shot.dari, ada = (id) => shot.efek.includes(id);
   const cam = ada('getar') ? getar(kamera, s) : kamera;
-  const berkabut = ada('kabut'), gelap = ada('gelap') ? redup(s) : 0;
-  const udara = berkabut ? [tebal, 9, 75] : kabut;
+  const berkabut = ada('kabut') || (cuaca.kabut && luar), gelap = ada('gelap') ? redup(s) : 0;
+  const udara = berkabut ? [tebal, 9, 75] : luar && mendung ? [campurWarna(kabut[0], awan, mendung), lerp(kabut[1], 16, mendung), lerp(kabut[2], 105, mendung)] : kabut;
 
   const jejak = (p) => { const q = shot.pemain.find((r) => r.karakter === p.karakter); return [q, q.posisiBerikut, p.pose].filter(Boolean); };
   // barang yang sedang dipegang tidak ada lagi di tempatnya
@@ -169,15 +183,33 @@ export const Stage = ({ shot, cam: kamera, t, pemain: asli }) => {
   const terhalang = (p) => !benda && !p.punggung && ditaruh.some((b) => menghalangi(b, jejak(p)));
   const buram = ['dekat', 'sangat-dekat', 'bahu'].includes(shot.kamera) || benda?.dipegang ? 4 : 0;
 
+  const suasana3D = (
+    <>
+      <Basahi nilai={basah} />
+      <Cahaya t={t} suasana={shot.suasana} />
+      {mendung > 0 && <Redup mendung={luar ? mendung : 0.4 * mendung} />}
+      {daftarKilat.length > 0 && <CahayaKilat kilat={kilat} jendela={luar ? null : jendela[0]} />}
+    </>
+  );
+  const umum = { cam, kabut: udara, angin: luar ? cuaca.angin : 0.25 * cuaca.angin };
+  // hujan dibagi menurut jarak: di belakang semua tokoh, di antara tokoh, dan di depan
+  const zTokoh = benda ? [benda.z] : pemain.filter((p) => !p.punggung).map((p) => p.pose.z), hujanLuar = luar && cuaca.hujan > 0;
+  const [zJauh, zDekat] = zTokoh.length ? [Math.min(...zTokoh), Math.max(...zTokoh)] : [0, 0];
+  const tirai = (z, jumlah, benih, tanah) => hujanLuar && <Lapis key={`hujan ${benih}`} {...lapisan}><HujanDepan cam={cam} t={t} cuaca={cuaca} z={z} warna={air} jumlah={jumlah} benih={benih} tanah={tanah} /></Lapis>;
+
   const lapisan = { warna: udara[0], gelap }, latar = { ...lapisan, kabut: berkabut ? KABUT_LATAR : 0 };
   // makin jauh di belakang makin tenggelam dalam kabut; dihitung dari z, supaya sama di setiap shot
   const jauh = (p) => (berkabut ? 0.12 + 0.5 * (1 - Math.exp(-0.3 * Math.max(0, 0.5 - p.pose.z))) : 0);
-  const tokoh = (p, bagian) => {
+  const gambarTokoh = (p, lain) => <Character look={basahkan(p.look, basah)} pose={p.pose} cahaya={cahaya} {...lain} />;
+  const tokoh = (p, i, bagian) => {
     const q = project(cam, p.pose.x, p.pose.z), Tangan = !benda && p.properti && ambil(PROPERTI, 'Properti', p.properti).Tangan;
     const gambar = (lain) => (
       <Svg style={p.punggung ? { filter: 'blur(3px) brightness(.72)' } : undefined}>
         <Penyegar />
-        <g transform={`translate(${q.x} ${q.y}) scale(${q.s})`}><Character look={p.look} pose={p.pose} cahaya={cahaya} bagian={bagian} {...lain} /></g>
+        <g transform={`translate(${q.x} ${q.y}) scale(${q.s})`}>
+          {gambarTokoh(p, { bagian, ...lain })}
+          {hujanLuar && !lain.mataSaja && bagian !== 'jauh' && <TokohBasah kepala={Object.values(keRangka(p.look, p.pose, [0, rangka(p.look).kepalaY]))} lebar={158 * rangka(p.look).kepala} t={t} benih={300 + 50 * i} hujan={cuaca.hujan} warna={air} />}
+        </g>
       </Svg>
     );
     return (
@@ -195,8 +227,8 @@ export const Stage = ({ shot, cam: kamera, t, pemain: asli }) => {
   // `hanya` = kendaraan yang sedang dinaiki, utuh di antara kaki jauh dan badan penunggangnya
   const depan = (id, z, Latar = Depan, hanya) => (
     <Lapis key={`${shot.latar} ${id}`} {...latar}>
-      <Kanvas cam={cam} kabut={udara}>
-        <Cahaya t={t} suasana={shot.suasana} />
+      <Kanvas {...umum}>
+        {suasana3D}
         {z !== undefined && !hanya && <mesh geometry={BIDANG} material={KEDALAMAN} position={[0, 0, z]} renderOrder={-1} />}
         {Latar && !hanya && <Latar t={t} suasana={shot.suasana} />}
         {hanya ? gambarBarang(hanya) : barang}
@@ -204,9 +236,9 @@ export const Stage = ({ shot, cam: kamera, t, pemain: asli }) => {
     </Lapis>
   );
 
-  const penunggang = (p, Latar) => <>{tokoh(p, 'jauh')}{depan(p.karakter, p.pose.z, Latar, p.kendaraan)}{tokoh(p, 'dekat')}</>;
+  const penunggang = (p, i, Latar) => <>{tokoh(p, i, 'jauh')}{depan(p.karakter, p.pose.z, Latar, p.kendaraan)}{tokoh(p, i, 'dekat')}</>;
 
-  const Benda = benda?.Benda;
+  const Benda = benda?.Benda, berkas = BERKAS[shot.suasana] ?? BERKAS_MALAM;
   const bendanya = benda && (
     <group position={[benda.x, benda.y, benda.z]} rotation={benda.dipegang ? [1.3, 0, 0] : [0, 0.05, 0]}><Benda t={t} /></group>
   );
@@ -217,26 +249,46 @@ export const Stage = ({ shot, cam: kamera, t, pemain: asli }) => {
 
   return (
     <AbsoluteFill style={{ background: '#000', overflow: 'hidden' }}>
-      <Lapis key={shot.latar} {...latar}>
-        <Kanvas cam={cam} kabut={udara} bayangan buram={buram}>
-          <Cahaya t={t} suasana={shot.suasana} />
-          <Belakang t={t} suasana={shot.suasana} />
-          {pemain.map((p) => <TubuhBayangan key={p.karakter} {...p} />)}
-          {barang}
-          {benda && !benda.dipegang && !ditaruh.some((b) => b.properti === shot.sasaran) && bendanya}
-        </Kanvas>
-      </Lapis>
-      {tertutup.length > 0 && depan('semua')}
-      {tertutup.map((p) => <React.Fragment key={p.karakter}>{p.kendaraan ? penunggang(p, Depan) : <>{tokoh(p)}{depan(p.karakter, p.pose.z)}</>}</React.Fragment>)}
-      {terbuka.map((p) => <React.Fragment key={p.karakter}>{p.kendaraan ? penunggang(p, null) : <>{tokoh(p)}{terhalang(p) && depan(p.karakter, p.pose.z, null)}</>}</React.Fragment>)}
-      {benda?.dipegang && (
-        <Lapis key="benda" {...lapisan} kabut={jauh(pemain[0])}>
-          <Kanvas cam={cam} kabut={udara}><Cahaya t={t} suasana={shot.suasana} />{bendanya}</Kanvas>
-          <Jari cam={cam} p={pemain[0]} cahaya={cahaya} />
+      <WarnaAkhir grade={pilihGrade(shot)} kilat={kilat}>
+        <Lapis key={shot.latar} {...latar}>
+          <Kanvas {...umum} bayangan buram={buram}>
+            {suasana3D}
+            <Belakang t={t} suasana={shot.suasana} />
+            {pemain.map((p) => <TubuhBayangan key={p.karakter} {...p} />)}
+            {barang}
+            {benda && !benda.dipegang && !ditaruh.some((q) => q.properti === shot.sasaran) && bendanya}
+            {luar && (berkabut || mendung > 0) && <Mendung warna={berkabut ? tebal : campurWarna(tebal, awan, 0.55 + 0.45 * mendung)} kabut={berkabut} kilat={kilat} t={t} />}
+            {luar && kilat > 0 && <Sambaran benih={daftarKilat.findLast((k) => k <= t)} terang={kilat} />}
+            {basah > 0 && <TanahBasah t={t} cuaca={cuaca} kilat={kilat} langit={awan} kilau={air} genangan={genangan} onKering={() => setKering(shot.latar)} />}
+            {hujanLuar && <Hujan cam={cam} t={t} cuaca={cuaca} z={[zJauh - 30, zJauh - 0.4]} warna={air} />}
+            {hujanLuar && <TetesAtap atap={atap} t={t} cuaca={cuaca} warna={air} />}
+            {luar && cuaca.angin === 1 && <DaunTerbang cam={cam} t={t} />}
+            {!luar && jendela.map((j, i) => (
+              <React.Fragment key={i}>
+                {(mendung > 0 || daftarKilat.length > 0) && <HujanJendela jendela={j} cuaca={cuaca} t={t} kilat={kilat} warna={awan} terang={air} />}
+                <BerkasJendela jendela={j} warna={berkas[0]} kuat={berkas[1] * (1 - 0.7 * mendung) + 0.3 * kilat} />
+              </React.Fragment>
+            ))}
+          </Kanvas>
         </Lapis>
-      )}
-      {berkabut && <Lapis {...lapisan}><KabutRendah warna={udara[0]} t={t} /></Lapis>}
-      <AbsoluteFill style={{ background: 'radial-gradient(ellipse at 50% 45%, transparent 52%, rgba(8,10,30,.5) 100%)' }} />
+        {basah > 0 && !benda && kering !== shot.latar && terbuka.filter((p) => !p.punggung).map((p) => (
+          <Lapis key={`pantul ${p.karakter}`} {...lapisan} kabut={jauh(p)}><PantulanTokoh cam={cam} x={p.pose.x} z={p.pose.z} basah={basah} genangan={genangan}>{gambarTokoh(p)}</PantulanTokoh></Lapis>
+        ))}
+        {tertutup.length > 0 && depan('semua')}
+        {tertutup.map((p) => <React.Fragment key={p.karakter}>{p.kendaraan ? penunggang(p, 9, Depan) : <>{tokoh(p, 9)}{depan(p.karakter, p.pose.z)}</>}</React.Fragment>)}
+        {terbuka.map((p, i) => {
+          const celah = (terbuka[i + 1]?.pose.z ?? p.pose.z) - p.pose.z;
+          return <React.Fragment key={p.karakter}>{p.kendaraan ? penunggang(p, i, null) : <>{tokoh(p, i)}{terhalang(p) && depan(p.karakter, p.pose.z, null)}</>}{celah > 0.6 && tirai([p.pose.z + 0.2, p.pose.z + celah - 0.2], 14 * celah, 700 + 90 * i)}</React.Fragment>;
+        })}
+        {benda?.dipegang && (
+          <Lapis key="benda" {...lapisan} kabut={jauh(pemain[0])}>
+            <Kanvas {...umum}>{suasana3D}{bendanya}</Kanvas>
+            <Jari cam={cam} p={pemain[0]} cahaya={cahaya} />
+          </Lapis>
+        )}
+        {berkabut && <Lapis {...lapisan}><KabutRendah warna={udara[0]} t={t} /></Lapis>}
+        {tirai([zDekat + 0.5, zDekat + (0.6 * LAYAR) / cam.zoom], benda ? 40 : 95, 1000, !benda)}
+      </WarnaAkhir>
       {ada('garis-kejut') && <GarisKejut {...pusat} s={s} />}
     </AbsoluteFill>
   );

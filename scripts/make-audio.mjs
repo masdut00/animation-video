@@ -95,6 +95,33 @@ const jangkrik = () => {
   return isi(4, (t) => (satu(t) + 0.4 * dua(t)) * halus(t / 0.3) * halus((4 - t) / 0.8));
 };
 
+// Hujan dan angin diulang selama adegan, jadi derau dan ayunannya menyambung di ujung.
+const hujan = () => {
+  const L = 8, r = derau(83), n = isi(L, () => r());
+  const jauh = saring(saring(n, 'rendah', 1500, 0.6, true), 'tinggi', 180, 0.7, true), desis = saring(saring(n, 'pita', 4200, 0.5, true), 'rendah', 6500, 0.6, true);
+  // butir tetes yang dekat: letupan pendek di waktu acak
+  const butir = kosong(L);
+  for (let i = 0; i < 900; i++) {
+    const awal = Math.floor((r() + 1) * 0.5 * butir.length), f = 1400 + 1500 * (r() + 1), kuat = 0.1 + 0.35 * ((r() + 1) / 2) ** 3;
+    for (let j = 0; j < 500; j++) butir[(awal + j) % butir.length] += kuat * exp(-j / 70) * sin((TAU * f * j) / SR);
+  }
+  return jauh.map((v, i) => (1.5 * v + 0.55 * desis[i]) * (0.9 + 0.1 * sin((TAU * 3 * i) / SR / L)) + 0.35 * butir[i]);
+};
+const guntur = () => {
+  const L = 4.5, r = derau(97), n = isi(L, () => r());
+  const gemuruh = saring(saring(n, 'rendah', (t) => 90 + 420 * exp(-t / 0.7), 0.8), 'tinggi', 35), retak = saring(n, 'pita', 900, 0.6);
+  const gulung = [[0, 1, 0.5], [0.55, 0.75, 0.6], [1.25, 0.6, 0.7], [2.1, 0.35, 0.9]];
+  return gemuruh.map((v, i) => {
+    const t = i / SR, e = gulung.reduce((s, [mulai, kuat, luruh]) => s + kuat * petik(t - mulai, 0.05, luruh), 0);
+    return (Math.tanh(5 * v * e) + 0.5 * retak[i] * petik(t, 0.015, 0.13)) * halus((L - t) / 1.2);
+  });
+};
+const angin = () => {
+  const L = 8, r = derau(101), n = isi(L, () => r()), ayun = (t, k, p) => 0.5 + 0.5 * sin((TAU * k * t) / L + p);
+  const siul = saring(n, 'pita', (t) => 380 + 420 * ayun(t, 1, 0) + 160 * ayun(t, 3, 2), 2.6, true), desau = saring(n, 'rendah', 420, 0.6, true);
+  return siul.map((v, i) => { const t = i / SR; return (1.3 * v + 1.2 * desau[i]) * (0.3 + 0.45 * ayun(t, 1, 0.6) + 0.25 * ayun(t, 3, 1.4)); });
+};
+
 // ---------- musik ----------
 const hz = (midi) => 440 * 2 ** ((midi - 69) / 12);
 // Semua nada ditulis melingkar: ekor yang melewati akhir putaran masuk ke awalnya.
@@ -161,9 +188,9 @@ const horor = () => {
   return saring(campur(dengung, angin, gema(campur(lonceng, bisik), 0.6, 0.82)), 'rendah', 3000, 0.6, true);
 };
 
-const PEMBUAT = { deg, wus, plop, tepuk, listrik, 'ketuk-pintu': ketukPintu, jangkrik, santai, tegang, sedih, horor };
+const PEMBUAT = { deg, wus, plop, tepuk, listrik, 'ketuk-pintu': ketukPintu, jangkrik, hujan, guntur, angin, santai, tegang, sedih, horor };
 // Puncak efek suara; -6 dBFS atau lebih rendah memberi ruang untuk dialog yang berbunyi bersamaan.
-const PUNCAK = { deg: 0.5, wus: 0.36, plop: 0.42, tepuk: 0.42, listrik: 0.28, 'ketuk-pintu': 0.5, jangkrik: 0.13 };
+const PUNCAK = { deg: 0.5, wus: 0.36, plop: 0.42, tepuk: 0.42, listrik: 0.28, 'ketuk-pintu': 0.5, jangkrik: 0.13, hujan: 0.42, guntur: 0.5, angin: 0.4 };
 const PUNCAK_MUSIK = 0.7, RMS_MUSIK = 0.13;
 
 const katalog = JSON.parse(readFileSync(new URL('../library/audio/catalog.json', import.meta.url), 'utf8'));

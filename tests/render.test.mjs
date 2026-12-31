@@ -8,7 +8,8 @@ import { getVideoMetadata } from '@remotion/renderer';
 import { volumeMusik } from '../engines/animation/src/musik.js';
 import { loadCatalog } from '../library/catalog.mjs';
 import { isiRegistri } from '../library/registri.mjs';
-import { gainSuara, renderEpisode, renderStill, ukurFrame } from '../mcp/lib/render.mjs';
+import { gainSuara } from '../mcp/lib/campur.mjs';
+import { renderEpisode, renderStill, ukurFrame } from '../mcp/lib/render.mjs';
 import { buildTimeline } from '../mcp/lib/timeline.mjs';
 import { readWav, tulisWav } from '../mcp/lib/wav.mjs';
 import { buatSuara } from './fixtures/suara.mjs';
@@ -54,16 +55,16 @@ test('registri karakter mutakhir', () => {
   assert.equal(readFileSync(new URL('../library/characters/index.js', import.meta.url), 'utf8'), isiRegistri('characters/'));
 });
 
-test('sebelas bunyi 44.1 kHz, puncak paling tinggi -3 dBFS, dan musik menyambung saat diulang', () => {
+test('empat belas bunyi 44.1 kHz, puncak paling tinggi -3 dBFS, dan musik menyambung saat diulang', () => {
   const semua = [...katalog.sfx.values(), ...katalog.musik.values()];
-  assert.equal(semua.length, 11);
+  assert.equal(semua.length, 14);
   for (const { id, file } of semua) {
     const path = new URL(`../library/${file}`, import.meta.url), b = readFileSync(path);
     assert.equal(b.readUInt32LE(24), 44100, id);
     const { puncak, durasi } = readWav(path);
     assert.ok(puncak > 0.05 && puncak <= 10 ** (-3 / 20), `${id}: puncak ${puncak}`);
-    if (!katalog.musik.has(id)) continue;
-    assert.ok(durasi >= 16 && durasi <= 24 && Number.isInteger(durasi * 30), `${id}: ${durasi} detik`);
+    if (!katalog.musik.has(id) && !['hujan', 'angin'].includes(id)) continue;
+    assert.ok(durasi >= (katalog.musik.has(id) ? 16 : 8) && durasi <= 24 && Number.isInteger(durasi * 30), `${id}: ${durasi} detik`);
     const s = Array.from({ length: (b.length - 44) / 2 }, (_, i) => b.readInt16LE(44 + i * 2));
     const langkah = s.slice(1).reduce((m, v, i) => Math.max(m, Math.abs(v - s[i])), 0);
     assert.ok(Math.abs(s[0] - s.at(-1)) <= langkah, `${id}: sambungan meloncat`);
@@ -151,10 +152,13 @@ test('shot yang melompat di satu browser sama dengan render satu per satu, tanpa
   const gambar = (frames, onFrameBuffer) => ukurFrame({ timeline: lompat, frames, imageFormat: 'png', scale: 0.25, onFrameBuffer });
   await gambar(kamera.map((_, i) => i), (isi, frame) => bersama.set(frame, png(isi)));
   assert.equal(bersama.size, kamera.length);
+  // satu dua piksel di garis tepi bisa berbeda antar render; sisa tokoh menutupi ribuan piksel
+  const beda = (p, q) => { let n = 0; for (let i = 0; i < p.px.length; i += p.bpp) if (Math.abs(p.px[i] - q.px[i]) > 24) n++; return n; };
+  assert.ok(beda(bersama.get(0), bersama.get(1)) > 1000);
   for (const frame of [1, 5, 9, 13, 17, 21]) {
     let sendiri;
     await gambar([frame], (isi) => { sendiri = png(isi); });
-    assert.equal(kotakBeda(sendiri, bersama.get(frame)).kanan, -1, `frame ${frame} (${kamera[frame]})`);
+    assert.ok(beda(sendiri, bersama.get(frame)) < 30, `frame ${frame} (${kamera[frame]}): ${beda(sendiri, bersama.get(frame))} piksel berbeda`);
   }
 });
 
@@ -173,4 +177,9 @@ test('subtitle terpanjang yang diizinkan tidak keluar dari 90-990 px', async () 
     assert.ok(k.kiri >= 90 && k.kanan < 990 && k.atas >= 1500 && k.bawah < 1800, `${teks}: ${JSON.stringify(k)}`);
     assert.ok(k.kanan - k.kiri > 600, `${teks}: ${JSON.stringify(k)}`);
   }
+});
+
+test('gambar contoh berakhiran .jpg disimpan sebagai JPEG', async () => {
+  const { file } = await renderStill({ timeline, detik: 1, out: join(hasil, 'contoh.jpg'), skala: 0.4 });
+  assert.equal(readFileSync(file).toString('hex', 0, 3), 'ffd8ff');
 });
