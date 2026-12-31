@@ -62,6 +62,9 @@ class CharacterProfile:
             return str(overrides.get("voice_name") or self.voice_name or self.provider_voice_id)
         if prov == "elevenlabs":
             return str(overrides.get("voice_id") or self.provider_voice_id)
+        if prov == "cartesia":
+            # No fallback: provider_voice_id belongs to another provider.
+            return str(overrides.get("voice_id") or "")
         return self.provider_voice_id
 
     def get_provider_settings(self, provider: str) -> dict[str, Any]:

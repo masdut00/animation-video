@@ -1,4 +1,4 @@
-"""CLI: Compare Gemini and ElevenLabs voice acting outputs (requires explicit authorization)."""
+"""CLI: Compare Cartesia, Gemini, and ElevenLabs voice acting outputs (requires explicit authorization)."""
 
 from __future__ import annotations
 
@@ -17,17 +17,17 @@ from voice_engine.provider_factory import ProviderFactory
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Compare Gemini vs ElevenLabs on the same dialogue script.")
+    parser = argparse.ArgumentParser(description="Compare Cartesia, Gemini, and ElevenLabs on the same dialogue script.")
     parser.add_argument(
         "--input",
         default="production/audio_tests/sample_dialogue.json",
         help="Path to dialogue JSON file.",
     )
-    parser.add_argument("--dry-run", action="store_true", help="Preview both providers without API calls.")
+    parser.add_argument("--dry-run", action="store_true", help="Preview all providers without API calls.")
     parser.add_argument(
         "--confirm-elevenlabs",
         action="store_true",
-        help="Explicitly authorize calling ElevenLabs API (prevents accidental credit consumption).",
+        help="Explicitly authorize the live comparison, including ElevenLabs (prevents accidental credit consumption).",
     )
     args = parser.parse_args()
 
@@ -60,7 +60,13 @@ def main() -> int:
     )
 
     output_base = root / paths.get("output_base_dir", "output/audio")
-    for prov_name in ("gemini", "elevenlabs"):
+    for prov_name in ("cartesia", "gemini", "elevenlabs"):
+        missing = sorted(
+            {t.character_id for t in script.dialogues if not registry.get(t.character_id).get_provider_voice_id(prov_name)}
+        )
+        if missing:
+            print(f"Lewati {prov_name}: belum ada voice_id untuk {', '.join(missing)}.\n")
+            continue
         provider = ProviderFactory.create(prov_name, config)
         info = provider.inspect(verify_remote=False)
         print(f"=== {prov_name.upper()} (model={info.selected_model}, dry_run={args.dry_run}) ===")

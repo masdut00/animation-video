@@ -25,7 +25,7 @@ def main() -> int:
         default="production/audio_tests/sample_dialogue.json",
         help="Path to dialogue JSON file.",
     )
-    parser.add_argument("--provider", default=None, help="TTS provider override (gemini or elevenlabs).")
+    parser.add_argument("--provider", default=None, help="TTS provider override (cartesia, gemini, or elevenlabs).")
     parser.add_argument("--turn", default=None, help="Regenerate only a specific turn_id.")
     parser.add_argument("--dry-run", action="store_true", help="Validate and preview directions without calling any API.")
     parser.add_argument("--no-cache", action="store_true", help="Ignore cached turn audio and force regeneration.")

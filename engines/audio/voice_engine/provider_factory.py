@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from .base_provider import BaseVoiceProvider, FreeTierViolationError
+from .providers.cartesia_provider import CartesiaVoiceProvider
 from .providers.elevenlabs_provider import ElevenLabsVoiceProvider
 from .providers.gemini_provider import GeminiVoiceProvider
 
@@ -12,7 +13,7 @@ from .providers.gemini_provider import GeminiVoiceProvider
 class ProviderFactory:
     """Creates configured TTS provider instances without automatic paid fallback."""
 
-    SUPPORTED_PROVIDERS = ("gemini", "elevenlabs")
+    SUPPORTED_PROVIDERS = ("cartesia", "gemini", "elevenlabs")
 
     @classmethod
     def create(cls, provider_name: str | None, config: dict[str, Any]) -> BaseVoiceProvider:
@@ -24,6 +25,9 @@ class ProviderFactory:
 
         free_tier_only = bool(config.get("free_tier_only", True))
         allow_paid = bool(config.get("allow_paid_provider", False))
+
+        if selected == "cartesia":
+            return CartesiaVoiceProvider(config)
 
         if selected == "gemini":
             return GeminiVoiceProvider(config)

@@ -18,6 +18,11 @@ paths:
   usage_state_path: config/usage_limits.json
 
 providers:
+  cartesia:
+    env_key: CARTESIA_API_KEY
+    model_env_key: CARTESIA_MODEL_ID
+    default_model: sonic-3.6
+
   gemini:
     env_key: GEMINI_API_KEY
     model_env_key: GEMINI_TTS_MODEL

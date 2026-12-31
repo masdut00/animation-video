@@ -16,7 +16,7 @@ from voice_engine.provider_factory import ProviderFactory
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Inspect TTS provider configuration and safety status.")
-    parser.add_argument("--provider", default=None, help="Provider to inspect (gemini, elevenlabs, or all).")
+    parser.add_argument("--provider", default=None, help="Provider to inspect (cartesia, gemini, elevenlabs, or all).")
     parser.add_argument(
         "--verify-remote",
         action="store_true",
@@ -28,7 +28,7 @@ def main() -> int:
     config = load_voice_config(root)
 
     targets = (
-        ["gemini", "elevenlabs"]
+        ["cartesia", "gemini", "elevenlabs"]
         if args.provider == "all"
         else [args.provider or config.get("default_provider", "gemini")]
     )
