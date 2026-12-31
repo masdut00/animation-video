@@ -118,8 +118,10 @@ function susunJalan(adegan, aksi, awal) {
     const shot = adegan.findLast((s) => s.dari <= a.t + EPS);
     const tujuan = shot.pemain.find((p) => p.karakter === a.karakter)?.posisiBerikut;
     const lama = Math.max(Math.min(jarak / 2.2 + 0.25, shot.sampai - a.t), jarak / 5 + 0.25, 0.5);
+    // langkah kaki jalan yang digantikan memudar selagi jalan baru mulai
+    if (daftar.length) daftar.at(-1).padam = Math.min(daftar.at(-1).selesai, a.t + 0.2);
     daftar.push({
-      mulai: a.t, selesai: a.t + lama, lama, dari, jarak,
+      mulai: a.t, selesai: a.t + lama, padam: a.t + lama, lama, dari, jarak,
       ke: { ...a.ke, lapisan: tujuan?.lapisan ?? dari.lapisan },
       hadap: Math.sign(dx) || 1,
       samping: Math.abs(dx) / jarak,
@@ -152,16 +154,23 @@ function tempatPada(jalan, awal, t) {
 function susunGerak(adegan, aksi, jalan, karakter) {
   const mulai = adegan[0].dari;
   const gerak = [{ t: mulai, id: 'diam', duduk: false }];
-  let duduk = false;
-  for (const { t, gerakan: id } of aksi) {
+  let duduk = false, langkah, tunggu = mulai;
+  for (const { t: saat, gerakan: id } of aksi) {
     if (!id) continue;
     const g = GERAKAN[id];
     if (!g) throw new Error(`Gerakan "${id}" tidak ada di library/gestures.`);
     if (id === 'duduk' || id === 'jalan') duduk = id === 'duduk';
+    if (id === 'jalan') {
+      langkah = jalan.findLast((j) => j.mulai === saat) ?? langkah;
+      tunggu = mulai;
+    }
+    // duduk menunggu sampai tiba, dan gerakan sesudahnya tidak mendahului duduk
+    if (id === 'duduk') tunggu = langkah?.selesai ?? mulai;
+    const t = Math.max(saat, tunggu);
     while (gerak.length && (gerak.at(-1).t > t || (gerak.at(-1).t === t && t === mulai && g.durasi === null && id !== 'jalan'))) gerak.pop();
     gerak.push({ t, id, duduk });
-    const selesai = id === 'jalan' ? jalan.find((j) => j.mulai === t)?.selesai ?? t : g.durasi && t + g.durasi;
-    if (selesai) gerak.push({ t: selesai, id: duduk ? 'duduk' : 'diam', duduk });
+    const selesai = id === 'jalan' ? jalan.findLast((j) => j.mulai === t)?.selesai ?? t : g.durasi && t + g.durasi;
+    if (selesai != null) gerak.push({ t: selesai, id: duduk ? 'duduk' : 'diam', duduk });
   }
 
   const hadapPada = (t) => {
@@ -224,7 +233,7 @@ export function poseAt(timeline, karakter, t, look) {
     }));
     const dasar = { ...tegak, ...GERAKAN.diam.pose(0, ctx), ...muka };
     const p = campur(lampau(gerak), s, (g) => {
-      const j = g.id === 'jalan' && jalan.find((w) => w.mulai === g.mulai);
+      const j = g.id === 'jalan' && jalan.findLast((w) => w.mulai === g.mulai);
       const { kakiL, kakiR, ...atas } = j ? melangkah(j) : GERAKAN[g.id].pose(s - g.mulai, ctx);
       const q = { ...dasar, ...atas, duduk: g.duduk ? 1 : 0 };
       // kaki melangkah diatur jalur perpindahan di bawah, supaya gerakan lain boleh dipakai sambil berjalan
@@ -237,7 +246,7 @@ export function poseAt(timeline, karakter, t, look) {
     });
 
     for (const j of jalan) {
-      const laju = ease((s - j.mulai) / 0.2) * ease((j.selesai - s) / 0.2);
+      const laju = ease((s - j.mulai) / 0.2) * ease((j.padam - s) / 0.2);
       if (!laju) continue;
       const { kakiL, kakiR } = melangkah(j);
       const langkah = j.hadap < 0 ? cermin({ kakiL, kakiR }) : { kakiL, kakiR };

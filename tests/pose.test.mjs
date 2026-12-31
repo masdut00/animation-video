@@ -207,6 +207,51 @@ test('duduk bertahan melewati gerakan lain sampai jalan atau adegan baru', () =>
   assert.equal(duduk(8), 0);
 });
 
+test('duduk di tengah jalan menunggu sampai tiba, gerakan sesudahnya ikut menunggu', () => {
+  const [look] = looks;
+  const jalan = { t: 0.5, gerakan: 'jalan', ke: { x: 3, z: 0.3 } };
+  const duduk = { t: 1, gerakan: 'duduk' };
+  const tl = adegan(look.id, [jalan, duduk, { t: 1.2, gerakan: 'menunjuk' }]);
+  const hanyaJalan = adegan(look.id, [jalan]);
+  let lalu = poseAt(tl, look.id, 0, look);
+  let tiba;
+  for (let i = 1; i < 150; i++) {
+    const p = poseAt(tl, look.id, i * F, look);
+    periksaHalus(lalu, p, look, 'jalan lalu duduk');
+    if (p.x !== lalu.x) {
+      assert.equal(lalu.duduk, 0, `meluncur sambil duduk pada t=${lalu.t.toFixed(2)}`);
+      assert.deepEqual(lalu.tanganR, poseAt(hanyaJalan, look.id, lalu.t, look).tanganR);
+      tiba = p.t;
+    }
+    lalu = p;
+  }
+  const sesudah = poseAt(tl, look.id, tiba + 0.7, look);
+  assert.ok(sesudah.x === 3 && sesudah.duduk > 0.95 && sesudah.tunjuk > 0.9);
+
+  const batal = adegan(look.id, [jalan, duduk, { t: 1.5, gerakan: 'jalan', ke: { x: -3, z: 0.3 } }]);
+  for (let t = 0; t < 7; t += F) assert.equal(poseAt(batal, look.id, t, look).duduk, 0);
+});
+
+test('jalan tanpa jarak di awal adegan kembali diam', () => {
+  const [look] = looks;
+  const tl = adegan(look.id, [{ t: 0, gerakan: 'jalan', ke: { x: -1.4, z: 0.3 } }]);
+  assert.deepEqual(poseAt(tl, look.id, 3, look), poseAt(adegan(look.id, []), look.id, 3, look));
+});
+
+test('jalan yang digantikan jalan baru tidak terus melangkah di tempat', () => {
+  const [look] = looks;
+  const tl = adegan(look.id, [
+    { t: 0, gerakan: 'jalan', ke: { x: 6, z: 0.3 } }, { t: 1, gerakan: 'jalan', ke: { x: 1, z: 0.3 } },
+  ]);
+  let lalu = poseAt(tl, look.id, 0, look);
+  for (let i = 1; i < 110; i++) {
+    const p = poseAt(tl, look.id, i * F, look);
+    periksaHalus(lalu, p, look, 'jalan digantikan');
+    if (p.t > 2) assert.ok(p.x === 1 && p.kakiL[1] === 0 && p.kakiR[1] === 0, `melangkah di tempat pada t=${p.t.toFixed(2)}`);
+    lalu = p;
+  }
+});
+
 test('gerakan sekali pakai kembali diam, gerakan tahan tetap', () => {
   const [look] = looks;
   const beda = (id, t) => {
