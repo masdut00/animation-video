@@ -17,8 +17,8 @@ const panggung = (...orang) => ({
 });
 const rekam = (tl, look, dari, n) => Array.from({ length: n }, (_, i) => poseAt(tl, look.id, (dari + i) * F, look));
 // Selisih terhadap adegan yang sama tanpa aksi itu, karena napas dan ayunan diam tidak pernah berhenti. Aksi mulai di detik 1.
-function akibat(look, aksi, ukur, { awal = [], hadap = 1, n = 60 } = {}) {
-  const [a, b] = [[...awal, { t: 1, ...aksi }], awal].map((d) => rekam(panggung({ look, hadap, aksi: d }), look, 30, n).map((p) => ukur(p, look)));
+function akibat(look, aksi, ukur, { awal = [], n = 60, ...tempat } = {}) {
+  const [a, b] = [[...awal, { t: 1, ...aksi }], awal].map((d) => rekam(panggung({ look, aksi: d, ...tempat }), look, 30, n).map((p) => ukur(p, look)));
   return a.map((v, i) => v - b[i]);
 }
 const tinggi = (p, look) => tinggiPinggul(rangka(look), p);
@@ -42,7 +42,9 @@ test('gerakan besar diawali gerak berlawanan 2-5 frame', () => {
     const balik = puncak(v.slice(0, 10), -1);
     assert.ok(v[0] === 0, ket);
     assert.ok(balik >= 2 && balik <= 5 && v[balik] < -batas, `${ket}: ${v.slice(0, 10).map((x) => x.toFixed(1))}`);
-    if (gerakan === 'berdiri') assert.ok(akibat(look, { gerakan }, tinggi, { hadap, awal: [{ t: 0, gerakan: 'duduk' }] })[15] > Math.min(40, 0.5 * (rangka(look).kaki - 140) - 8), ket);
+    // tempat duduk setinggi setengah kaki, karena sofa lebih tinggi daripada pinggul balita
+    const kakinya = rangka(look).kaki;
+    if (gerakan === 'berdiri') assert.ok(akibat(look, { gerakan }, tinggi, { hadap, dudukan: kakinya / 200, awal: [{ t: 0, gerakan: 'duduk' }] })[15] > 0.4 * kakinya, ket);
     else assert.ok(v[balik + 8] > 0, `${ket}: gerak utama tidak berangkat`);
   }
   assert.ok(antisipasi(SIAP, 10, 0.5) === -5 && antisipasi(0, 10, 1) + antisipasi(0.5, 10, 1) === 0);
@@ -270,5 +272,13 @@ test('kaget cepat: ancang-ancang 2-3 frame, puncak paling lambat frame 8', () =>
     // kedua tangan sudah di kepala pada frame 8, bukan menyusul sesudah badan mendarat
     const p = poseAt(panggung({ look, hadap, aksi: [{ t: 1, gerakan: 'kaget' }] }), look.id, 1 + 8 * F, look), b = rangka(look);
     for (const [x, y] of [p.tanganL, p.tanganR]) assert.ok(Math.hypot(Math.abs(x) - 1.05 * b.kepalaRX, y - b.kepalaY - 0.27 * b.kepalaRY) < 45, `${look.id} tangan masih di ${x.toFixed(0)},${y.toFixed(0)}`);
+  }
+});
+
+test('tangan yang menunjuk atau mengetuk tidak melompat saat orang lewat di depannya', () => {
+  const lewat = katalog.karakter.get('raka');
+  for (const id of ['balita', 'bimo', 'mas-jawa', 'hansip']) for (const gerakan of ['menunjuk', 'mengetuk']) for (const cepat of ['jalan', 'lari']) for (const t of [0.4, 1.3]) {
+    const look = katalog.karakter.get(id), p = rekam(panggung({ look, aksi: [{ t: 0.5, gerakan }] }, { look: lewat, x: 3.4, z: 0.4, hadap: -1, aksi: [{ t, gerakan: cepat, ke: { x: -4, z: 0.5 } }] }), look, 0, 110);
+    p.slice(1).forEach((q, i) => assert.ok(Math.hypot(q.tanganR[0] - p[i].tanganR[0], q.tanganR[1] - p[i].tanganR[1]) < rangka(look).lengan, `${id} ${gerakan}, raka ${cepat} mulai ${t}, frame ${i + 1}`));
   }
 });

@@ -8,7 +8,7 @@ import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { bacaJson, folderEpisode, katalogCerita, namaTokoh, openSeries, requireApproved, suaraTokoh, tulisJson } from './series.mjs';
-import { idBaris } from './timeline.mjs';
+import { cekTokoh, idBaris } from './timeline.mjs';
 import { readWav } from './wav.mjs';
 
 const AKAR = fileURLToPath(new URL('../../', import.meta.url));
@@ -91,6 +91,7 @@ function susun(folder, ep, ulang = []) {
   const sb = serial && bacaJson(join(dirEp, 'storyboard.json'));
   if (!sb) throw new Error(`Naskah episode ${ep} belum ada. Simpan dulu dengan simpan_naskah.`);
   const catalog = katalogCerita(serial);
+  cekTokoh(sb, catalog);
   const tandaGaya = tabelTanda('DELIVERY_TAGS'), tandaEmosi = tabelTanda('EMOTION_TAGS');
   const dirSuara = join(dirEp, 'suara');
   const rekaman = bacaJson(join(dirSuara, 'rekaman.json')) ?? {};

@@ -11,8 +11,8 @@ import { z } from 'zod';
 import { CUACA } from '../engines/animation/src/stage/langit.js';
 import { loadCatalog } from '../library/catalog.mjs';
 import { PEKERJA, bacaTugas, dijalankanLangsung, kerjakan, mulaiTugas, semuaTugas } from './lib/jobs.mjs';
-import { CATATAN, KONSEP, approve, cariIngatan, closeEpisode, fileFinal, folderEpisode, bacaJson, ingatan, katalogCerita, namaTokoh, nextStep, openSeries, requireApproved, saveConcept, saveScript, setCast, tulisJson } from './lib/series.mjs';
-import { EFEK, EMOSI, GAYA as GAYA_SUARA, bentuk as NASKAH } from './lib/storyboard.mjs';
+import { CATATAN, KONSEP, approve, cariIngatan, closeEpisode, fileFinal, folderEpisode, bacaJson, ingatan, katalogCerita, kembar, namaTokoh, nextStep, openSeries, requireApproved, saveConcept, saveScript, setCast, tulisJson } from './lib/series.mjs';
+import { EFEK, EMOSI, GAYA as GAYA_SUARA, bentuk as NASKAH, perbaikiNama } from './lib/storyboard.mjs';
 import { UKURAN_SUBTITLE, WARNA_SUBTITLE, buildTimeline, idBaris } from './lib/timeline.mjs';
 import { catatRencana, planVoice, rencanaAda } from './lib/voice.mjs';
 import { readWav } from './lib/wav.mjs';
@@ -75,7 +75,7 @@ const arah = (alat, pesan, { contoh, tanya = null } = {}) => ({ alat, contoh: co
 
 function langkahSuara(ep) {
   let rencana;
-  try { rencana = rencanaSuara(ep); } catch (e) { return arah('atur_pemain', e.message, { tanya: `${e.message} Suara mana yang dipakai sebagai gantinya? Beri voice_id dari akun ElevenLabs, atau pilih tokoh lain.` }); }
+  try { rencana = rencanaSuara(ep); } catch (e) { return e.tokohHilang ? tokohHilang(e).langkah : arah('atur_pemain', e.message, { tanya: `${e.message} Suara mana yang dipakai sebagai gantinya? Beri voice_id dari akun ElevenLabs, atau pilih tokoh lain.` }); }
   if (!rencana.kurang.length) return null;
   return arah('buat_suara', `Panggil buat_suara untuk melihat rencana suara episode ${ep}: ${rencana.kurang.length} baris, ${rencana.huruf} huruf. Belum ada kredit yang terpakai.`, { contoh: { episode: ep } });
 }
@@ -197,11 +197,13 @@ function contohCatatan() {
 const taksirSuara = (sb) => new Map(sb.adegan.flatMap((a) => a.shot.flatMap(({ dialog }, i) => (dialog ? [[idBaris(a.id, i), { file: '', durasi: 0.3 + dialog.teks.length / 14, hening: [], rms: [] }]] : []))));
 
 // Perkiraan sebelum suara dibayar; durasi yang kurang baru ditolak pasti saat preview.
+const tokohHilang = (e) => galat(e.message, { langkah: arah('atur_pemain', 'Kirim lagi daftar lengkap "pemain" dan "pemain_khusus", termasuk tokoh yang hilang itu.', { tanya: `${e.message} Tokoh itu dikembalikan, atau diganti tokoh lain?` }) });
 function taksir(sb, s, catalog) {
   try {
     const { frames, fps, peringatan } = buildTimeline(sb, taksirSuara(sb), catalog, s.gaya);
     return { perkiraan_detik: Math.round(frames / fps), peringatan };
   } catch (e) {
+    if (e.tokohHilang) throw tokohHilang(e);
     return { perkiraan_detik: null, peringatan: [`Perkiraan: ${e.message}. Tambah dialog atau shot sebelum membuat suara, supaya kredit tidak terbuang.`] };
   }
 }
@@ -215,6 +217,7 @@ function susunTimeline(ep, s) {
   try {
     return { timeline: buildTimeline(sb, suara, katalogCerita(s), s.gaya), mediaDir };
   } catch (e) {
+    if (e.tokohHilang) throw tokohHilang(e);
     throw galat(`${e.message}. Tambah dialog atau shot di naskah episode ${ep}, lalu simpan_naskah lagi.`, { langkah: arah('simpan_naskah', 'Kirim lagi naskah lengkap dengan dialog atau shot tambahan. Suara yang sudah jadi tidak dibuat ulang.', { contoh: { naskah: sb } }) });
   }
 }
@@ -435,7 +438,7 @@ export const ALAT = {
       pemain: z.array(z.strictObject({ id: teks.describe('Id karakter dari daftar_pustaka'), nama: teks.optional(), suara: SUARA })),
       pemain_khusus: z.array(z.strictObject({
         id: teks.describe('Id baru, misalnya paman'), dasar: teks.describe('Id karakter yang ditiru'), nama: teks, suara: SUARA,
-        ubah: z.strictObject({ baju: teks.optional(), rambut: teks.optional(), warna: daftarIsi(teks).describe('Misalnya [{"id": "baju", "isi": "#3366cc"}]'), tinggi: z.number().optional() }).optional(),
+        ubah: z.strictObject({ baju: teks.optional(), rambut: teks.optional(), warna: daftarIsi(teks).describe('Misalnya [{"id": "baju", "isi": "#3366cc"}]'), tinggi: z.number().optional(), aksesori: z.array(teks).optional() }).optional(),
       })).optional(),
     }),
     contoh() {
@@ -444,7 +447,8 @@ export const ALAT = {
     },
     jalankan({ pemain, pemain_khusus }) {
       const s = setCast(FOLDER, pemain, pemain_khusus?.map((p) => (p.ubah?.warna ? { ...p, ubah: { ...p.ubah, warna: jadiObjek(p.ubah.warna) } } : p))), catalog = loadCatalog();
-      return { pemain: [...s.pemain, ...s.pemain_khusus].map((p) => ({ id: p.id, nama: namaTokoh(s, p.id, catalog) })) };
+      const sama = kembar(s).map(([a, b]) => `${a} dan ${b} sama persis rupa dan suaranya. Bedakan lewat "ubah" atau "suara", supaya penonton tidak tertukar.`);
+      return { pemain: [...s.pemain, ...s.pemain_khusus].map((p) => ({ id: p.id, nama: namaTokoh(s, p.id, catalog) })), ...(sama.length && { peringatan: sama }) };
     },
   },
   simpan_naskah: {
@@ -459,8 +463,11 @@ export const ALAT = {
       try { hasil = saveScript(FOLDER, ep, naskah); } catch (e) {
         throw e.kesalahan ? galat('Naskah ditolak. Perbaiki bagian di "kesalahan", lalu kirim lagi naskah lengkap.', { kesalahan: e.kesalahan, alat: 'simpan_naskah' }) : e;
       }
-      const { perkiraan_detik, peringatan } = taksir(naskah, s, katalogCerita(s));
-      return { file: fileNaskah(ep), perkiraan_detik, peringatan: [...hasil.peringatan.map((p) => `${p.lokasi}: ${p.pesan}`), ...peringatan] };
+      const catalog = katalogCerita(s), { perkiraan_detik, peringatan } = taksir(naskah, s, catalog), nama = hasil.peringatan.filter((p) => p.nama);
+      return {
+        file: fileNaskah(ep), perkiraan_detik, peringatan: [...nama, ...hasil.peringatan.filter((p) => !p.nama)].map((p) => `${p.lokasi}: ${p.pesan}`).concat(peringatan),
+        ...(nama.length && { langkah: arah('simpan_naskah', 'Naskah tersimpan, tetapi dialognya masih menyebut nama lama tokoh. Perbaiki dulu dan simpan lagi, sebelum naskah ditunjukkan ke pemilik; di contoh ini namanya sudah diganti. Bila nama itu memang orang lain, lanjutkan dengan status_serial.', { contoh: { naskah: perbaikiNama(naskah, catalog) } }) }),
+      };
     },
   },
   catat_persetujuan: {

@@ -1,14 +1,15 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadCatalog } from '../library/catalog.mjs';
-import { poseAt, rangka } from '../engines/animation/src/rig/pose.js';
+import { keRangka, poseAt, rangka, sisiKepala } from '../engines/animation/src/rig/pose.js';
 import { bentukKarakter } from '../mcp/lib/assets.mjs';
-import { approve, cariIngatan, closeEpisode, fileFinal, folderEpisode, ingatan, katalogCerita, namaTokoh, openSeries, saveConcept, saveScript, setCast } from '../mcp/lib/series.mjs';
+import { approve, cariIngatan, closeEpisode, fileFinal, folderEpisode, ingatan, katalogCerita, namaTokoh, openSeries, requireApproved, saveConcept, saveScript, setCast } from '../mcp/lib/series.mjs';
+import { validateStoryboard } from '../mcp/lib/storyboard.mjs';
 import { buildTimeline } from '../mcp/lib/timeline.mjs';
 import { planVoice } from '../mcp/lib/voice.mjs';
 import { buatSuara } from './fixtures/suara.mjs';
@@ -42,9 +43,14 @@ const adegan = (id, aksi, hadap) => ({
 const periksaGambar = (look, gerakan, ekspresi, hadap, duduk) => {
   const b = rangka(look), ket = `${look.id} ${gerakan} ${ekspresi} ${duduk ? 'duduk' : ''}`;
   const tl = adegan(look.id, [{ t: 0, ekspresi, ...(duduk && { gerakan: 'duduk' }) }, { t: 0.2, gerakan, ...(['jalan', 'lari'].includes(gerakan) && { ke: { x: 2 * hadap, z: 0 } }) }], hadap);
-  for (const t of [0.5, 1.3]) {
+  for (const t of [0.5, 0.8, 1.3]) {
     const p = poseAt(tl, look.id, t, look);
-    for (const [k, s] of [['tanganL', -1], ['tanganR', 1]]) assert.ok(Math.hypot(p[k][0] - s * b.bahuX, p[k][1] - b.bahuY) <= 2 * b.lengan + 1e-6, `${ket}: ${k} lepas dari bahu`);
+    // kaki digambar dari pinggul ke telapak, jadi pinggul yang terlalu tinggi atau telapak yang tertinggal menariknya seperti karet
+    const pinggul = keRangka(look, p, [0, 0]);
+    for (const [k, s] of [['kakiL', -1], ['kakiR', 1]]) {
+      const panjang = Math.hypot(p[k][0] - pinggul.x - s * 30 * b.lebar, p[k][1] - p.udara - 14 - (pinggul.y - 6)) / (b.kaki - 8);
+      assert.ok(panjang < 1.2, `${ket}: ${k} molor ${panjang.toFixed(2)} kali`);
+    }
     const svg = gambar({ look, pose: p });
     assert.ok(!/NaN|undefined|Infinity/.test(svg), `${ket}: ada bagian yang tidak bisa digambar`);
   }
@@ -125,6 +131,67 @@ test('anak ketiga dari pemain_khusus bisa dipakai di storyboard', () => {
   assert.ok(!('looks' in susun(cerita([{ id: 'bimo' }]), ganti(() => {}))));
 });
 
+test('mengubah rupa tokoh khusus menggugurkan preview yang sudah disetujui, mengganti nama tidak', () => {
+  // suaranya tetap, supaya yang diuji hanya rupanya
+  const suara = 'Om57ag5yxmqd8BMDQ4A0', joni = { ...JONI, suara }, pemain = [{ id: 'bimo' }, { id: 'raka' }, { id: 'nek-ipah' }], f = cerita(pemain, [joni]);
+  const sb = ganti(() => {});
+  saveScript(f, 1, sb);
+  susun(f, sb);
+  const setujui = () => {
+    const dir = folderEpisode(f, 1), lalu = new Date(Date.now() - 60_000);
+    utimesSync(join(dir, 'storyboard.json'), lalu, lalu);
+    approve(f, 'naskah', 1);
+    writeFileSync(join(dir, 'preview.mp4'), 'p');
+    approve(f, 'preview', 1);
+    requireApproved(f, 'preview', 1);
+  };
+  setujui();
+  setCast(f, pemain, [{ ...joni, nama: 'Jono' }]);
+  requireApproved(f, 'preview', 1);
+  for (const baru of [[{ ...joni, ubah: { ...JONI.ubah, tinggi: 0.6 } }], [{ ...joni, dasar: 'balita' }], []]) {
+    setCast(f, pemain, [joni]);
+    setujui();
+    setCast(f, pemain, baru);
+    assert.throws(() => requireApproved(f, 'preview', 1), /preview/i, JSON.stringify(baru));
+  }
+});
+
+test('naskah yang memakai tokoh khusus yang sudah dihapus menyebut nama tokohnya dan atur_pemain', () => {
+  const f = cerita([{ id: 'bimo' }, { id: 'raka' }, { id: 'nek-ipah' }], [JONI]);
+  const sb = JSON.parse(JSON.stringify(ganti(() => {})).replaceAll('"raka"', '"anak-3"').replaceAll(':raka"', ':anak-3"'));
+  setCast(f, [{ id: 'bimo' }], []);
+  assert.throws(() => susun(f, sb), /"anak-3".*atur_pemain/);
+  const suara = ganti((s) => { s.adegan[0].shot.find((x) => x.dialog).dialog.karakter = 'paman'; });
+  assert.throws(() => susun(f, suara), /"paman".*atur_pemain/);
+});
+
+test('nama asli tokoh yang diganti dikenali dengan akhiran, huruf kecil, dan panggilan pendek', () => {
+  const f = cerita([{ id: 'bimo', nama: 'Udin' }, { id: 'balita', nama: 'Dodo' }, { id: 'sosok', nama: 'Bayangan' }, { id: 'narrator', nama: 'Pencerita' }]);
+  const cek = (teks) => validateStoryboard(ganti((sb) => { sb.adegan[0].shot.find((s) => s.dialog).dialog.teks = teks; }), katalogCerita(openSeries(f)), { episodeTerakhir: false })
+    .peringatan.filter((p) => p.nama && p.lokasi.startsWith('adegan[0]')).map((p) => p.pesan);
+  for (const teks of ['Bimo, sini!', 'Bimonya mana?', 'Itu bimo ya?', 'Eh, Bim, tunggu!', 'BIMO!', 'Bimo-ku sayang']) assert.match(cek(teks).join(), /"Udin"/, teks);
+  for (const teks of ['Adik mau itu!', 'Ada sosok hitam di sana!', 'Filmnya horor banget.', 'Kata narator begitu.', 'Bimbang aku, Udin.', 'Dapat bimbingan, bim salabim.']) assert.deepEqual(cek(teks), [], teks);
+});
+
+test('contoh dialog tidak menyebut nama tokoh lain', () => {
+  const nama = [...katalog.karakter.values()].filter((k) => !/^(narrator|sosok|balita)/.test(k.id)).map((k) => [k.id, k.nama.split(' ').at(-1)]);
+  for (const k of katalog.karakter.values()) for (const [id, n] of nama) {
+    if (id !== k.id) assert.doesNotMatch(k.contoh_dialog.join(' '), new RegExp(`\\b(${n}|${n === 'Danu' ? n : n.slice(0, 3)}\\b)`), `${k.id} menyebut ${n}`);
+  }
+});
+
+test('keterangan tokoh khusus dibuat dari yang diubah, dan plester Dimas tidak ikut kecuali diminta', () => {
+  const buat = (ubah, dasar = 'anak-laki') => katalogCerita({ pemain: [], pemain_khusus: [{ id: 'x', dasar, nama: 'X', ubah }] }).karakter.get('x');
+  const { keterangan } = buat({ baju: 'kemeja', rambut: 'ikal', tinggi: 0.7, warna: { baju: '#e0594f' } });
+  assert.match(keterangan, /Dimas/);
+  for (const isi of [/kemeja/, /ikal/, /0\.7/, /#e0594f/]) assert.match(keterangan, isi);
+  assert.notEqual(keterangan, katalog.karakter.get('anak-laki').keterangan);
+  assert.match(buat(undefined).keterangan, /Dimas/);
+  assert.deepEqual(buat({}).aksesori, []);
+  assert.deepEqual(buat({ aksesori: ['plester', 'kacamata'] }).aksesori, ['plester', 'kacamata']);
+  assert.deepEqual(buat({}, 'bapak').aksesori, ['kumis']);
+});
+
 test('ubah pada pemain_khusus diperiksa, pesannya menyebut pilihan yang ada', () => {
   const f = cerita([{ id: 'bimo' }]);
   const tolak = (ubah, pola, lain = {}) => assert.throws(() => setCast(f, [{ id: 'bimo' }], [{ ...JONI, ubah, ...lain }]), pola);
@@ -134,6 +201,7 @@ test('ubah pada pemain_khusus diperiksa, pesannya menyebut pilihan yang ada', ()
   tolak({ warna: { rok: '#ff0000' } }, /rok.*celana/);
   tolak({ tinggi: 3 }, /tinggi/);
   tolak({ hidung: 'besar' }, /hidung/);
+  tolak({ aksesori: ['topi'] }, /aksesori.*kacamata/);
   tolak({}, /Id.*huruf kecil/, { id: 'Anak 3' });
   tolak({}, /"raka".*pustaka/, { id: 'raka' });
   tolak({ baju: 'kaus' }, /hanya suara/, { dasar: 'narrator' });
@@ -192,7 +260,9 @@ test('orang dewasa memeluk anak dari belakangnya, supaya lengannya tidak menutup
   for (const [besar, kecil] of [['mas-jawa', 'balita'], ['ibu', 'anak-perempuan'], ['kakek', 'anak-laki']]) for (const kiri of [besar, kecil]) for (const [a, b] of [[peluk, peluk], [peluk, bicara], [bicara, peluk]]) {
     const kanan = kiri === besar ? kecil : besar, aksi = [{ karakter: kiri, ...a }, { karakter: kanan, ...b }];
     const sb = { adegan: [{ id: 'a01', latar: 'ruang-tamu', pemain: [{ karakter: kiri, posisi: 'kiri' }, { karakter: kanan, posisi: 'tengah' }], shot: [{ kamera: 'berdua', durasi: 55, aksi }] }], akhir: { jenis: 'tuntas' } };
-    const tl = buildTimeline(sb, new Map(), katalog), z = (id) => poseAt(tl, id, 4, katalog.karakter.get(id)).z;
+    const tl = buildTimeline(sb, new Map(), katalog), di = (id) => poseAt(tl, id, 4, katalog.karakter.get(id)), z = (id) => di(id).z;
+    // mulut lawan tetap terlihat di samping rambut terluar, termasuk kuncir Sari
+    assert.ok(Math.abs(di(besar).x - di(kecil).x) * 100 - sisiKepala(katalog.karakter.get(kecil)) > 90, `rambut ${kecil} menutup mulut ${besar}`);
     assert.ok(z(kecil) > z(besar) + 0.02, `${kiri} ${a.gerakan}, ${kanan} ${b.gerakan}: ${z(kecil)} ${z(besar)}`);
   }
 });

@@ -1,4 +1,5 @@
 import { TRANSISI } from '../../engines/animation/src/musik.js';
+import { rangka, sisiKepala } from '../../engines/animation/src/rig/pose.js';
 import { CUACA, jadwalPetir } from '../../engines/animation/src/stage/langit.js';
 import { normalKata } from './storyboard.mjs';
 
@@ -97,8 +98,15 @@ function arahHadap(p, i, semua) {
   return Math.sign(lain.q.x - p.x) || (i < lain.j ? 1 : -1);
 }
 
+// Tokoh khusus bisa dihapus dari daftar pemain sesudah naskahnya disimpan
+export function cekTokoh(storyboard, catalog) {
+  const hilang = new Set(storyboard.adegan.flatMap((a) => [...a.pemain, ...a.shot.flatMap((s) => s.dialog ?? [])].map((p) => p.karakter)).filter((id) => !catalog.karakter.has(id)));
+  if (hilang.size) throw Object.assign(new Error(`Tokoh ${[...hilang].map((id) => `"${id}"`).join(', ')} dipakai di naskah, tetapi tidak ada lagi di daftar pemain cerita ini. Masukkan lagi dengan atur_pemain, atau ganti tokohnya di naskah.`), { tokohHilang: true });
+}
+
 // gaya = serial.gaya: { subtitle_warna?, subtitle_ukuran?, suasana? }
 export function buildTimeline(storyboard, suara, catalog, gaya) {
+  cekTokoh(storyboard, catalog);
   const kurang = storyboard.adegan.flatMap((a) =>
     a.shot.flatMap((s, i) => (s.dialog && !suara.has(idBaris(a.id, i)) ? [idBaris(a.id, i)] : [])));
   if (kurang.length) throw new Error(`Suara belum ada untuk baris: ${kurang.join(', ')}.`);
@@ -185,12 +193,16 @@ export function buildTimeline(storyboard, suara, catalog, gaya) {
         sasaran: sasaran.join(':') || null,
         gerakKamera: shot.gerak_kamera ?? 'tetap',
         pembicara: dialog?.karakter ?? null,
-        pemain: semua.map((p, i) => ({
-          ...p,
-          hadap: arahHadap(p, i, semua),
-          tinggi: catalog.karakter.get(p.karakter).badan.tinggi,
-          ...(pindah.has(p.karakter) && { posisiBerikut: pindah.get(p.karakter) }),
-        })),
+        pemain: semua.map((p, i) => {
+          const look = catalog.karakter.get(p.karakter);
+          return {
+            ...p,
+            hadap: arahHadap(p, i, semua),
+            // ukuran yang perlu diketahui lawannya saat menunjuk dan memeluk
+            tinggi: look.badan.tinggi, kepala: rangka(look).kepalaRX, sisi: sisiKepala(look),
+            ...(pindah.has(p.karakter) && { posisiBerikut: pindah.get(p.karakter) }),
+          };
+        }),
         efek: [...(shot.efek ?? [])],
       });
       for (const [karakter, tujuan] of pindah) posisi.set(karakter, tujuan);

@@ -82,7 +82,8 @@ async function tunggu(k, tugas) {
 const LAGI = /sekali lagi|(panggil|jalankan) \w+ lagi/i;
 
 const naskah = (ep, total, ubah = () => {}) => {
-  const sb = structuredClone(contoh);
+  // siapNaskah mengganti nama Raka
+  const sb = JSON.parse(JSON.stringify(contoh).replaceAll('Raka!', 'Udin!'));
   sb.episode = ep;
   sb.akhir = { jenis: ep === total ? 'tuntas' : 'terpotong' };
   ubah(sb);
@@ -693,6 +694,40 @@ test('id contoh pertanyaan tidak bentrok, dan isi per tokoh dikirim sebagai daft
   await setuju(k, 'preview');
   // contoh "g2" sudah dipakai; panggil() membuktikan contoh yang baru diterima
   assert.deepEqual((await tunggu(k, (await berhasil(k, 'render_episode')).tugas)).l.contoh.gantungBaru.map((g) => g.id), ['g1']);
+});
+
+test('nama lama di dialog diminta diperbaiki sebelum naskah ditunjukkan ke pemilik', async () => {
+  const f = folderBaru(), k = await sambung(f);
+  await siapNaskah(k, 1);
+  const lama = naskah(1, 1, (sb) => { const { dialog } = sb.adegan[0].shot.find((x) => x.dialog); dialog.teks = `Raka! Rakanya mana? ${dialog.teks}`; dialog.tekanan = ['Raka!']; });
+  const h = await berhasil(k, 'simpan_naskah', { naskah: lama });
+  assert.match(h.peringatan[0], /"Raka".*"Udin"/);
+  assert.equal(h.l.alat, 'simpan_naskah');
+  assert.match(h.l.pesan, /sebelum naskah ditunjukkan/);
+  const { dialog } = h.l.contoh.naskah.adegan[0].shot.find((x) => x.dialog);
+  assert.match(dialog.teks, /^Udin! Udinnya mana\?/);
+  assert.deepEqual(dialog.tekanan, ['Udin!']);
+  const baru = await berhasil(k, 'simpan_naskah', h.l.contoh);
+  assert.ok(!JSON.stringify(baru.peringatan).includes('Udin'));
+  assert.equal(baru.l.alat, 'catat_persetujuan');
+});
+
+test('tokoh khusus yang kembar diingatkan, dan yang dihapus padahal masih dipakai diarahkan ke atur_pemain', async () => {
+  const f = folderBaru(), k = await sambung(f), pemain = [{ id: 'bimo' }, { id: 'nek-ipah' }, { id: 'narrator' }];
+  const JONI = { id: 'anak-3', dasar: 'anak-laki', nama: 'Joni', ubah: { rambut: 'ikal' } }, JONO = { ...JONI, id: 'anak-4', nama: 'Jono' };
+  await siapNaskah(k, 1);
+  assert.match((await berhasil(k, 'atur_pemain', { pemain, pemain_khusus: [JONI, JONO] })).peringatan[0], /Joni dan Jono/);
+  assert.equal((await berhasil(k, 'atur_pemain', { pemain, pemain_khusus: [JONI, { ...JONO, ubah: { rambut: 'ikal', aksesori: ['kacamata'] } }] })).peringatan, undefined);
+  await setuju(k, 'pemain');
+  const sb = JSON.parse(JSON.stringify(naskah(1, 1)).replaceAll('"raka"', '"anak-3"').replaceAll(':raka"', ':anak-3"'));
+  await berhasil(k, 'simpan_naskah', { naskah: sb });
+  await setuju(k, 'naskah');
+  await buatSuara(k);
+  await berhasil(k, 'atur_pemain', { pemain, pemain_khusus: [] });
+  await setuju(k, 'pemain');
+  await setuju(k, 'naskah');
+  const h = await ditolak(/"anak-3".*atur_pemain/, k, 'buka_preview');
+  assert.equal(h.l.alat, 'atur_pemain');
 });
 
 test('pemain_khusus berjalan dari atur_pemain sampai preview, dan pustaka memuat peran serta gaya bicara', async () => {

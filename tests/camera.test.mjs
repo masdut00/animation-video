@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { loadCatalog } from '../library/catalog.mjs';
 import { isiRegistri } from '../library/registri.mjs';
 import { aturTempat, letak, pemainPada, project, shotCamera } from '../engines/animation/src/stage/camera.js';
-import { keRangka, rangka } from '../engines/animation/src/rig/pose.js';
+import { keRangka, rangka, sisiKepala } from '../engines/animation/src/rig/pose.js';
 
 const katalog = loadCatalog();
 const looks = Object.fromEntries([...katalog.karakter].filter(([, k]) => !k.hanyaSuara));
@@ -18,7 +18,7 @@ const LANGKAH = [0, 0.25, 0.5, 0.75, 1];
 // orang: [karakter, posisi, aksi?]
 function susun(latar, orang, shot = {}) {
   const meta = katalog.latar.get(latar);
-  const pemain = orang.map(([karakter, posisi], i) => ({ karakter, posisi, ...meta.titik[posisi], hadap: i ? -1 : 1 }));
+  const pemain = orang.map(([karakter, posisi], i) => ({ karakter, posisi, ...meta.titik[posisi], hadap: i ? -1 : 1, tinggi: looks[karakter].badan.tinggi, kepala: rangka(looks[karakter]).kepalaRX, sisi: sisiKepala(looks[karakter]) }));
   const tl = {
     shots: [{ dari: 0, sampai: 4, adegan: 'a01', indeks: 0, latar, kamera: 'lebar', sasaran: null, gerakKamera: 'tetap', pembicara: null, efek: [], pemain, ...shot }],
     baris: [],
@@ -35,6 +35,11 @@ function susun(latar, orang, shot = {}) {
 function gambar(cam, p) {
   const { x, y, s } = project(cam, p.pose.x, p.pose.z), b = rangka(p.look), k = keRangka(p.look, p.pose, [0, b.kepalaY]);
   return { kakiY: y, x: x + k.x * s, y: y + k.y * s, rx: b.kepalaRX * s, ry: b.kepalaRY * s, s };
+}
+// jarak titik (rangka tokoh p) ke pusat kepala q pada layar; di bawah 1 = di dalam kepala
+function keKepala(cam, p, titik, q) {
+  const { x, y, s } = project(cam, p.pose.x, p.pose.z), k = keRangka(p.look, p.pose, titik), h = gambar(cam, q);
+  return Math.hypot((x + k.x * s - h.x) / h.rx, (y + k.y * s - h.y) / h.ry);
 }
 const sapu = (fn) => { for (const gerakKamera of GERAK) for (const u of LANGKAH) fn(gerakKamera, u); };
 const pasangan = (latar) => {
@@ -217,4 +222,31 @@ test('kamera selalu di atas tanah dan rendah/atas berbeda sudut', () => {
 
 test('registri latar dan properti mutakhir', () => {
   for (const dir of ['sets', 'props']) assert.equal(readFileSync(new URL(`../library/${dir}/index.js`, import.meta.url), 'utf8'), isiRegistri(`${dir}/`));
+});
+
+test('menunjuk tidak menaruh tangan di wajah lawan, berdiri maupun duduk', () => {
+  for (const [latar, a, b] of [['ruang-tamu', 'kiri', 'tengah'], ['ruang-tamu', 'kiri', 'kanan'], ['ruang-tamu', 'sofa-kiri', 'sofa-kanan'], ['ruang-tamu', 'sofa-kanan', 'kanan'], ['gang-siang', 'tengah', 'kanan']]) {
+    for (const k of semuaLook) for (const l of semuaLook) for (const kiri of k === l ? [] : [true, false]) {
+      const tunjuk = { t: 0.3, gerakan: 'menunjuk' }, [m, n] = kiri ? [0, 1] : [1, 0];
+      const adegan = susun(latar, [[k, a, kiri && tunjuk], [l, b, !kiri && tunjuk]]);
+      for (const kamera of ['berdua', 'lebar']) {
+        adegan.tl.shots[0].kamera = kamera;
+        const { cam, pemain } = adegan.pada(0.28), p = pemain[m], h = p.pose.hadap, tangan = p.pose[h > 0 ? 'tanganR' : 'tanganL'];
+        assert.ok(p.pose.tunjuk > 0.9);
+        for (const titik of [tangan, [tangan[0] + 40 * h, tangan[1] - 9]]) {
+          const d = keKepala(cam, p, titik, pemain[n]);
+          assert.ok(d > 1.05, `${kamera} ${latar} ${a}-${b}: ${p.look.id} menunjuk ${pemain[n].look.id}, jarak ${d.toFixed(2)}`);
+        }
+      }
+    }
+  }
+});
+
+test('kamera berdua memuat kuncir dan ikat kepala utuh', () => {
+  for (const [latar, a, b] of [['ruang-tamu', 'kiri', 'tengah'], ['gang-siang', 'kiri', 'kanan']]) for (const [id, ujung] of [['anak-perempuan', 246], ['penjual-warung', 234]]) {
+    for (const lain of ['ibu', 'balita']) for (const orang of [[[id, a], [lain, b]], [[lain, a], [id, b]]]) for (const indeks of [0, 1]) {
+      const { cam, pemain } = susun(latar, orang, { kamera: 'berdua', indeks }).pada(0.5), p = pemain.find((q) => q.look.id === id), h = gambar(cam, p), r = (ujung / 158) * h.rx;
+      assert.ok((id === 'penjual-warung' || h.x - r > 0) && h.x + r < 1080, `${id} dengan ${lain}: ${h.x - r}..${h.x + r}`);
+    }
+  }
 });

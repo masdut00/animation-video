@@ -137,11 +137,11 @@ const WARNA_TOKOH = ['kulit', 'kulit2', 'rambut', 'baju', 'baju2', 'celana', 'se
 
 // yang boleh diganti pada tokoh khusus sebuah cerita (pemain_khusus.ubah)
 export function bentukUbah() {
-  const { RAMBUT, BAJU } = pilihanRig();
+  const { RAMBUT, BAJU, AKSESORI } = pilihanRig();
   const isian = (bentuk) => z.looseObject(bentuk).partial().superRefine((isi, ctx) => {
     for (const k of Object.keys(isi)) if (!bentuk[k]) ctx.addIssue({ code: 'custom', message: `"${k}" tidak dikenal. Pilihan: ${Object.keys(bentuk).join(', ')}` });
   });
-  return isian({ baju: z.enum(BAJU), rambut: z.enum(RAMBUT), tinggi: TINGGI, warna: isian(Object.fromEntries(WARNA_TOKOH.map((k) => [k, WARNA]))) });
+  return isian({ baju: z.enum(BAJU), rambut: z.enum(RAMBUT), tinggi: TINGGI, aksesori: z.array(z.enum(AKSESORI)), warna: isian(Object.fromEntries(WARNA_TOKOH.map((k) => [k, WARNA]))) });
 }
 
 export function bentukKarakter(data) {

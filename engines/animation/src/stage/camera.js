@@ -1,5 +1,5 @@
 import { ease, lerp } from '../motion.js';
-import { adeganPada, poseAt, rangka, shotPada } from '../rig/pose.js';
+import { JARAK_BERDUA, adeganPada, poseAt, rangka, shotPada, sisiKepala } from '../rig/pose.js';
 
 // Satu satuan dunia = 100 satuan rangka. Kamera melihat ke titik (x, y) di bidang z = 0; y = 1400 adalah tanah.
 export const FOV = 50;
@@ -36,7 +36,7 @@ function bidik([x, y, z], sx, sy, s, yaw, pitch) {
 // Ukuran tenang tanpa napas dan lompatan, supaya kamera tidak ikut bergoyang
 function ukur({ look, pose }) {
   const b = rangka(look), kepala = lerp(b.kaki, pose.dudukan * 100, pose.duduk) - b.kepalaY;
-  return { x: pose.x, z: pose.z, kepala, sisi: 178 * b.kepala };
+  return { x: pose.x, z: pose.z, kepala, sisi: sisiKepala(look) };
 }
 
 // Kamera yang memuat semua orang; `jangkar` = [bagian tubuh, y layar] yang dikunci.
@@ -80,7 +80,7 @@ const tinggiBenda = (b) => b.kepalaY + 270;
 // `genggam` = letak kedua kepalan terhadap pusat benda pada kamera detail.
 export function aturTempat(shot, pemain, genggam = [[-50, 0], [50, 0]]) {
   if (shot.kamera === 'berdua' && pemain.length > 1) {
-    const [a, b] = pasangan(shot, pemain), d = Math.abs(a.pose.x - b.pose.x), lebih = d - 3.7;
+    const [a, b] = pasangan(shot, pemain), d = Math.abs(a.pose.x - b.pose.x), lebih = d - JARAK_BERDUA;
     const dua = [a, b].map((p) => awal(shot, p)), [kiri, kanan] = dua.map((p) => p.x).sort((x, y) => x - y);
     const bebas = dua.every((p) => p.lapisan === 'tengah' && !p.posisiBerikut) && !shot.pemain.some((p) => p.x > kiri && p.x < kanan);
     // dua tokoh yang berdiri diam dirapatkan supaya wajahnya cukup besar
