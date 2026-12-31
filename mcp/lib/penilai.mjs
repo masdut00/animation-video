@@ -121,7 +121,7 @@ export function nilaiNaskah(sb, catalog) {
 
   // ---------- peristiwa ----------
   const disebut = (id) => bicara.some((s) => id.split('-').some((k) => s.dialog.teks.toLowerCase().includes(k)));
-  const dipakai = [...shots.flatMap((s) => [s.dasar === 'detail' && s.sasaran, ...s.aksi.map((x) => x.properti)]), ...sb.adegan.flatMap((a) => (a.benda ?? []).map((b) => b.id))];
+  const dipakai = [...shots.flatMap((s) => [s.dasar === 'detail' && s.sasaran, ...s.aksi.map((x) => x.properti)]), ...sb.adegan.flatMap((a) => (a.benda ?? []).map((b) => b.properti))];
   const tidakAda = [
     [sb.adegan.length > 1, 'semuanya di satu tempat dan satu waktu'],
     // yang berjalan sudah dihitung sebagai datang atau pergi

@@ -256,6 +256,11 @@ test('penilai: benda yang tidak dibicarakan atau satu langkah kaki tidak menyula
   });
 });
 
+test('penilai: benda besar di adegan dihitung bila dibicarakan', () => {
+  const nilai = (teks) => { const sb = uji('edukasi-1'); sb.adegan[0].benda = [{ properti: 'surat', posisi: 'tengah' }]; if (teks) sb.adegan[0].shot[3].dialog.teks = teks; return nilaiNaskah(sb, catalog).nilai; };
+  assert.equal(nilai('Bersih menurut mata, belum tentu menurut suratnya.') - nilai(), 10);
+});
+
 test('penilai: cerita tenang di satu tempat tetap lulus walau semua tanda peristiwa tidak ada', () => {
   for (const nama of ['telepon', 'bawang', 'piring']) {
     const sb = JSON.parse(baca(`tests/fixtures/sunyi-${nama}.json`)), { nilai, masalah } = nilaiNaskah(sb, catalog);
