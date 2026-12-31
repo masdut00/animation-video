@@ -140,7 +140,7 @@ class CartesiaVoiceProvider(BaseVoiceProvider):
         out_path = Path(request.output_path)
         out_path.parent.mkdir(parents=True, exist_ok=True)
         with wave.open(str(out_path), "wb") as dst:
-            dst.setparams(params)
+            dst.setparams(params._replace(nframes=0))  # header count comes from the frames written
             dst.writeframes(frames)
 
         result.output_path = out_path
