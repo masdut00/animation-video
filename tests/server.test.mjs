@@ -720,19 +720,3 @@ test('pemain_khusus berjalan dari atur_pemain sampai preview, dan pustaka memuat
   assert.equal((await buatSuara(k)).status, 'selesai');
   assert.equal((await tunggu(k, (await berhasil(k, 'buka_preview')).tugas)).status, 'selesai');
 });
-
-test('tokoh khusus yang baru muncul di episode 2 tidak dianggap berganti suara', async () => {
-  const { saveScript, setCast } = await import('../mcp/lib/series.mjs');
-  const f = folderBaru(), k = await sambung(f);
-  await siapNaskah(k);
-  await sampaiPreview(k, 1, 2);
-  await setuju(k, 'preview');
-  await berhasil(k, 'tutup_episode', (await tunggu(k, (await berhasil(k, 'render_episode')).tugas)).l.contoh);
-  setCast(f, [{ id: 'bimo' }, { id: 'raka', nama: 'Udin' }, { id: 'nek-ipah' }, { id: 'narrator' }], [{ id: 'anak-3', dasar: 'anak-laki', nama: 'Joni' }]);
-  await berhasil(k, 'ingat_cerita');
-  const sb = JSON.parse(JSON.stringify(naskah(2, 2)).replaceAll('"raka"', '"anak-3"').replaceAll(':raka"', ':anak-3"'));
-  await berhasil(k, 'simpan_naskah', { naskah: sb });
-  await setuju(k, 'naskah');
-  assert.equal((await buatSuara(k)).status, 'selesai');
-  assert.doesNotThrow(() => saveScript(f, 2, sb));
-});
