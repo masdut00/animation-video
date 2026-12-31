@@ -132,6 +132,7 @@ test('penyalinan skill yang terputus diperbaiki saat dijalankan lagi', async (t)
   assert.equal(await jalan(root, p), 0);
   assert.equal(baca(join(tujuan, 'SKILL.md')), 'versi 1\n');
   assert.doesNotMatch(p.teks(), /PERINGATAN/);
+  assert.match(p.teks(), /Memperbaiki salinan skill yang terputus/);
 });
 
 test('file yang tidak bisa ditulis dilaporkan tanpa crash', async (t) => {
@@ -218,6 +219,8 @@ test('periksaServer melaporkan server yang mati atau diam', async (t) => {
   const root = clone(t), file = join(root, 'mcp', 'server.mjs');
   writeFileSync(file, 'console.error("meledak"); process.exit(3);\n');
   await assert.rejects(periksaServer(file, { cwd: root }), /meledak/);
+  writeFileSync(file, `process.stdin.on('data', (d) => { for (const b of String(d).trim().split('\\n')) { const { id } = JSON.parse(b); if (id) console.log(JSON.stringify({ jsonrpc: '2.0', id })); } });\n`);
+  await assert.rejects(periksaServer(file, { cwd: root }), /daftar alat/);
   writeFileSync(file, 'process.stdin.resume();\n');
   await assert.rejects(periksaServer(file, { cwd: root, batas: 500 }), /tidak menjawab/);
 });
@@ -227,6 +230,7 @@ test('CLI --dry-run jalan dari salinan tanpa node_modules', (t) => {
   copyFileSync(join(AKAR, 'install.mjs'), join(root, 'install.mjs'));
   const sebelum = isiFolder(root);
   const h = spawnSync(process.execPath, [join(root, 'install.mjs'), '--dry-run'], { encoding: 'utf8' });
+  assert.equal(h.status, 0, h.stderr);
   assert.match(h.stdout, /dry-run/);
   assert.deepEqual(isiFolder(root), sebelum);
 });
