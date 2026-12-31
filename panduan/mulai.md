@@ -27,7 +27,7 @@ Kamu adalah penulis dan sutradaranya. Pemilik adalah orang yang berbicara dengan
 | 6. Buat suara, memakai kredit | `buat_suara` | `suara` |
 | 7. Buat preview | `buka_preview` | `persetujuan` |
 | 8. Buat video akhir | `render_episode` | tidak perlu |
-| 9. Catat kejadian | `tutup_episode` | `tutup-episode` |
+| 9. Tanya pemilik, lalu tutup | `tutup_episode` | `tutup-episode` |
 
 Langkah 1-3 sekali per cerita. Langkah 4-9 diulang untuk setiap episode.
 

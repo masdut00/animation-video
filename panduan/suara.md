@@ -69,8 +69,16 @@ Suara memakai kredit ElevenLabs milik pemilik. **Pemilik harus tahu jumlahnya se
 { "episode": 1 }
 ```
 
-3. Baca `huruf` di jawabannya. Jangan menghitung sendiri, karena tanda emosi ikut dihitung. Satu huruf sama dengan satu kredit.
-4. Katakan kepada pemilik: "Suara episode 1 ada 15 baris dan memakai sekitar 950 kredit ElevenLabs. Boleh dibuat sekarang?" Pakai angka dari jawaban.
+3. Baca jawabannya:
+
+| Isi jawaban | Artinya |
+|---|---|
+| `huruf` | Biayanya. Satu huruf sama dengan satu kredit. Jangan menghitung sendiri, karena tanda emosi ikut dihitung |
+| `baris` | Baris yang memakai kredit. `sebab` menjelaskan mengapa |
+| `tanpa_biaya` | Id baris yang memakai rekaman yang sudah ada |
+| `tugas` dan `"kredit": 0` | Semua rekaman sudah pernah dibayar. Pemasangannya langsung berjalan tanpa kredit. Tidak ada yang perlu ditanyakan: lanjut ke nomor 8 |
+
+4. Sampaikan `tanya_pemilik` kepada pemilik, misalnya: "Suara episode 1: 15 baris, 950 huruf, memakai sekitar 950 kredit ElevenLabs. Boleh dibuat sekarang?"
 5. **Berhenti dan tunggu jawabannya.** Persetujuan naskah bukan izin memakai kredit.
 6. Setelah pemilik setuju, panggil `buat_suara` dengan angka yang sama:
 
@@ -85,7 +93,7 @@ Suara memakai kredit ElevenLabs milik pemilik. **Pemilik harus tahu jumlahnya se
 
 | Panggilan `buat_suara` | Yang terjadi |
 |---|---|
-| Tanpa `konfirmasi_huruf` | Hanya rencana dan jumlah huruf. Tidak merekam |
+| Tanpa `konfirmasi_huruf` | Hanya rencana dan jumlah huruf. Tidak pernah memakai kredit |
 | Dengan `konfirmasi_huruf` | Merekam satu kali |
 
 - Jangan pernah mengulang panggilan `buat_suara` yang sudah berisi `konfirmasi_huruf`.
@@ -110,7 +118,22 @@ Suara memakai kredit ElevenLabs milik pemilik. **Pemilik harus tahu jumlahnya se
 
 ### Bila pemilik keberatan dengan biayanya
 
-Pendekkan dialog dengan `simpan_naskah`. Hanya baris yang teks, `emosi`, `gaya`, atau suaranya berubah yang direkam lagi. Memindah, menyisipkan, atau menghapus shot tidak memakai kredit, begitu juga mengembalikan kalimat yang pernah direkam di episode ini.
+Baca naskahnya dengan `ingat_cerita` isi `{"naskah": 1}`, pendekkan dialognya, lalu kirim dengan `simpan_naskah`.
+
+### Apa yang memakai kredit
+
+Rekaman mengikuti **isi** kalimat, bukan letaknya.
+
+| Memakai kredit | Tidak memakai kredit |
+|---|---|
+| Baris baru, atau teksnya berubah | Memindah, menyisipkan, atau menghapus shot dan adegan |
+| `emosi` atau `gaya` diganti (kadang gratis) | Kamera, gerakan, ekspresi, benda, cuaca, musik, bunyi, `tekanan`, judul, akhir |
+| Suara tokohnya diganti | Mengembalikan kalimat, emosi, atau suara yang pernah direkam di episode ini |
+| `ulang` | Melanjutkan rekaman yang terputus |
+
+Jumlah yang pasti selalu ada di rencana `buat_suara`. Rekaman episode lain tidak bisa dipakai di episode ini.
+
+Sesudah shot dipindah, langkahnya tetap sama: naskah disetujui pemilik, `buat_suara` satu kali, lalu preview baru.
 
 ## Daftar periksa
 

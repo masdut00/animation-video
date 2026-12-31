@@ -40,7 +40,7 @@ Tetap harus disimpan. Pakai baris genre-nya di tabel, warna pertama. Panggil `si
 ## Yang perlu diketahui
 
 - `suasana` di sini hanya bawaan. Setiap adegan di naskah boleh menulis `suasana` sendiri.
-- Bila jawaban `contoh_gambar` berkata "masih disiapkan", panggil lagi dengan isi yang sama.
+- Bila jawaban `contoh_gambar` berkata "Masih disiapkan", panggil lagi dengan isi yang sama.
 - Mengganti gaya nanti membuat preview harus dibuat ulang, tetapi suara tidak.
 
 **Salah:** menyimpan gaya tanpa menunjukkan gambar. **Salah:** menulis warna yang tidak ada di pilihan, misalnya "merah".

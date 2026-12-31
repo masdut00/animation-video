@@ -6,11 +6,11 @@ Catatan ini adalah satu-satunya ingatan cerita. Yang tidak dicatat akan terlupak
 
 ## Langkah
 
-1. Beri tahu pemilik letak video akhirnya. Tanyakan satu kali: "Videonya sudah pas? Sesudah ditutup, episode ini tidak bisa diubah lagi."
+1. Sampaikan isi `tanya_pemilik` satu kali: letak video akhirnya, apakah sudah cocok, dan apakah boleh ditutup.
 2. **Berhenti dan tunggu.** Jawaban "oke, tutup" sudah cukup. Tidak perlu `catat_persetujuan`. Ada yang diubah? Jangan ditutup: ikuti panduan `persetujuan`.
 3. Baca lagi naskah yang tersimpan, adegan demi adegan. Panggil `ingat_cerita` dengan isi `{"naskah": 1}`, dengan nomor episodenya.
 4. Isi catatan menurut tabel.
-5. Panggil `tutup_episode`.
+5. Panggil `tutup_episode`. Ganti setiap tulisan `<...>` di contoh jawaban server: catatan yang masih berisi `<...>` ditolak, dan episodenya tetap terbuka.
 
 | Isi | Cara mengisi | Contoh |
 |---|---|---|

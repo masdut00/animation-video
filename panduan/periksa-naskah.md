@@ -56,7 +56,7 @@ Langkah:
 
 1. Perbaiki **semua** isi `kesalahan` sekaligus, bukan hanya yang pertama.
 2. Jangan mengacak-acak bagian yang sudah benar.
-3. Kirim lagi naskah **lengkap**.
+3. Kirim lagi naskah **lengkap**. Naskah yang ditolak tidak tersimpan, jadi ubah naskah yang baru kamu kirim. `ingat_cerita` hanya memberi versi terakhir yang diterima.
 4. Ditolak tiga kali? Baca panduan `contoh-lucu`, `contoh-horor`, atau `contoh-kisah`, lalu susun ulang.
 
 ### Pemilik menyukai naskah yang nilainya kurang

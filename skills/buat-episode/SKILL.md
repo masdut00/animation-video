@@ -32,7 +32,7 @@ Pemilik harus menyetujui **naskah**, **biaya suara**, dan **preview**. Setiap ka
 { "episode": 1 }
 ```
 
-2. Sebutkan jumlah `huruf` kepada pemilik. 1 huruf = 1 kredit ElevenLabs. Tanyakan "Boleh dibuat sekarang?" **Berhenti dan tunggu.**
+2. Jawabannya berisi `tugas` dan `"kredit": 0`? Semua rekaman sudah ada: langsung ke nomor 4. Selain itu, sebutkan jumlah `huruf` kepada pemilik. 1 huruf = 1 kredit ElevenLabs. Tanyakan "Boleh dibuat sekarang?" **Berhenti dan tunggu.**
 3. Setelah pemilik setuju, panggil lagi dengan `konfirmasi_huruf` dari jawaban tadi, **satu kali saja**. Jangan mengulang panggilan itu. Bila ragu, panggil `status_serial`.
 4. Pantau dengan `cek_tugas`.
 
@@ -42,7 +42,7 @@ Pemilik harus menyetujui **naskah**, **biaya suara**, dan **preview**. Setiap ka
 2. Beri pemilik letak `preview.mp4`. Tanyakan pendapatnya. **Berhenti dan tunggu.**
 3. Ada yang diubah? Baca panduan `persetujuan`, bagian "Bila pemilik menolak".
 4. Setuju? `catat_persetujuan` jenis `preview`, lalu `render_episode`, lalu pantau dengan `cek_tugas`.
-5. Beri pemilik letak videonya. Tanyakan sekali: "Sudah pas untuk ditutup? Sesudah itu tidak bisa diubah lagi." **Berhenti dan tunggu.**
+5. Sampaikan isi `tanya_pemilik`: letak videonya, sudah cocok atau belum, dan boleh ditutup atau tidak. **Berhenti dan tunggu.**
 6. Pemilik menjawab boleh? Baca panduan `tutup-episode`, lalu catat kejadiannya dengan `tutup_episode`. Jawaban itu tidak perlu `catat_persetujuan`.
 
 Jangan pernah meminta kunci API lewat chat.

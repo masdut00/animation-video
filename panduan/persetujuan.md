@@ -45,7 +45,7 @@ Setuju untuk satu hal tidak berlaku untuk hal lain. Setuju naskah belum berarti 
 Tidak semua "ya" perlu dicatat. Dua hal ini tidak punya jenis di `catat_persetujuan`:
 
 - Izin kredit: kirim `konfirmasi_huruf` ke `buat_suara`.
-- "Oke, tutup" sesudah video akhir: langsung panggil `tutup_episode`.
+- "Oke, tutup" sebagai jawaban atas `tanya_pemilik` sesudah video akhir: panggil `tutup_episode`. Tanpa jawaban itu jangan ditutup.
 
 ## Bila pemilik menolak
 
@@ -68,7 +68,8 @@ Tidak semua "ya" perlu dicatat. Dua hal ini tidak punya jenis di `catat_persetuj
 |---|---|
 | Kamera, gerakan, cuaca, musik, bunyi | Tidak |
 | Memindah, menyisipkan, atau menghapus shot dan adegan | Tidak. Rekaman mengikuti dialognya |
-| Teks, `emosi`, `gaya`, pembicara, atau suara tokoh | Ya, hanya baris yang berubah |
+| Mengembalikan kalimat yang pernah direkam di episode ini | Tidak |
+| Teks, `emosi`, `gaya`, pembicara, atau suara tokoh | Ya, hanya baris yang berubah. Jumlahnya ada di rencana `buat_suara` |
 
 Bila ditolak dua kali, tawarkan 2-3 pilihan bernomor yang nyata, bukan bertanya "mau diubah bagaimana?".
 
