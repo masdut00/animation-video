@@ -87,18 +87,18 @@ const WARNA_BOHLAM = ['#ffd36b', '#ff8a6b', '#7fd0e8', '#ffd36b', '#ff9ac2'];
 export const LampuHias = ({ a, b, kendur = 1.7, t, nyala, jumlah = 11 }) => {
   const angin = useContext(Angin);
   return (
-  <group>
-    <Kabel a={a} b={b} kendur={kendur} />
-    {Array.from({ length: jumlah }, (_, i) => {
-      const u = (i + 0.5) / jumlah, c = WARNA_BOHLAM[i % 5];
-      return (
-        <group key={i} position={[lerp(a[0], b[0], u) + 0.05 * Math.sin(t * 1.3 + i) + 0.22 * angin * hembus(t + i * 0.13), lerp(a[1], b[1], u) - kendur * 4 * u * (1 - u) - 0.26, lerp(a[2], b[2], u) + 0.25 * angin * hembus(t * 1.2 + i * 0.4)]}>
-          <Bola r={0.17} halus={12} c={nyala ? c : '#8d93a3'} mat={nyala ? { emissive: c, emissiveIntensity: 1.6 } : {}} />
-          {nyala && <Pendar c={c} s={1.7} o={0.62 + 0.18 * Math.sin(t * 2.1 + i * 1.9 + a[2])} />}
-        </group>
-      );
-    })}
-  </group>
+    <group>
+      <Kabel a={a} b={b} kendur={kendur} />
+      {Array.from({ length: jumlah }, (_, i) => {
+        const u = (i + 0.5) / jumlah, c = WARNA_BOHLAM[i % 5];
+        return (
+          <group key={i} position={[lerp(a[0], b[0], u) + 0.05 * Math.sin(t * 1.3 + i) + 0.22 * angin * hembus(t + i * 0.13), lerp(a[1], b[1], u) - kendur * 4 * u * (1 - u) - 0.26, lerp(a[2], b[2], u) + 0.25 * angin * hembus(t * 1.2 + i * 0.4)]}>
+            <Bola r={0.17} halus={12} c={nyala ? c : '#8d93a3'} mat={nyala ? { emissive: c, emissiveIntensity: 1.6 } : {}} />
+            {nyala && <Pendar c={c} s={1.7} o={0.62 + 0.18 * Math.sin(t * 2.1 + i * 1.9 + a[2])} />}
+          </group>
+        );
+      })}
+    </group>
   );
 };
 
@@ -157,17 +157,17 @@ export const Pintu = ({ x = 0, c = '#8a4f35', c2 = '#a8674a' }) => (
 export const PotTanaman = ({ t, k = 0, s = 1, ...p }) => {
   const angin = useContext(Angin);
   return (
-  <group scale={s} {...p}>
-    <Tabung ra={0.62} rb={0.42} h={1} c="#cc6238" serat="semen" position={[0, 0.5, 0]} />
-    <Cincin r={0.6} tebal={0.1} c="#dd7446" position={[0, 1, 0]} rotation={[Math.PI / 2, 0, 0]} />
-    {Array.from({ length: 9 }, (_, i) => (
-      <group key={i} position={[0, 1, 0]} rotation={[0, i * 2.4, 0]}>
-        <group rotation={[0.28 + (i % 3) * 0.26 + 0.05 * Math.sin(t * 1.6 + i + k) + 0.16 * angin * hembus(t * 1.3 + i * 0.35 + k), 0, 0]}>
-          <Bola halus={12} c={i % 2 ? '#3f9a5c' : '#2a7a4c'} position={[0, 1.05, 0]} scale={[0.27, 1.15, 0.09]} />
+    <group scale={s} {...p}>
+      <Tabung ra={0.62} rb={0.42} h={1} c="#cc6238" serat="semen" position={[0, 0.5, 0]} />
+      <Cincin r={0.6} tebal={0.1} c="#dd7446" position={[0, 1, 0]} rotation={[Math.PI / 2, 0, 0]} />
+      {Array.from({ length: 9 }, (_, i) => (
+        <group key={i} position={[0, 1, 0]} rotation={[0, i * 2.4, 0]}>
+          <group rotation={[0.28 + (i % 3) * 0.26 + 0.05 * Math.sin(t * 1.6 + i + k) + 0.16 * angin * hembus(t * 1.3 + i * 0.35 + k), 0, 0]}>
+            <Bola halus={12} c={i % 2 ? '#3f9a5c' : '#2a7a4c'} position={[0, 1.05, 0]} scale={[0.27, 1.15, 0.09]} />
+          </group>
         </group>
-      </group>
-    ))}
-  </group>
+      ))}
+    </group>
   );
 };
 

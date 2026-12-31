@@ -49,7 +49,7 @@ const awan = () => tekstur('awan mendung', 1024, 512, (g, w, h) => {
 }, [1, 1]);
 
 // Sambaran di langit: garis patah dengan cabang, bentuknya ditentukan nomor kilat
-const Sambaran = ({ benih, terang }) => {
+export const Sambaran = ({ benih, terang }) => {
   const { geo, x } = useMemo(() => {
     const r = (i) => acak(benih * 3.7 + i), x0 = -13 + 26 * r(0), sudut = [];
     const pita = (dari, n, lebar, condong, k) => {
@@ -77,14 +77,9 @@ const Sambaran = ({ benih, terang }) => {
 };
 
 // Awan menutup langit latar yang lebih jauh dari z = -102, termasuk bulan dan bintangnya.
-export const Mendung = ({ warna, tebal, kilat, t, nomorKilat }) => {
-  return (
-    <group>
-      <mesh position={[t * 0.35, 42, -102]} renderOrder={-3}><planeGeometry args={[460, 190]} /><meshBasicMaterial map={awan()} color={new THREE.Color(warna).multiplyScalar(1.5).lerp(new THREE.Color('#d5e0ff'), 0.55 * kilat)} transparent opacity={tebal} fog={false} toneMapped={false} /></mesh>
-      {kilat > 0 && <Sambaran benih={nomorKilat} terang={kilat} />}
-    </group>
-  );
-};
+export const Mendung = ({ warna, tebal, kilat, t }) => (
+  <mesh position={[t * 0.35, 42, -102]} renderOrder={-3}><planeGeometry args={[460, 190]} /><meshBasicMaterial map={awan()} color={new THREE.Color(warna).multiplyScalar(1.5).lerp(new THREE.Color('#d5e0ff'), 0.55 * kilat)} transparent opacity={tebal} fog={false} toneMapped={false} /></mesh>
+);
 
 // ---------- butiran di kanvas ----------
 const pudar = () => tekstur('tetes', 16, 64, (g, w, h) => {
