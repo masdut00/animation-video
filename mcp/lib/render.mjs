@@ -41,6 +41,7 @@ async function siapkanBundel(onProgress) {
     utimesSync(tanda, new Date(), new Date());
     return dir;
   }
+  const cwd = process.cwd();
   const janji = bundle({ entryPoint: join(AKAR, 'engines/animation/src/index.jsx'), rootDir: AKAR, outDir: dir, onProgress: (p) => onProgress(p / 100) }).then(() => {
     writeFileSync(tanda, '');
     for (const lain of readdirSync(BUILD).filter((n) => n.startsWith('bundel-') && n !== nama)) {
@@ -48,7 +49,10 @@ async function siapkanBundel(onProgress) {
       if (Date.now() - mtimeMs > SEHARI) try { rmSync(join(BUILD, lain), { recursive: true }); } catch { /* masih dipakai, dibersihkan lain kali */ }
     }
     return dir;
-  }).finally(() => berjalan.delete(nama));
+  }).finally(() => {
+    process.chdir(cwd); // bundle() yang gagal tidak mengembalikannya sendiri
+    berjalan.delete(nama);
+  });
   berjalan.set(nama, janji);
   return janji;
 }
@@ -63,17 +67,17 @@ const imbang = ({ kanal }) => (kanal === 1 ? Math.SQRT2 : 1);
 
 // Alamat berupa nomor, jadi spasi dan huruf beraksen di nama folder tidak pernah masuk ke URL.
 async function sajikan(timeline, mediaDir) {
-  const file = [];
-  const alamat = (path) => { if (!file.includes(path)) file.push(path); return `${file.indexOf(path)}.wav`; };
+  // Dibaca sekali di awal: file yang hilang di tengah render tidak boleh menjatuhkan server, dan isinya sama dengan yang diukur.
+  const file = [], isi = [];
+  const alamat = (path) => { if (!file.includes(path)) { isi.push(readFileSync(path)); file.push(path); } return `${file.indexOf(path)}.wav`; };
   const baris = timeline.baris.map((b) => { const path = resolve(mediaDir, b.file), w = readWav(path); return { ...b, file: alamat(path), gain: gainSuara(w) * imbang(w) }; });
   const pustaka = (b) => { const path = join(PUSTAKA, b.file), w = readWav(path); return { ...b, file: alamat(path), detik: w.durasi, gain: imbang(w) }; };
   const [bunyi, musik] = [timeline.bunyi.map(pustaka), timeline.musik.map(pustaka)];
 
   const server = createServer((req, res) => {
-    const path = file[parseInt(req.url.slice(1), 10)];
-    if (!path) return res.writeHead(404).end();
-    const isi = readFileSync(path);
-    res.writeHead(200, { 'content-type': 'audio/wav', 'content-length': isi.length }).end(isi);
+    const data = isi[parseInt(req.url.slice(1), 10)];
+    if (!data) return res.writeHead(404).end();
+    res.writeHead(200, { 'content-type': 'audio/wav', 'content-length': data.length }).end(data);
   }).listen(0, '127.0.0.1');
   await once(server, 'listening');
   const lengkap = (b) => ({ ...b, file: `http://127.0.0.1:${server.address().port}/${b.file}` });

@@ -1,6 +1,6 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { inflateSync } from 'node:zlib';
@@ -116,6 +116,15 @@ test('hasil yang tidak bisa ditimpa dilaporkan tanpa meninggalkan file sementara
   mkdirSync(out, { recursive: true });
   await assert.rejects(renderEpisode({ timeline: { ...timeline, frames: 4 }, mediaDir, out, mutu: 'preview' }), /"e\.mp4" tidak bisa ditimpa/);
   assert.deepEqual(readdirSync(dir), ['e.mp4']);
+});
+
+test('suara yang dihapus di tengah render tidak mematikan server', async () => {
+  const salinan = join(akar, 'hilang'), out = join(akar, 'hilang.mp4');
+  cpSync(mediaDir, salinan, { recursive: true });
+  const janji = renderEpisode({ timeline: { ...timeline, frames: 60 }, mediaDir: salinan, out, mutu: 'preview' });
+  rmSync(salinan, { recursive: true }); // semua WAV sudah dibaca sebelum jeda pertama
+  await janji;
+  assert.ok(existsSync(out));
 });
 
 test('suara yang hilang disebut namanya', async () => {

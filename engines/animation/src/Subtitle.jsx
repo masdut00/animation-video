@@ -52,7 +52,7 @@ export const KartuAkhir = ({ akhir, t }) => {
   return (
     <>
       <div style={{ position: 'absolute', inset: 0, background: '#080a1e', opacity: 0.45 * ease(d / 0.35) }} />
-      <Teks bagian={bagian} ukuran={132} lebar={840} style={{ top: 1130, height: 320, opacity: ease(d / 0.1), transform: `scale(${lerp(0.5, 1, spr(d + 0.02, 15, 0.55))}) rotate(-3deg)` }} />
+      <Teks bagian={bagian} ukuran={132} lebar={840} style={{ top: 1500, height: 300, opacity: ease(d / 0.1), transform: `scale(${lerp(0.5, 1, spr(d + 0.02, 15, 0.55))}) rotate(-3deg)` }} />
     </>
   );
 };
