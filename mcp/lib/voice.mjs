@@ -106,21 +106,35 @@ function semuaRekaman(dirSuara, rekaman, baris) {
 // Mengisi b.ambil: rekaman yang isinya sama dengan yang akan dikirim untuk baris itu, di id mana pun ia sekarang.
 function pilihRekaman(baris, semua) {
   const terpakai = new Set(), pakai = semua.filter((t) => t.jenis === 'pakai');
-  // Baris yang sama persis bisa punya rekaman berbeda karena `ulang`, jadi dicocokkan lewat tetangganya, adegannya, lalu urutannya.
+  const ambil = (b, t) => {
+    b.ambil = t;
+    terpakai.add(t);
+  };
+  // Baris yang sama persis bisa punya rekaman berbeda karena `ulang`. Yang tidak dipindah = rangkaian terpanjang yang urutannya
+  // masih sama; bila ada beberapa, yang paling banyak mempertahankan id. Sisanya lewat id, tetangga, adegan, lalu urutan.
   // Yang tanpa pasangan dilewati supaya baris baru atau baris yang dibuang tidak menggeser tetangga.
   // shortcut: bila satu dari dua baris kembar yang bersebelahan dibuang, rekaman yang pertama dipertahankan; pakai id shot tetap bila ini mengganggu
   const x = baris.filter((b) => pakai.some((t) => t.kunci === b.kunci)), y = pakai.filter((t) => baris.some((b) => b.kunci === t.kunci));
+  const rantai = [];
+  let ujung;
+  x.forEach((b, i) => y.forEach((t, j) => {
+    if (b.kunci !== t.kunci) return;
+    const lalu = rantai.reduce((p, m) => (m.i < i && m.j < j && m.nilai > (p?.nilai ?? 0) ? m : p), undefined);
+    const mata = { b, t, i, j, lalu, nilai: (lalu?.nilai ?? 0) + 1000 + (b.id === t.id) };
+    rantai.push(mata);
+    if (!(ujung?.nilai >= mata.nilai)) ujung = mata;
+  }));
+  for (let m = ujung; m; m = m.lalu) ambil(m.b, m.t);
   const tetangga = (i, j) => [-1, 1].filter((d) => x[i + d]?.kunci === y[j + d]?.kunci).length;
-  const calon = x.flatMap((b, i) => y.flatMap((t, j) => (b.kunci === t.kunci ? [{ b, t, nilai: 2 * tetangga(i, j) + (b.adegan === t.adegan) }] : [])));
+  const calon = x.flatMap((b, i) => y.flatMap((t, j) => (b.kunci === t.kunci ? [{ b, t, nilai: 6 * (b.id === t.id) + 2 * tetangga(i, j) + (b.adegan === t.adegan) }] : [])));
   for (const { b, t } of calon.sort((p, q) => q.nilai - p.nilai)) {
-    if (b.ambil || terpakai.has(t)) continue;
-    b.ambil = t;
-    terpakai.add(t);
+    if (!b.ambil && !terpakai.has(t)) ambil(b, t);
   }
   for (const b of baris) {
     const cocok = semua.filter((t) => t.kunci === b.kunci), baru = cocok.filter((t) => t.jenis === 'baru').sort((p, q) => (q.id === b.id) - (p.id === b.id));
     const bebas = (t) => !terpakai.has(t);
-    b.ambil ??= cocok.findLast((t) => t.jenis === 'arsip' && bebas(t)) ?? cocok.find((t) => t.jenis === 'pakai') ?? baru.find(bebas) ?? cocok[0];
+    // hasil ulang yang belum terpasang untuk id ini lebih baru daripada rekaman baris kembarnya
+    b.ambil ??= baru.find((t) => t.id === b.id && bebas(t)) ?? cocok.findLast((t) => t.jenis === 'arsip' && bebas(t)) ?? cocok.find((t) => t.jenis === 'pakai') ?? baru.find(bebas) ?? cocok[0];
     if (b.diulang) {
       const terdengar = cocok.filter((t) => t.jenis === 'pakai').map((t) => readFileSync(t.file));
       // sisa pemasangan sebelumnya bukan rekaman baru

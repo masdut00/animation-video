@@ -68,10 +68,19 @@ const TANYA = {
   konsep: () => 'Apakah konsep dan garis besar semua episode ini sudah setuju, atau ada yang diubah?',
   gaya: () => 'Apakah gaya ini sudah setuju, atau mau mencoba pilihan lain?',
   pemain: () => 'Apakah daftar pemain dan suaranya ini sudah setuju, atau ada yang diganti?',
-  naskah: (ep) => `Apakah naskah episode ${ep} ini sudah setuju, atau ada dialog yang diubah? Setelah ini suara dibuat dengan kredit ElevenLabs.`,
+  naskah: (ep) => {
+    let huruf;
+    try { ({ huruf } = rencanaSuara(ep)); } catch { /* suara belum bisa dihitung: anggap memakai kredit */ }
+    return `Apakah naskah episode ${ep} ini sudah setuju, atau ada dialog yang diubah? ${huruf === 0 ? 'Semua suaranya sudah ada dan dipakai lagi tanpa kredit.' : 'Setelah ini suara dibuat dengan kredit ElevenLabs.'}`;
+  },
   preview: (ep) => `Silakan tonton ${join(folderEpisode(FOLDER, ep), 'preview.mp4')}. Apakah sudah setuju untuk dibuat video akhirnya, atau ada yang diubah?`,
 };
-const arah = (alat, pesan, { contoh, tanya = null } = {}) => ({ alat, contoh: contoh ?? ALAT[alat].contoh(), tanya_pemilik: tanya, pesan });
+function tanyaTutup() {
+  const ep = terbuka(openSeries(FOLDER));
+  return `Video akhir episode ${ep} sudah jadi: ${fileFinal(FOLDER, ep)}. Sudah ditonton dan cocok? Setelah episode ini ditutup, naskah, suara, dan videonya tidak bisa diubah lagi. Boleh ditutup sekarang?`;
+}
+// menutup episode tidak bisa dibatalkan, jadi langkah itu selalu membawa pertanyaannya
+const arah = (alat, pesan, { contoh, tanya = alat === 'tutup_episode' ? tanyaTutup() : null } = {}) => ({ alat, contoh: contoh ?? ALAT[alat].contoh(), tanya_pemilik: tanya, pesan });
 
 const dibayar = ({ baris }) => baris.filter((b) => b.perlu && !b.gratis);
 function langkahSuara(ep) {
@@ -104,11 +113,14 @@ function langkahCerita() {
     }
     case 'suara': case 'preview': return arah('buka_preview', `Suara episode ${ep} sudah lengkap. Buat preview dengan buka_preview.`, { contoh: { episode: ep } });
     case 'render': return arah('render_episode', pesan, { contoh: { episode: ep } });
-    case 'tutup': return arah('tutup_episode', `Tunggu jawaban pemilik: episode yang ditutup tidak bisa diubah lagi. Bila pemilik setuju: ${pesan} Bila ada yang ingin diubah: baca naskahnya dengan ingat_cerita {"naskah": ${ep}}, ubah, lalu simpan_naskah; untuk satu baris suara, buat_suara dengan "ulang".`, {
-      tanya: `Video akhir episode ${ep} sudah jadi: ${fileFinal(FOLDER, ep)}. Sudah ditonton dan cocok? Setelah episode ini ditutup, naskah, suara, dan videonya tidak bisa diubah lagi. Boleh ditutup sekarang?`,
-    });
+    case 'tutup': return arah('tutup_episode', `Tunggu jawaban pemilik: episode yang ditutup tidak bisa diubah lagi. Bila pemilik setuju: ${pesan} Bila ada yang ingin diubah: baca naskahnya dengan ingat_cerita {"naskah": ${ep}}, ubah, lalu simpan_naskah; untuk satu baris suara, buat_suara dengan "ulang".`);
     default: return arah('simpan_konsep', pesan, { contoh: { jumlahEpisode: ep + 1, garisBesar: [...s.garisBesar.slice(0, ep).map(String), `Isi episode ${ep + 1}`] }, tanya: 'Semua episode sudah selesai. Mau menambah episode, atau sudah cukup?' });
   }
+}
+// kelanjutan bila pemilik memilih rekaman lama; status_serial tidak dipakai karena mengulang pesan tugas yang gagal
+function lanjutLama() {
+  const { alat, tanya_pemilik } = langkahCerita();
+  return alat === 'tutup_episode' ? `tanyakan dulu ke pemilik: "${tanya_pemilik}" Hanya bila pemilik setuju, panggil tutup_episode` : `lanjutkan dengan ${alat}`;
 }
 // [pola pesan voice.mjs, pertanyaan untuk pemilik]
 const PULIH_SUARA = [
@@ -131,7 +143,7 @@ function gagalTerakhir() {
 }
 function langkahGagal({ jenis, ep, pesan, ulang, hasil, berulang }) {
   const alat = { suara: 'buat_suara', preview: 'buka_preview', render: 'render_episode' }[jenis], contoh = { episode: ep, ...(ulang && { ulang }) };
-  const dua = berulang ? 'Sudah gagal dua kali dengan sebab yang sama. ' : '', lama = ulang ? ` Rekaman lama tetap dipakai; bila pemilik memilih rekaman lama, lanjutkan dengan ${langkahCerita().alat}.` : '';
+  const dua = berulang ? 'Sudah gagal dua kali dengan sebab yang sama. ' : '', lama = ulang ? ` Rekaman lama tetap dipakai; bila pemilik memilih rekaman lama, ${lanjutLama()}.` : '';
   if (/^Suara atau model tidak tersedia/.test(pesan)) {
     const nama = rencanaSuara(ep, ulang).baris.find((b) => b.id === hasil?.kurang[0])?.nama;
     return arah('atur_pemain', `${dua}Tanyakan pemilik suara penggantinya, lalu isi "suara" tokoh itu dengan atur_pemain.${lama}`, { tanya: `${nama ? `Suara ${nama}: ` : ''}${pesan} Beri voice_id lain dari akun ElevenLabs, atau pilih tokoh lain.` });
@@ -188,11 +200,11 @@ function contohCatatan() {
   const lama = (s?.gantung ?? []).filter((g) => g.status === 'terbuka').map((g) => g.id), terakhir = ep === (s?.jumlahEpisode ?? 1);
   const adegan = sb?.adegan?.[0];
   return {
-    episode: ep, ringkasan: 'Dua kalimat isi episode ini.',
-    kejadian: [{ adegan: adegan?.id ?? 'a01', isi: 'Kejadian penting di adegan ini.', tokoh: adegan?.pemain.map((p) => p.karakter) ?? [] }],
+    episode: ep, ringkasan: '<tulis dua kalimat isi episode ini>',
+    kejadian: [{ adegan: adegan?.id ?? 'a01', isi: '<tulis kejadian penting di adegan ini>', tokoh: adegan?.pemain.map((p) => p.karakter) ?? [] }],
     ...(terakhir ? { dijawab: lama } : {
-      ...(lama.length && { memajukan: [{ id: lama[0], kemajuan: 'Apa yang baru diketahui.' }] }),
-      gantungBaru: [{ id: idGantung(s), pertanyaan: 'Pertanyaan yang belum terjawab?', rencanaEpisode: ep + 1 }],
+      ...(lama.length && { memajukan: [{ id: lama[0], kemajuan: '<tulis apa yang baru diketahui>' }] }),
+      gantungBaru: [{ id: idGantung(s), pertanyaan: '<tulis pertanyaan yang belum terjawab>', rencanaEpisode: ep + 1 }],
     }),
   };
 }
@@ -354,6 +366,9 @@ const GAYA = z.strictObject({
 });
 // daftar { id, isi }: sebagian klien menolak objek dengan nama kunci bebas
 const daftarIsi = (isi) => z.array(z.strictObject({ id: teks, isi })).optional();
+// lokasi setiap teks "<...>" yang disalin dari contoh
+const cariContoh = (isi, path = []) => (typeof isi === 'string' ? (/^<.*>$/s.test(isi) ? [jalur(path)] : [])
+  : Object.entries(isi ?? {}).flatMap(([k, x]) => cariContoh(x, [...path, Array.isArray(isi) ? Number(k) : k])));
 function jadiObjek(daftar) {
   const ganda = daftar.find(({ id }, i) => daftar.findIndex((x) => x.id === id) !== i);
   if (ganda) throw galat(`"${ganda.id}" tercantum dua kali. Gabungkan isinya.`);
@@ -513,7 +528,7 @@ export const ALAT = {
       // panggilan dengan konfirmasi tidak pernah mencatat rencana, jadi mengulanginya tidak bisa membayar dua kali
       if (konfirmasiUlang && (konfirmasi_huruf !== huruf || !rencanaAda(FOLDER, ep, rencana))) {
         throw galat('Konfirmasi rekam ulang ini sudah terpakai atau tidak cocok dengan rencana yang ditunjukkan. Panggilan ini tidak merekam apa pun.', {
-          langkah: arah('buat_suara', `Hanya bila pemilik masih ingin merekam ulang: panggil buat_suara tanpa "konfirmasi_huruf" untuk melihat rencana baru. Bila tidak, lanjutkan dengan ${langkahCerita().alat}.`, { contoh: { episode: ep, ulang } }),
+          langkah: arah('buat_suara', `Hanya bila pemilik masih ingin merekam ulang: panggil buat_suara tanpa "konfirmasi_huruf" untuk melihat rencana baru. Bila tidak, ${lanjutLama()}.`, { contoh: { episode: ep, ulang } }),
         });
       }
       if (!kurang.length) return { pesan: `Suara episode ${ep} sudah lengkap. Tidak ada kredit yang dipakai. Untuk merekam lagi satu baris, isi "ulang" dengan id-nya.`, baris: baris.map(({ id, nama, teks: isi }) => ({ id, nama, teks: isi })), peringatan };
@@ -521,7 +536,7 @@ export const ALAT = {
       if (konfirmasi_huruf === huruf || !huruf) return { ...jalankanTugas('suara', ep, { huruf, ulang }), kredit: huruf };
       if (ulang) catatRencana(FOLDER, ep, rencana);
       const lalu = gagalTerakhir(), bayar = dibayar(rencana);
-      const langkah = arah('buat_suara', `Beri tahu pemilik biayanya. Setelah pemilik setuju, panggil buat_suara dengan contoh ini. Bila pemilik tidak mau, ${ulang ? `rekaman lama tetap dipakai: lanjutkan dengan ${langkahCerita().alat}` : `pendekkan dialognya: baca naskah dengan ingat_cerita {"naskah": ${ep}}, ubah, lalu simpan_naskah`}.`, {
+      const langkah = arah('buat_suara', `Beri tahu pemilik biayanya. Setelah pemilik setuju, panggil buat_suara dengan contoh ini. Bila pemilik tidak mau, ${ulang ? `rekaman lama tetap dipakai: ${lanjutLama()}` : `pendekkan dialognya: baca naskah dengan ingat_cerita {"naskah": ${ep}}, ubah, lalu simpan_naskah`}.`, {
         contoh: { episode: ep, ...(ulang && { ulang }), konfirmasi_huruf: huruf }, tanya: `${lalu?.jenis === 'suara' ? `Percobaan terakhir gagal: ${lalu.pesan} ` : ''}Suara episode ${ep}: ${bayar.length} baris, ${huruf} huruf, memakai sekitar ${huruf} kredit ElevenLabs.${kurang.length > bayar.length ? ` ${kurang.length - bayar.length} baris lain memakai rekaman yang sudah ada, tanpa biaya.` : ''} Boleh dibuat sekarang?`,
       });
       if (konfirmasi_huruf !== undefined) throw galat(`konfirmasi_huruf ${konfirmasi_huruf} tidak cocok dengan rencana sekarang (${huruf}). Belum ada yang direkam.`, { langkah });
@@ -544,7 +559,7 @@ export const ALAT = {
     },
   },
   render_episode: {
-    uraian: 'Panggil setelah pemilik menyetujui preview untuk membuat video akhir (1080x1920). Berjalan sekitar 4 menit di belakang. Sesudahnya: cek_tugas, beri tahu pemilik letak filenya, lalu tutup_episode.',
+    uraian: 'Panggil setelah pemilik menyetujui preview untuk membuat video akhir (1080x1920). Berjalan sekitar 4 menit di belakang. Sesudahnya: cek_tugas, beri tahu pemilik letak filenya, dan tutup_episode hanya setelah pemilik menonton dan setuju.',
     skema: z.strictObject({ episode: EPISODE }),
     contoh: () => ({ episode: terbuka(serialAtauNull()) }),
     jalankan({ episode }) {
@@ -585,7 +600,8 @@ export const ALAT = {
     }),
     contoh: contohCatatan,
     jalankan({ episode, faktaTokoh = [], keadaanTokoh = [], ...catatan }) {
-      const { ep } = episodeIni(episode);
+      const { ep } = episodeIni(episode), masihContoh = cariContoh({ ...catatan, faktaTokoh, keadaanTokoh });
+      if (masihContoh.length) throw galat('Catatan masih berisi teks contoh. Ganti dengan isi episode yang sebenarnya.', { alat: 'tutup_episode', kesalahan: masihContoh.map((lokasi) => ({ lokasi, pesan: 'Masih teks contoh "<...>".' })) });
       closeEpisode(FOLDER, ep, { ...catatan, faktaTokoh: jadiObjek(faktaTokoh), keadaanTokoh: jadiObjek(keadaanTokoh) });
       return { ditutup: ep, video: fileFinal(FOLDER, ep) };
     },

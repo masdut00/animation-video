@@ -717,3 +717,40 @@ test('rencana ulang tidak berlaku lagi bila id-nya sudah berisi kalimat lain yan
   assert.deepEqual([lain.huruf, lain.kurang], [rencana.huruf, rencana.kurang]);
   assert.ok(!rencanaAda(f, 1, lain));
 });
+
+test('baris yang tidak pindah tetap memakai rekamannya sendiri walau kembarannya dibuang', async () => {
+  const { f, asal: [k, a] } = await direkam('Hah?', 'Iya.', 'Hah?', 'Iya.', 'Hah?', 'Dua dua.', 'Tiga tiga tiga.');
+  await ulangi(f, 3, 0.5);
+  const [, , baru, , , dua, tiga] = isiWav(f);
+  // hanya dua baris terakhir yang pindah
+  susunShot(f, (shot) => shot.splice(3, 2));
+  assert.deepEqual(planVoice(f, 1).kurang, [id(4), id(5)]);
+  await gratis(f, [k, a, baru, dua, tiga], 'dua baris di tengah dibuang');
+  susunShot(f, (shot) => shot.push(shot.splice(3, 1)[0]));
+  await gratis(f, [k, a, baru, tiga, dua], 'dua baris terakhir bertukar');
+});
+
+test('episode format lama yang lengkap tetap lengkap walau ada sisa catatan baris kembar', async () => {
+  const { f } = await direkam('Hah?', 'Iya.', 'Hah?', 'Iya.', 'Hah?');
+  await ulangi(f, 3, 0.5);
+  const asal = isiWav(f);
+  // versi lama tidak membuang catatan dan WAV baris yang sudah tidak ada
+  susunShot(f, (shot) => shot.splice(3));
+  assert.deepEqual(planVoice(f, 1).kurang, []);
+  await gratis(f, asal.slice(0, 3));
+});
+
+test('mati saat memasang hasil ulang: rekaman baru yang sudah dibayar didahulukan dari rekaman baris kembar', async () => {
+  const { f, asal: [k] } = await direkam('Hah?', 'Iya.', 'Hah?');
+  const titik = await setiapTitik(f, () => ulangi(f, 1, 0.5)), baru = isiWav(f)[0];
+  let terpasang = 0;
+  for (const t of titik) {
+    const { kurang, huruf } = planVoice(t, 1);
+    if (!kurang.length) continue;
+    terpasang += 1;
+    assert.equal(huruf, 0);
+    await makeVoice(t, 1, { jalankan: mesin({ nilai: 0.9 }).jalankan });
+    assert.ok(isiWav(t)[0].equals(baru) && isiWav(t)[2].equals(k));
+  }
+  assert.ok(terpasang > 0);
+});
