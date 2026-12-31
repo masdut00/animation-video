@@ -1,6 +1,6 @@
 {
   "id": "sepeda",
-  "keterangan": "Sepeda kumbang tua. Bisa diduduki.",
+  "keterangan": "Sepeda kumbang tua. Bisa diduduki. Belnya sfx \"bel-sepeda\".",
   "besar": true,
   "ukuran": {
     "panjang": 6,

@@ -55,17 +55,22 @@ test('registri karakter mutakhir', () => {
   assert.equal(readFileSync(new URL('../library/characters/index.js', import.meta.url), 'utf8'), isiRegistri('characters/'));
 });
 
-test('empat belas bunyi 44.1 kHz, puncak paling tinggi -3 dBFS, dan musik menyambung saat diulang', () => {
+test('enam belas bunyi 44.1 kHz, tanpa letupan di ujungnya, puncak paling tinggi -3 dBFS, dan musik menyambung saat diulang', () => {
   const semua = [...katalog.sfx.values(), ...katalog.musik.values()];
-  assert.equal(semua.length, 14);
+  assert.equal(semua.length, 16);
   for (const { id, file } of semua) {
     const path = new URL(`../library/${file}`, import.meta.url), b = readFileSync(path);
     assert.equal(b.readUInt32LE(24), 44100, id);
     const { puncak, durasi } = readWav(path);
     assert.ok(puncak > 0.05 && puncak <= 10 ** (-3 / 20), `${id}: puncak ${puncak}`);
-    if (!katalog.musik.has(id) && !['hujan', 'angin'].includes(id)) continue;
-    assert.ok(durasi >= (katalog.musik.has(id) ? 16 : 8) && durasi <= 24 && Number.isInteger(durasi * 30), `${id}: ${durasi} detik`);
     const s = Array.from({ length: (b.length - 44) / 2 }, (_, i) => b.readInt16LE(44 + i * 2));
+    if (!katalog.musik.has(id) && !['hujan', 'angin'].includes(id)) {
+      assert.ok(Math.max(Math.abs(s[0]), Math.abs(s.at(-1))) < 0.02 * puncak * 32767, `${id}: meletup di ujung`);
+      const [paling, sampai] = { motor: [3, 4], 'bel-sepeda': [0.8, 1.3] }[id] ?? [0.2, 5];
+      assert.ok(durasi >= paling && durasi <= sampai, `${id}: ${durasi} detik`);
+      continue;
+    }
+    assert.ok(durasi >= (katalog.musik.has(id) ? 16 : 8) && durasi <= 24 && Number.isInteger(durasi * 30), `${id}: ${durasi} detik`);
     const langkah = s.slice(1).reduce((m, v, i) => Math.max(m, Math.abs(v - s[i])), 0);
     assert.ok(Math.abs(s[0] - s.at(-1)) <= langkah, `${id}: sambungan meloncat`);
   }

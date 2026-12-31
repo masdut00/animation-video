@@ -122,6 +122,40 @@ const angin = () => {
   return siul.map((v, i) => { const t = i / SR; return (1.3 * v + 1.2 * desau[i]) * (0.3 + 0.45 * ayun(t, 1, 0.6) + 0.25 * ayun(t, 3, 1.4)); });
 };
 
+// Motor bebek satu silinder: satu ledakan tiap dua putaran mesin, lewat knalpot kecil. Distarter, digas dua kali, lalu pergi.
+const motor = () => {
+  const L = 3.8, r = derau(113);
+  // ledakan per detik; 23 = 2800 rpm, 75 = 9000 rpm. Turun di 2.75 = pindah gigi
+  const laju = [[0.45, 14], [0.6, 25], [0.8, 24], [0.98, 62], [1.22, 27], [1.34, 27], [1.52, 70], [1.78, 30], [1.95, 34], [2.7, 75], [2.82, 50], [3.8, 66]];
+  const lintas = (titik, t) => { const k = titik.findIndex(([u]) => u > t); if (k < 1) return titik.at(k)[1]; const [[a, x], [b, y]] = titik.slice(k - 1, k + 1); return x + (y - x) * halus((t - a) / (b - a)); };
+  const gas = [[0.45, 0.7], [0.6, 0.45], [0.8, 0.4], [0.92, 1], [1.1, 0.4], [1.34, 0.4], [1.46, 1], [1.66, 0.4], [1.8, 0.6], [2, 1], [2.68, 1], [2.76, 0.35], [2.9, 0.95], [3.8, 0.9]];
+  const jauh = (t) => halus((t - 1.85) / 1.95), hidup = (t) => halus((t - 0.45) / 0.04);
+  let fasa = 0, kuat = 1;
+  const ledak = isi(L, (t) => {
+    if (t < 0.45) return 0;
+    fasa += lintas(laju, t) / SR;
+    if (fasa >= 1) { fasa -= 1; kuat = 1 + 0.16 * r(); }
+    const d = fasa / lintas(laju, t); // detik sejak ledakan
+    return hidup(t) * kuat * lintas(gas, t) * (Math.min(1, d / 0.0006) * exp(-d / 0.0035) + 0.5 * r() * exp(-d / 0.006));
+  });
+  // pita atas dikuatkan: cempreng seperti motor kecil, dan tetap terdengar di pengeras suara ponsel
+  const pipa = [[150, 1.4, 0.35], [330, 1.8, 0.8], [720, 1.6, 1.7], [1500, 1.2, 1.8]].map(([f, q, g]) => saring(ledak, 'pita', f, q).map((v) => v * g));
+  const mesin = saring(isi(L, (t) => hidup(t) * r() * (0.05 + 0.05 * lintas(gas, t))), 'pita', 2800, 0.8);
+  // dinamo starter: dengung gigi yang tersendat di tiap kompresi
+  const starter = saring(isi(L, (t) => halus(t / 0.03) * halus((0.52 - t) / 0.06) * (0.55 + 0.45 * sin(TAU * 11 * t)) * (0.5 * Math.tanh(3 * sin(TAU * (410 * t + 1.4 * sin(TAU * 11 * t)))) + 0.35 * r())), 'pita', 1100, 0.6);
+  const suara = isi(L, (t) => { const i = Math.round(t * SR); return Math.tanh(1.6 * pipa.reduce((s, p) => s + p[i], 0) + mesin[i]) + 0.3 * starter[i]; });
+  return saring(saring(suara, 'tinggi', 60), 'rendah', (t) => 6500 - 4700 * jauh(t)).map((v, i) => { const t = i / SR; return (v * halus((L - t) / 0.9)) / (1 + 2.2 * jauh(t)); });
+};
+const belSepeda = () => {
+  // palu kecil memukul mangkuk bel beberapa kali di tiap dorongan jempol; dua nada yang hampir sama membuatnya bergetar
+  const mangkuk = [[2210, 1, 0.13], [2233, 0.7, 0.14], [4630, 0.5, 0.09], [6980, 0.25, 0.06]];
+  const pukulan = [0.005, 0.46].flatMap((mulai) => [0, 1, 2, 3, 4].map((k) => [mulai + k * 0.047, 0.75 + 0.25 * ((k + 1) % 2)]));
+  return isi(1.15, (t) => halus((1.15 - t) / 0.2) * pukulan.reduce((s, [mulai, g]) => {
+    const d = t - mulai;
+    return d < 0 ? s : s + g * mangkuk.reduce((a, [f, k, l]) => a + k * petik(d, 0.0008, l) * sin(TAU * f * d), 0);
+  }, 0));
+};
+
 // ---------- musik ----------
 const hz = (midi) => 440 * 2 ** ((midi - 69) / 12);
 // Semua nada ditulis melingkar: ekor yang melewati akhir putaran masuk ke awalnya.
@@ -188,9 +222,9 @@ const horor = () => {
   return saring(campur(dengung, angin, gema(campur(lonceng, bisik), 0.6, 0.82)), 'rendah', 3000, 0.6, true);
 };
 
-const PEMBUAT = { deg, wus, plop, tepuk, listrik, 'ketuk-pintu': ketukPintu, jangkrik, hujan, guntur, angin, santai, tegang, sedih, horor };
+const PEMBUAT = { deg, wus, plop, tepuk, listrik, 'ketuk-pintu': ketukPintu, jangkrik, hujan, guntur, angin, motor, 'bel-sepeda': belSepeda, santai, tegang, sedih, horor };
 // Puncak efek suara; -6 dBFS atau lebih rendah memberi ruang untuk dialog yang berbunyi bersamaan.
-const PUNCAK = { deg: 0.5, wus: 0.36, plop: 0.42, tepuk: 0.42, listrik: 0.28, 'ketuk-pintu': 0.5, jangkrik: 0.13, hujan: 0.42, guntur: 0.5, angin: 0.4 };
+const PUNCAK = { deg: 0.5, wus: 0.36, plop: 0.42, tepuk: 0.42, listrik: 0.28, 'ketuk-pintu': 0.5, jangkrik: 0.13, hujan: 0.42, guntur: 0.5, angin: 0.4, motor: 0.5, 'bel-sepeda': 0.25 };
 const PUNCAK_MUSIK = 0.7, RMS_MUSIK = 0.13;
 
 const katalog = JSON.parse(readFileSync(new URL('../library/audio/catalog.json', import.meta.url), 'utf8'));
