@@ -4,6 +4,9 @@ import { Cincin, Kotak, Tabung } from '../../../engines/animation/src/stage/part
 const LOGAM = { c: '#f2c14e', kasar: 0.3, mat: { metalness: 0.45 } };
 const rebah = [Math.PI / 2, 0, 0];
 
+// Kepalan kanan menggenggam cincin; tangan kiri di pinggang.
+export const GENGGAM = [[-115, 60], [0, -13]];
+
 export const Benda = () => (
   <group>
     <Cincin r={0.17} tebal={0.025} c="#cfd3dc" kasar={0.25} mat={{ metalness: 0.6 }} position={[0, 0.06, -0.12]} rotation={rebah} />

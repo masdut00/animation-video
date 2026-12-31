@@ -45,6 +45,21 @@ test('posisi harus ada di latar', () => {
   tolak((sb) => { delete shot(sb, 0, 4).aksi[0].ke; }, 'adegan[0].shot[4].aksi[0].ke');
 });
 
+test('tokoh yang menutupi tokoh lain ditolak, mengikuti perpindahan tiap shot', () => {
+  // adegan[1]: bimo di sofa-kiri, raka di sofa-kanan, nek-ipah masuk dari balik-pintu
+  const diam = (sb) => { sb.adegan[1].shot.forEach((s) => { s.aksi = s.aksi?.filter((a) => a.gerakan !== 'jalan'); }); };
+  const jalan = (sb, s, karakter, ke) => { (shot(sb, 1, s).aksi ??= []).push({ karakter, gerakan: 'jalan', ke }); };
+  const teks = /"nek-ipah" di posisi "kiri" menutupi "bimo" di posisi "sofa-kiri".*kosong: kanan, balik-pintu\./;
+  tolak((sb) => { diam(sb); sb.adegan[1].pemain[2].posisi = 'kiri'; }, 'adegan[1].pemain[2].posisi', teks);
+  tolak((sb) => { diam(sb); jalan(sb, 2, 'nek-ipah', 'kiri'); }, `adegan[1].shot[2].aksi[${contoh.adegan[1].shot[2].aksi.length}].ke`, teks);
+  // yang datang ke kursi di belakang orang berdiri juga ditolak
+  tolak((sb) => { diam(sb); sb.adegan[1].pemain[0].posisi = 'kiri'; jalan(sb, 1, 'nek-ipah', 'sofa-kiri'); }, 'adegan[1].shot[1].aksi[1].ke', /"bimo" di posisi "kiri" menutupi "nek-ipah"/);
+  // kursinya sudah ditinggalkan, di shot sebelumnya atau di shot yang sama
+  for (const s of [1, 2]) assert.deepEqual(cek((sb) => { diam(sb); jalan(sb, 1, 'bimo', 'kanan'); jalan(sb, s, 'nek-ipah', 'kiri'); }).kesalahan, []);
+  // satu bentrokan dilaporkan sekali, di tempat terjadinya
+  assert.equal(cek((sb) => { diam(sb); jalan(sb, 1, 'nek-ipah', 'kiri'); }).kesalahan.length, 1);
+});
+
 test('narator tidak boleh jadi pemain di layar', () => {
   tolak((sb) => { sb.adegan[0].pemain.push({ karakter: 'narrator', posisi: 'tengah' }); }, 'adegan[0].pemain[2].karakter', /suara/);
 });

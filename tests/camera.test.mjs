@@ -100,10 +100,11 @@ test('setiap latar punya titik kiri, kanan, tengah, dan minimal satu titik di ba
 });
 
 test('kepala pemain di titik yang dipakai bersama tidak bertumpuk pada kamera lebar', () => {
-  const susunan = [
-    ['gang-malam', ['tiang', 'kiri', 'tengah', 'kanan']], ['gang-siang', ['tiang', 'kiri', 'tengah', 'kanan']],
-    ['ruang-tamu', ['kiri', 'tengah', 'kanan', 'balik-pintu']], ['ruang-tamu', ['sofa-kiri', 'sofa-kanan', 'kanan', 'balik-pintu']],
-  ];
+  // semua gabungan 2-4 titik, kecuali yang ditolak validator lewat "menutupi"
+  const susunan = [...katalog.latar].flatMap(([latar, { titik }]) => Object.keys(titik)
+    .reduce((d, t) => [...d, ...d.map((s) => [...s, t])], [[]])
+    .filter((s) => s.length > 1 && s.length < 5 && !s.some((a) => titik[a].menutupi?.some((b) => s.includes(b))))
+    .map((s) => [latar, s]));
   for (const [latar, titik] of susunan) for (let i = 0; i < 3; i++) for (const indeks of [0, 1]) {
     // empat tokoh: satu look dipakai dua kali dengan id berbeda
     looks.kembar = { ...looks.bimo, id: 'kembar' };
@@ -113,6 +114,28 @@ test('kepala pemain di titik yang dipakai bersama tidak bertumpuk pada kamera le
       const h = pemain.map((p) => gambar(cam, p)).sort((a, b) => a.x - b.x);
       h.slice(1).forEach((b, j) => assert.ok((b.x - h[j].x) / (b.rx + h[j].rx) > 0.93, `${latar} ${titik} ${gerakKamera} u=${u} pasangan ${j}: ${(b.x - h[j].x) / (b.rx + h[j].rx)}`));
     });
+  }
+});
+
+test('kamera berdua dengan satu pemain tidak gagal', () => {
+  const { cam, pemain } = susun('gang-siang', [['bimo', 'kiri']], { kamera: 'berdua', pembicara: 'bimo' }).pada(0.5);
+  const h = gambar(cam, pemain[0]);
+  assert.ok(h.x - h.rx > 0 && h.x + h.rx < 1080 && h.y - h.ry > 0);
+});
+
+test('jalan ke balik pintu lewat bukaan pintu, di depan sofa dan tetangga yang duduk', () => {
+  const { titik } = katalog.latar.get('ruang-tamu');
+  for (const dari of ['sofa-kiri', 'sofa-kanan', 'kiri', 'tengah', 'kanan']) for (const [a, b] of [[dari, 'balik-pintu'], ['balik-pintu', dari]]) {
+    const { tl } = susun('ruang-tamu', [['bimo', a]]);
+    tl.shots[0].pemain[0].posisiBerikut = titik[b];
+    tl.aksi = [{ t: 0, karakter: 'bimo', gerakan: 'jalan', ke: titik[b] }];
+    const jejak = Array.from({ length: 180 }, (_, i) => pemainPada(tl, i / 30, looks)[0].pose);
+    assert.ok(Math.hypot(jejak.at(-1).x - titik[b].x, jejak.at(-1).z - titik[b].z) < 1e-6, `${a} ke ${b} tidak sampai`);
+    for (const { x, z } of jejak) {
+      // bukaan pintu x 6.1..10.3 di dinding z -3.8; lengan kanan sofa x 1.8..2.9 sampai z -0.5
+      if (z < -3.1) assert.ok(x > 7.1, `${a} ke ${b} menembus dinding di x ${x}`);
+      if (x > 1.8 && x < 2.9) assert.ok(z > -0.5, `${a} ke ${b} menembus sofa di z ${z}`);
+    }
   }
 });
 
@@ -134,8 +157,14 @@ test('kamera detail memusatkan properti di tangan pemegangnya, atau di permukaan
     const { cam, pemain } = susun('gang-siang', [[k, 'tiang', { properti: 'surat' }], ['raka', 'kanan']].slice(0, k === 'raka' ? 1 : 2), shot).pada(0.5);
     const p = pemain.find((q) => q.properti === 'surat'), { x, y, s } = project(cam, p.pose.x, p.pose.z);
     const [l, r] = [p.pose.tanganL, p.pose.tanganR].map((h) => keRangka(p.look, p.pose, h));
-    assert.ok(Math.abs(x + ((l.x + r.x) / 2) * s - 540) < 60 && Math.abs(y + l.y * s - 860) < 60, k);
+    assert.ok(Math.abs(x + ((l.x + r.x) / 2) * s - 540) < 60 && Math.abs(y + l.y * s - 800) < 60, k);
   }
+  for (const k of semuaLook) sapu((gerakKamera, u) => {
+    const { cam, pemain: [p] } = susun('ruang-tamu', [[k, 'kanan', { properti: 'surat' }]], { ...shot, gerakKamera }).pada(u);
+    // tepi bawah mulut yang terbuka penuh, 140 satuan di bawah pusat kepala
+    const { y, s } = project(cam, p.pose.x, p.pose.z), mulut = keRangka(p.look, p.pose, [0, rangka(p.look).kepalaY + 140]);
+    assert.ok(y + mulut.y * s < 0, `mulut ${k} terlihat, ${gerakKamera} u=${u}: ${y + mulut.y * s}`);
+  });
   const { cam, meta: { permukaan } } = susun('ruang-tamu', [['bimo', 'kiri']], shot).pada(1);
   const q = project(cam, permukaan.x, permukaan.z, permukaan.y);
   assert.ok(Math.abs(q.x - 540) < 60 && q.y > 700 && q.y < 1000 && q.s > 3.5);

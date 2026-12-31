@@ -1,14 +1,14 @@
 {
   "id": "ruang-tamu",
-  "keterangan": "Ruang tamu rumah sederhana: sofa, meja, jendela, foto, dan pintu. Titik kiri dan tengah berdiri tepat di depan sofa, jadi jangan dipakai bersama titik sofa.",
+  "keterangan": "Ruang tamu rumah sederhana: sofa, meja, jendela, foto, dan pintu. Titik kiri menutupi sofa-kiri dan tengah menutupi sofa-kanan, jadi jangan dipakai bersamaan.",
   "suasana": ["siang","malam","mencekam"],
   "titik": {
-    "kiri": {"x":-3.3,"z":0.4,"lapisan":"tengah"},
+    "kiri": {"x":-3.3,"z":0.4,"lapisan":"tengah","menutupi":["sofa-kiri"]},
     "kanan": {"x":4.2,"z":0.3,"lapisan":"tengah"},
-    "tengah": {"x":0.4,"z":0.4,"lapisan":"tengah"},
+    "tengah": {"x":0.4,"z":0.4,"lapisan":"tengah","menutupi":["sofa-kanan"]},
     "sofa-kiri": {"x":-3.45,"z":-0.8,"lapisan":"belakang-benda"},
     "sofa-kanan": {"x":0.15,"z":-0.8,"lapisan":"belakang-benda"},
-    "balik-pintu": {"x":9.3,"z":-4.8,"lapisan":"belakang-benda"}
+    "balik-pintu": {"x":9.35,"z":-4.8,"lapisan":"belakang-benda","lewat":{"x":5.2,"z":0.4}}
   },
   "permukaan": {"x":3.7,"y":2.6,"z":-2.35}
 }

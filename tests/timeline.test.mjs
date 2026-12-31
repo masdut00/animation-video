@@ -138,6 +138,13 @@ test('bawaan, posisi berjalan, hadap, musik, dan bunyi', () => {
   assert.equal(pemain('a01-s06', 'bimo').posisi, 'tiang');
   assert.equal('posisiBerikut' in pemain('a01-s06', 'bimo'), false);
   assert.deepEqual(t.aksi.find((a) => a.gerakan === 'jalan').ke, { x: titik.tiang.x, z: titik.tiang.z });
+  // titik singgah balik-pintu ikut terbawa, saat berangkat dan saat dituju
+  const { x, z, lewat } = katalog.latar.get('ruang-tamu').titik['balik-pintu'];
+  assert.ok(lewat);
+  assert.deepEqual(pemain('a02-s01', 'nek-ipah').lewat, lewat);
+  const keluar = structuredClone(contoh);
+  keluar.adegan[1].shot[1].aksi = [{ karakter: 'nek-ipah', gerakan: 'jalan', ke: 'balik-pintu' }];
+  assert.deepEqual(buildTimeline(keluar, semuaSuara(keluar), katalog).aksi.find((a) => a.ke?.lewat).ke, { x, z, lewat });
   assert.equal(pemain('a03-s01', 'bimo').posisi, 'kiri');
   assert.equal(pemain('a01-s01', 'bimo').hadap, 1);
   assert.equal(pemain('a01-s01', 'raka').hadap, -1);

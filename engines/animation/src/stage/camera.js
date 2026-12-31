@@ -65,7 +65,7 @@ function terdekat(shot, p, lain) {
 
 function pasangan(shot, pemain) {
   const p = pemain.find((q) => q.karakter === shot.pembicara);
-  return p ? [p, terdekat(shot, p, pemain)] : pemain.slice(0, 2);
+  return p ? [p, terdekat(shot, p, pemain)].filter(Boolean) : pemain.slice(0, 2);
 }
 function lawan(shot, p, pemain) {
   const { x, hadap } = awal(shot, p), didepan = pemain.filter((q) => (awal(shot, q).x - x) * hadap > 0);
@@ -73,9 +73,12 @@ function lawan(shot, p, pemain) {
 }
 
 const YAW_BAHU = 0.3;
+// cukup jauh di bawah kepala, supaya mulut pemegang tidak ikut terlihat pada kamera detail
+const tinggiBenda = (b) => b.kepalaY + 270;
 
 // Kecurangan tempat yang lazim di film, hanya selama shot itu. Dipakai kamera dan panggung, jadi keduanya selalu cocok.
-export function aturTempat(shot, pemain) {
+// `genggam` = letak kedua kepalan terhadap pusat benda pada kamera detail.
+export function aturTempat(shot, pemain, genggam = [[-50, 0], [50, 0]]) {
   if (shot.kamera === 'berdua' && pemain.length > 1) {
     const [a, b] = pasangan(shot, pemain), d = Math.abs(a.pose.x - b.pose.x), lebih = d - 3.7;
     const dua = [a, b].map((p) => awal(shot, p)), [kiri, kanan] = dua.map((p) => p.x).sort((x, y) => x - y);
@@ -95,8 +98,8 @@ export function aturTempat(shot, pemain) {
   if (shot.kamera === 'detail') {
     return pemain.map((p) => {
       if (p.properti !== shot.sasaran) return p;
-      const y = -105 * p.look.badan.tinggi;
-      return { ...p, pose: { ...p.pose, tanganL: [-50, y], tanganR: [50, y], pinggulX: 0, miring: 0, tekan: 0, udara: 0, tunjuk: 0 } };
+      const [tanganL, tanganR] = genggam.map(([x, y]) => [x, y + tinggiBenda(rangka(p.look))]);
+      return { ...p, pose: { ...p.pose, tanganL, tanganR, pinggulX: 0, miring: 0, tekan: 0, udara: 0, tunjuk: 0 } };
     });
   }
   return pemain;
@@ -107,7 +110,7 @@ export function tempatBenda(shot, pemain, meta) {
   const p = pemain.find((q) => q.properti === shot.sasaran);
   if (!p) return { ...meta.permukaan, dipegang: false };
   const b = rangka(p.look);
-  return { x: p.pose.x, y: (lerp(b.kaki, p.pose.dudukan * 100, p.pose.duduk) + 105 * b.tinggi) / 100, z: p.pose.z, dipegang: true };
+  return { x: p.pose.x, y: (lerp(b.kaki, p.pose.dudukan * 100, p.pose.duduk) - tinggiBenda(b)) / 100, z: p.pose.z, dipegang: true };
 }
 
 // u = 0..1 sepanjang shot. `asli` = pemain dari pemainPada, `meta` = meta.json latar.
@@ -140,7 +143,7 @@ export function shotCamera(shot, u, asli, meta) {
     case 'sangat-dekat': return kepala(tokoh, 3, 850, 0.08 * awal(shot, tokoh).hadap);
     case 'detail': {
       const b = tempatBenda(shot, pemain, meta);
-      return bidik([b.x, b.y, b.z], tengah, 860, 7 * dorong, (b.dipegang ? 0.08 * sisi : 0.22) + putar, b.dipegang ? 0 : 0.45);
+      return bidik([b.x, b.y, b.z], tengah, 800, 7 * dorong, (b.dipegang ? 0.08 * sisi : 0.22) + putar, b.dipegang ? 0 : 0.45);
     }
     default: {
       // tempat asal dan tujuan sekaligus, supaya kamera diam selama tokoh berjalan

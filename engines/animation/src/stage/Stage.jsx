@@ -41,6 +41,25 @@ const Kanvas = ({ cam, kabut, bayangan, buram, children }) => {
 };
 const Svg = ({ children, style }) => <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} style={{ position: 'absolute', inset: 0, ...style }}>{children}</svg>;
 
+// Kabut dan gelap diberikan per lapisan, bukan lembaran di atas semuanya: jumlah tokoh tidak menambah kabut,
+// dan benda di depan tokoh tetap menutupi matanya saat gelap. Pembungkusnya selalu ada supaya kanvas tidak dipasang ulang.
+const MALAM = '#050814';
+const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+const Lapis = ({ kabut = 0, warna, gelap, children }) => {
+  const id = useId(), k = rgb(warna), m = rgb(MALAM);
+  const kanal = (i) => ({ type: 'linear', slope: (1 - kabut) * (1 - gelap), intercept: kabut * k[i] * (1 - gelap) + gelap * m[i] });
+  return (
+    <AbsoluteFill style={kabut || gelap ? { filter: `url("#${id}")` } : undefined}>
+      <svg width="0" height="0" style={{ position: 'absolute' }}>
+        <filter id={id} x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
+          <feComponentTransfer><feFuncR {...kanal(0)} /><feFuncG {...kanal(1)} /><feFuncB {...kanal(2)} /></feComponentTransfer>
+        </filter>
+      </svg>
+      {children}
+    </AbsoluteFill>
+  );
+};
+
 // Tubuh tak terlihat yang mengikuti pose, supaya karakter 2D menjatuhkan bayangan 3D.
 const TAK_TERLIHAT = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 const BOLA = new THREE.SphereGeometry(1, 16, 12);
@@ -81,6 +100,7 @@ const getar = (cam, s) => {
   const a = (4 + 15 * Math.exp(-s * 2.2)) / cam.zoom;
   return { ...cam, x: cam.x + a * Math.sin(s * 71), y: cam.y + a * Math.cos(s * 83) };
 };
+const KABUT_LATAR = 0.35;
 // listrik berkedip sebentar, lalu padam
 const GELAP_PENUH = 0.45;
 const redup = (s) => (s >= GELAP_PENUH ? 0.93 : Math.sin(s * 47) > 0.1 ? 0.5 : 0);
@@ -120,7 +140,7 @@ export const Stage = ({ shot, cam: kamera, t, pemain: asli }) => {
   const berkabut = ada('kabut'), gelap = ada('gelap') ? redup(s) : 0;
   const udara = berkabut ? [tebal, 9, 75] : kabut;
 
-  const semua = aturTempat(shot, asli);
+  const semua = aturTempat(shot, asli, PROPERTI[shot.sasaran]?.GENGGAM);
   const benda = shot.kamera === 'detail' && { ...tempatBenda(shot, semua, meta), ...ambil(PROPERTI, 'Properti', shot.sasaran) };
   // pada kamera detail hanya pemegang bendanya yang perlu digambar
   const pemain = (benda ? semua.filter((p) => benda.dipegang && p.properti === shot.sasaran) : semua).toSorted((a, b) => a.pose.z - b.pose.z);
@@ -132,29 +152,31 @@ export const Stage = ({ shot, cam: kamera, t, pemain: asli }) => {
   const terbuka = pemain.filter((p) => !tertutup.includes(p));
   const buram = ['dekat', 'sangat-dekat', 'bahu'].includes(shot.kamera) || benda?.dipegang ? 4 : 0;
 
-  const terdekat = Math.max(...pemain.filter((p) => !p.punggung).map((p) => p.pose.z));
-  const lapis = (daftar, mataSaja) => daftar.map((p) => {
+  const lapisan = { warna: udara[0], gelap }, latar = { ...lapisan, kabut: berkabut ? KABUT_LATAR : 0 };
+  // makin jauh di belakang makin tenggelam dalam kabut; dihitung dari z, supaya sama di setiap shot
+  const jauh = (p) => (berkabut ? 0.12 + 0.5 * (1 - Math.exp(-0.3 * Math.max(0, 0.5 - p.pose.z))) : 0);
+  const tokoh = (p) => {
     const q = project(cam, p.pose.x, p.pose.z), Tangan = !benda && p.properti && ambil(PROPERTI, 'Properti', p.properti).Tangan;
-    // makin jauh di belakang makin tenggelam dalam kabut
-    const jauh = berkabut && !mataSaja ? 0.12 + 0.5 * (1 - Math.exp(-0.3 * Math.max(0, terdekat - p.pose.z))) : 0;
+    const gambar = (lain) => (
+      <Svg style={p.punggung ? { filter: 'blur(3px) brightness(.72)' } : undefined}>
+        <g transform={`translate(${q.x} ${q.y}) scale(${q.s})`}><Character look={p.look} pose={p.pose} cahaya={cahaya} {...lain} /></g>
+      </Svg>
+    );
     return (
       <React.Fragment key={p.karakter}>
-        <Svg style={p.punggung ? { filter: 'blur(3px) brightness(.72)' } : undefined}>
-          <g transform={`translate(${q.x} ${q.y}) scale(${q.s})`}>
-            <Character look={p.look} pose={p.pose} punggung={p.punggung} mataSaja={mataSaja} cahaya={cahaya} tangan={Tangan && <Tangan cat={(hex) => warnai(hex, cahaya)} />} />
-          </g>
-        </Svg>
-        {jauh > 0 && <AbsoluteFill style={{ background: udara[0], opacity: jauh }} />}
+        <Lapis {...lapisan} kabut={jauh(p)}>{gambar({ punggung: p.punggung, tangan: Tangan && <Tangan cat={(hex) => warnai(hex, cahaya)} /> })}</Lapis>
+        {gelap > 0.9 && !p.punggung && gambar({ mataSaja: true })}
       </React.Fragment>
     );
-  });
-
+  };
   const depan = (id, z) => (
-    <Kanvas key={`${shot.latar} ${id}`} cam={cam} kabut={udara}>
-      <Cahaya t={t} suasana={shot.suasana} />
-      {z !== undefined && <mesh geometry={BIDANG} material={KEDALAMAN} position={[0, 0, z]} renderOrder={-1} />}
-      <Depan t={t} suasana={shot.suasana} />
-    </Kanvas>
+    <Lapis key={`${shot.latar} ${id}`} {...latar}>
+      <Kanvas cam={cam} kabut={udara}>
+        <Cahaya t={t} suasana={shot.suasana} />
+        {z !== undefined && <mesh geometry={BIDANG} material={KEDALAMAN} position={[0, 0, z]} renderOrder={-1} />}
+        <Depan t={t} suasana={shot.suasana} />
+      </Kanvas>
+    </Lapis>
   );
 
   const Benda = benda?.Benda;
@@ -168,25 +190,25 @@ export const Stage = ({ shot, cam: kamera, t, pemain: asli }) => {
 
   return (
     <AbsoluteFill style={{ background: '#000', overflow: 'hidden' }}>
-      <Kanvas key={shot.latar} cam={cam} kabut={udara} bayangan buram={buram}>
-        <Cahaya t={t} suasana={shot.suasana} />
-        <Belakang t={t} suasana={shot.suasana} />
-        {pemain.map((p) => <TubuhBayangan key={p.karakter} {...p} />)}
-        {benda && !benda.dipegang && bendanya}
-      </Kanvas>
+      <Lapis key={shot.latar} {...latar}>
+        <Kanvas cam={cam} kabut={udara} bayangan buram={buram}>
+          <Cahaya t={t} suasana={shot.suasana} />
+          <Belakang t={t} suasana={shot.suasana} />
+          {pemain.map((p) => <TubuhBayangan key={p.karakter} {...p} />)}
+          {benda && !benda.dipegang && bendanya}
+        </Kanvas>
+      </Lapis>
       {tertutup.length > 0 && depan('semua')}
-      {tertutup.map((p) => <React.Fragment key={p.karakter}>{lapis([p])}{depan(p.karakter, p.pose.z)}</React.Fragment>)}
-      {lapis(terbuka)}
+      {tertutup.map((p) => <React.Fragment key={p.karakter}>{tokoh(p)}{depan(p.karakter, p.pose.z)}</React.Fragment>)}
+      {terbuka.map(tokoh)}
       {benda?.dipegang && (
-        <>
-          <Kanvas key="benda" cam={cam} kabut={udara}><Cahaya t={t} suasana={shot.suasana} />{bendanya}</Kanvas>
+        <Lapis key="benda" {...lapisan} kabut={jauh(pemain[0])}>
+          <Kanvas cam={cam} kabut={udara}><Cahaya t={t} suasana={shot.suasana} />{bendanya}</Kanvas>
           <Jari cam={cam} p={pemain[0]} cahaya={cahaya} />
-        </>
+        </Lapis>
       )}
-      {berkabut && <KabutRendah warna={udara[0]} t={t} />}
+      {berkabut && <Lapis {...lapisan}><KabutRendah warna={udara[0]} t={t} /></Lapis>}
       <AbsoluteFill style={{ background: 'radial-gradient(ellipse at 50% 45%, transparent 52%, rgba(8,10,30,.5) 100%)' }} />
-      {gelap > 0 && <AbsoluteFill style={{ background: '#050814', opacity: gelap }} />}
-      {gelap > 0.9 && lapis(pemain.filter((p) => !p.punggung), true)}
       {ada('garis-kejut') && <GarisKejut {...pusat} s={s} />}
     </AbsoluteFill>
   );

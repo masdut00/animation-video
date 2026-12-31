@@ -118,6 +118,22 @@ export function validateStoryboard(json, catalog, { episodeTerakhir }) {
 
     const pemain = new Set();
     const terisi = new Set();
+    const tempat = new Map(); // karakter -> posisi saat ini
+    // datang = karakter -> lokasi kesalahan, untuk yang baru menempati posisinya
+    const cekTertutup = (datang) => {
+      const menutupi = (p, q) => latar?.titik?.[p]?.menutupi?.includes(q);
+      const sudah = new Set();
+      for (const [siapa, lokasi] of datang) {
+        sudah.add(siapa);
+        const lain = [...tempat].filter(([k]) => k !== siapa), p = tempat.get(siapa);
+        for (const [k, q] of lain) {
+          if ((datang.has(k) && !sudah.has(k)) || !(menutupi(p, q) || menutupi(q, p))) continue;
+          const [depan, belakang] = menutupi(p, q) ? [siapa, k] : [k, siapa];
+          const kosong = Object.keys(latar.titik).filter((n) => lain.every(([, r]) => r !== n && !menutupi(n, r) && !menutupi(r, n)));
+          salah(lokasi, `"${depan}" di posisi "${tempat.get(depan)}" menutupi "${belakang}" di posisi "${tempat.get(belakang)}". ${kosong.length ? `Pindahkan "${siapa}" ke posisi yang kosong: ${kosong.join(', ')}.` : 'Tidak ada posisi kosong, kurangi pemain di adegan ini.'}`);
+        }
+      }
+    };
     adegan.pemain.forEach((p, i) => {
       const lok = `${di}.pemain[${i}]`;
       titik(`${lok}.posisi`, p.posisi);
@@ -127,7 +143,9 @@ export function validateStoryboard(json, catalog, { episodeTerakhir }) {
       if (catalog.karakter.get(p.karakter).hanyaSuara) salah(`${lok}.karakter`, `"${p.karakter}" hanya suara, tidak bisa tampil sebagai pemain.`);
       if (pemain.has(p.karakter)) salah(`${lok}.karakter`, `"${p.karakter}" tercantum dua kali di adegan ini.`);
       pemain.add(p.karakter);
+      tempat.set(p.karakter, p.posisi);
     });
+    cekTertutup(new Map(adegan.pemain.map((p, i) => [p.karakter, `${di}.pemain[${i}].posisi`])));
     const hadir = (lokasi, id) => {
       if (!kenal(lokasi, 'Karakter', id, catalog.karakter.keys())) return;
       if (!pemain.has(id)) salah(lokasi, `"${id}" tidak ada di "pemain" adegan ini.`);
@@ -166,6 +184,7 @@ export function validateStoryboard(json, catalog, { episodeTerakhir }) {
         });
       }
 
+      const datang = new Map();
       shot.aksi?.forEach((aksi, i) => {
         const la = `${lok}.aksi[${i}]`;
         hadir(`${la}.karakter`, aksi.karakter);
@@ -177,9 +196,14 @@ export function validateStoryboard(json, catalog, { episodeTerakhir }) {
           const pindah = catalog.gerakan.get(aksi.gerakan)?.butuhPosisi;
           if (pindah && aksi.ke === undefined) salah(`${la}.ke`, `Gerakan "${aksi.gerakan}" butuh "ke" (posisi tujuan).`);
           if (!pindah && aksi.ke !== undefined) salah(`${la}.ke`, '"ke" hanya untuk gerakan yang berpindah, misalnya "jalan".');
+          if (pindah && aksi.ke !== undefined && tempat.has(aksi.karakter)) {
+            tempat.set(aksi.karakter, aksi.ke);
+            datang.set(aksi.karakter, `${la}.ke`);
+          }
         }
         cekPada(`${la}.pada`, aksi.pada, dialog?.teks);
       });
+      cekTertutup(datang);
       shot.efek?.forEach((efek, i) => kenal(`${lok}.efek[${i}]`, 'Efek', efek, EFEK));
       shot.sfx?.forEach((sfx, i) => {
         const bunyi = typeof sfx === 'string' ? { id: sfx } : sfx;

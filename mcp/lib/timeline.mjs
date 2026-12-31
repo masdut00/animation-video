@@ -106,8 +106,8 @@ export function buildTimeline(storyboard, suara, catalog) {
     const idLatar = adegan.latar ?? storyboard.latar_default;
     const latar = catalog.latar.get(idLatar);
     const tempat = (posisi) => {
-      const { x, z, lapisan } = latar.titik[posisi];
-      return { posisi, x, z, lapisan };
+      const { x, z, lapisan, lewat } = latar.titik[posisi];
+      return { posisi, x, z, lapisan, ...(lewat && { lewat }) };
     };
     const posisi = new Map(adegan.pemain.map((p) => [p.karakter, tempat(p.posisi)]));
     const mulaiAdegan = t;
@@ -137,7 +137,7 @@ export function buildTimeline(storyboard, suara, catalog) {
           ...(a.gerakan && { gerakan: a.gerakan }),
           ...(a.ekspresi && { ekspresi: a.ekspresi }),
           ...(a.properti && { properti: a.properti }),
-          ...(tujuan && { ke: { x: tujuan.x, z: tujuan.z } }),
+          ...(tujuan && { ke: { x: tujuan.x, z: tujuan.z, ...(tujuan.lewat && { lewat: tujuan.lewat }) } }),
         });
       }
 

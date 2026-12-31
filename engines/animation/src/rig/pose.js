@@ -113,7 +113,9 @@ function susunJalan(adegan, aksi, awal) {
   for (const a of aksi) {
     if (!a.ke) continue;
     const dari = tempatPada(daftar, awal, a.t);
-    const dx = a.ke.x - dari.x, jarak = Math.hypot(dx, a.ke.z - dari.z);
+    // titik seperti balik pintu punya titik singgah, supaya jalannya tidak menembus dinding dan perabot
+    const rute = [dari, dari.lewat, a.ke.lewat, a.ke].filter(Boolean);
+    const dx = a.ke.x - dari.x, jarak = rute.slice(1).reduce((n, p, i) => n + Math.hypot(p.x - rute[i].x, p.z - rute[i].z), 0);
     if (jarak < 0.05) continue;
     const shot = adegan.findLast((s) => s.dari <= a.t + EPS);
     const tujuan = shot.pemain.find((p) => p.karakter === a.karakter)?.posisiBerikut;
@@ -121,7 +123,7 @@ function susunJalan(adegan, aksi, awal) {
     // langkah kaki jalan yang digantikan memudar selagi jalan baru mulai
     if (daftar.length) daftar.at(-1).padam = Math.min(daftar.at(-1).selesai, a.t + 0.3);
     daftar.push({
-      mulai: a.t, selesai: a.t + lama, padam: a.t + lama, lama, dari, jarak,
+      mulai: a.t, selesai: a.t + lama, padam: a.t + lama, lama, dari, rute, jarak,
       ke: { ...a.ke, lapisan: tujuan?.lapisan ?? dari.lapisan },
       hadap: Math.sign(dx) || 1,
       samping: Math.abs(dx) / jarak,
@@ -148,7 +150,10 @@ function tempatPada(jalan, awal, t) {
   // tetap di balik benda selama badan belum lepas dari benda itu
   const sisa = (tempat, d) => tempat.lapisan === 'belakang-benda' && d < 1.5;
   const tertutup = sisa(j.dari, k * j.jarak) || sisa(j.ke, (1 - k) * j.jarak);
-  return { x: lerp(j.dari.x, j.ke.x, k), z: lerp(j.dari.z, j.ke.z, k), lapisan: tertutup ? 'belakang-benda' : 'tengah' };
+  let sisaJarak = k * j.jarak, i = 0, ruas;
+  while (sisaJarak > (ruas = Math.hypot(j.rute[i + 1].x - j.rute[i].x, j.rute[i + 1].z - j.rute[i].z)) && i < j.rute.length - 2) { sisaJarak -= ruas; i++; }
+  const [a, b] = [j.rute[i], j.rute[i + 1]], u = ruas ? sisaJarak / ruas : 1;
+  return { x: lerp(a.x, b.x, u), z: lerp(a.z, b.z, u), lapisan: tertutup ? 'belakang-benda' : 'tengah' };
 }
 
 function susunGerak(adegan, aksi, jalan, karakter) {
@@ -206,7 +211,7 @@ export function poseAt(timeline, karakter, t, look) {
   const adegan = adeganPada(timeline, shot), mulai = adegan[0].dari, akhir = adegan.at(-1).sampai;
   const aksi = timeline.aksi.filter((a) => a.karakter === karakter && a.t >= mulai && a.t < akhir);
   const awal = adegan[0].pemain.find((p) => p.karakter === karakter);
-  const jalan = susunJalan(adegan, aksi, { x: awal.x, z: awal.z, lapisan: awal.lapisan });
+  const jalan = susunJalan(adegan, aksi, { x: awal.x, z: awal.z, lapisan: awal.lapisan, lewat: awal.lewat });
   const gerak = susunGerak(adegan, aksi, jalan, karakter);
   const wajah = [{ t: mulai, ekspresi: 'datar' }, ...aksi.filter((a) => a.ekspresi)];
   while (wajah[1]?.t === mulai) wajah.shift();
