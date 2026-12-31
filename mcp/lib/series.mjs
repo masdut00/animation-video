@@ -126,7 +126,8 @@ export function saveConcept(folder, konsep) {
   return s;
 }
 
-const PEMAIN = z.array(z.object({ id: teks, nama: teks.optional(), suara: teks.optional() }));
+const SUARA = z.union([teks, z.strictObject({ penyedia: teks, profil: teks })]);
+const PEMAIN = z.array(z.strictObject({ id: teks, nama: teks.optional(), suara: SUARA.optional() }));
 const KHUSUS = z.array(z.looseObject({ id: teks, dasar: teks, nama: teks }));
 
 export function setCast(folder, pemain, pemain_khusus) {
@@ -167,12 +168,14 @@ const tanpaNama = (list) => list.map(({ nama, ...p }) => p);
 // SHA-256 isi yang sedang berlaku, atau null bila belum ada yang bisa disetujui
 function sidik(folder, s, jenis, ep) {
   if (!JENIS.includes(jenis)) throw new Error(`Jenis persetujuan "${jenis}" tidak dikenal. Pilihan: ${JENIS.join(', ')}.`);
-  if (jenis === 'konsep') return sha(JSON.stringify(ISI_KONSEP.map((k) => s[k] ?? null)));
+  if (jenis === 'konsep') return s.garisBesar.length < s.jumlahEpisode ? null : sha(JSON.stringify(ISI_KONSEP.map((k) => s[k] ?? null)));
   if (jenis === 'gaya') return s.gaya ? sha(JSON.stringify(s.gaya)) : null;
   if (jenis === 'pemain') return s.pemain.length ? sha(JSON.stringify([tanpaNama(s.pemain), tanpaNama(s.pemain_khusus)])) : null;
   cekEp(s, ep);
   const sb = bacaNaskah(folder, ep);
   if (!sb) return null;
+  // menjaga kuota suara: naskah dengan jenis akhir yang salah tidak boleh lolos
+  if (!sudahTutup(s, ep) && !akhirCocok(s, ep, sb)) throw new Error(pesanAkhir(s, ep));
   if (jenis === 'naskah') return sha(JSON.stringify(sb));
   if (!previewBaru(folder, ep, sb)) return null;
   return sha(JSON.stringify(sb), readFileSync(join(folderEpisode(folder, ep), 'preview.mp4')));
@@ -223,7 +226,6 @@ export function closeEpisode(folder, ep, data) {
   const c = periksa(CATATAN, data, 'catatan episode');
   requireApproved(folder, 'preview', ep);
   const sb = bacaNaskah(folder, ep);
-  if (!akhirCocok(s, ep, sb)) throw new Error(pesanAkhir(s, ep));
   if (!finalBaru(folder, ep)) throw new Error(`Video final episode ${ep} belum ada atau lebih lama dari preview. Jalankan render_episode dulu.`);
 
   for (const k of c.kejadian) {
@@ -306,12 +308,18 @@ export function cariIngatan(folder, kata) {
 export function nextStep(folder) {
   const s = openSeries(folder);
   const langkah = (nama, ep, pesan) => ({ langkah: nama, ep, pesan });
-  if (!s) return langkah('konsep', 1, 'Belum ada cerita. Wawancarai pemilik satu pertanyaan sekali tanya, lalu simpan jawabannya dengan simpan_konsep (minimal "judul" dan "jumlahEpisode").');
+  if (!s) return langkah('konsep', 1, 'Belum ada cerita. Wawancarai pemilik satu pertanyaan sekali tanya, lalu tawarkan 3 premis yang berbeda, lalu simpan dengan simpan_konsep: "judul", "jumlahEpisode", dan "garisBesar" (satu isi per episode).');
   const ep = s.episode.length + 1;
-  if (ep > s.jumlahEpisode) return langkah('selesai', s.jumlahEpisode, 'Semua episode sudah ditutup. Tanyakan pemilik: mau menambah episode (simpan_konsep "jumlahEpisode") atau sudah cukup?');
+  if (ep > s.jumlahEpisode) {
+    const sisa = s.gantung.filter((g) => g.status === 'terbuka').map((g) => `${g.id} (${g.pertanyaan})`);
+    return langkah('selesai', s.jumlahEpisode, sisa.length
+      ? `Semua episode sudah ditutup, tetapi pertanyaan ini belum dijawab: ${sisa.join(', ')}. Minta pemilik menambah episode (simpan_konsep "jumlahEpisode") untuk menjawabnya.`
+      : 'Semua episode sudah ditutup. Tanyakan pemilik: mau menambah episode (simpan_konsep "jumlahEpisode") atau sudah cukup?');
+  }
   const ok = (jenis) => disetujui(folder, s, jenis, ep);
   const minta = (nama, apa, jenis = nama) => langkah(nama, ep, `Tunjukkan ${apa} ke pemilik dan tanyakan: "Apakah ${apa} ini sudah setuju?" Setelah pemilik menyatakan setuju di chat, panggil catat_persetujuan jenis "${jenis}"${perEpisode(jenis) ? ` episode ${ep}` : ''}.`);
 
+  if (s.garisBesar.length < s.jumlahEpisode) return langkah('konsep', ep, `Tulis garis besar semua episode (${s.jumlahEpisode} isi, satu per episode), lalu simpan dengan simpan_konsep "garisBesar".`);
   if (!ok('konsep')) return minta('konsep', 'konsep dan garis besar semua episode');
   const sb = bacaNaskah(folder, ep);
   if (ep === 1 && !sb) {

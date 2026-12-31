@@ -24,7 +24,8 @@ const naskah = (ep, total, ubah = () => {}) => {
   ubah(sb);
   return sb;
 };
-const konsep = (jumlahEpisode = 3, lain = {}) => ({ judul: 'Kunci Nomor 4', genre: 'misteri', jumlahEpisode, ...lain });
+const garis = (n) => Array.from({ length: n }, (_, i) => `isi episode ${i + 1}`);
+const konsep = (jumlahEpisode = 3, lain = {}) => ({ judul: 'Kunci Nomor 4', genre: 'misteri', jumlahEpisode, garisBesar: garis(jumlahEpisode), ...lain });
 const siap = (jumlah = 3) => {
   const f = baru();
   saveConcept(f, konsep(jumlah, { gaya: 'A' }));
@@ -197,6 +198,9 @@ test('serial 1 episode tidak meminta gantung, lalu jumlah episode bisa ditambah'
   assert.equal(nextStep(f).langkah, 'selesai');
   assert.throws(() => saveConcept(f, { jumlahEpisode: 0 }));
   saveConcept(f, { jumlahEpisode: 3 });
+  assert.match(nextStep(f).pesan, /garis besar/);
+  assert.throws(() => approve(f, 'konsep'), /konsep/);
+  saveConcept(f, { garisBesar: garis(3) });
   assert.equal(nextStep(f).langkah, 'konsep');
   approve(f, 'konsep');
   sampaiRender(f, 2, 3);
@@ -207,8 +211,9 @@ test('serial 1 episode tidak meminta gantung, lalu jumlah episode bisa ditambah'
 test('jumlah episode berubah membuat ending naskah diperiksa lagi', () => {
   const f = siap(1);
   sampaiRender(f, 1, 1);
-  saveConcept(f, { jumlahEpisode: 3 });
+  saveConcept(f, { jumlahEpisode: 3, garisBesar: garis(3) });
   approve(f, 'konsep');
+  assert.throws(() => requireApproved(f, 'naskah', 1), /akhir/);
   const h = nextStep(f);
   assert.equal(h.langkah, 'naskah');
   assert.match(h.pesan, /akhir/);
@@ -223,7 +228,9 @@ test('nextStep berurutan: konsep, gaya, pemain, naskah, suara, preview, render, 
     if (pola) assert.match(h.pesan, pola);
   };
   cek('konsep', /simpan_konsep/);
-  saveConcept(f, konsep(1));
+  saveConcept(f, konsep(1, { garisBesar: [] }));
+  cek('konsep', /garisBesar/);
+  saveConcept(f, { garisBesar: garis(1) });
   cek('konsep', /setuju/);
   approve(f, 'konsep');
   cek('gaya', /simpan_konsep/);
@@ -249,6 +256,22 @@ test('nextStep berurutan: konsep, gaya, pemain, naskah, suara, preview, render, 
   writeFileSync(fileFinal(f, 1), 'final');
   cek('tutup', /tutup_episode/);
   assert.equal(nextStep(f).ep, 1);
+});
+
+test('jumlah diturunkan saat masih ada gantung terbuka tidak dianggap tuntas', () => {
+  const f = siap();
+  tutupSatu(f);
+  saveConcept(f, { jumlahEpisode: 1 });
+  const h = nextStep(f);
+  assert.equal(h.langkah, 'selesai');
+  assert.match(h.pesan, /g1.*menambah episode/);
+});
+
+test('atur pemain menolak field yang tidak dikenal', () => {
+  const f = siap();
+  assert.throws(() => setCast(f, [{ id: 'bimo', baju: 'merah' }]), /baju/);
+  setCast(f, [{ id: 'bimo', suara: { penyedia: 'elevenlabs', profil: 'raka' } }]);
+  assert.equal(openSeries(f).pemain[0].suara.profil, 'raka');
 });
 
 test('file final tidak bertabrakan dengan preview', () => {
