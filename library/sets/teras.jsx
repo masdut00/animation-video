@@ -26,7 +26,7 @@ const Muka = memo(({ rumah, nyala }) => {
   const { luar } = RUMAH[rumah], g = GAYA[rumah];
   return (
     <group>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[3.9, 0.02, -0.4]} receiveShadow><planeGeometry args={[19.8, 7.4]} /><meshStandardMaterial map={tegel(rumah, g.tegel)} roughness={0.55} /></mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[3.9, 0.035, -0.4]} receiveShadow><planeGeometry args={[19.8, 7.4]} /><meshStandardMaterial map={tegel(rumah, g.tegel)} roughness={0.55} /></mesh>
       <Kotak s={[19.9, 0.1, 0.34]} c={LIS} r={0.03} position={[3.9, 0.01, 3.4]} /><Kotak s={[0.34, 0.1, 7.6]} c={LIS} r={0.03} position={[-6.05, 0.01, -0.4]} />
       <group position={[0, 0, D]}>
         <mesh geometry={dindingBerlubang(-5.7, 13.6, 12.7, PINTU)} material={bahan(luar.dinding)} castShadow receiveShadow />

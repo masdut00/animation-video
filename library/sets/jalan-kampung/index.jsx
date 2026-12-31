@@ -10,7 +10,7 @@ const Jalan = memo(({ nyala }) => (
   <group>
     <Tanah peta={teksturAspal()} />
     {[-1, 1].map((s) => <group key={s}><Kotak s={[26, 0.22, 100]} c="#7fae62" r={0.06} position={[s * 18.9, 0.02, -14]} /><Kotak s={[0.5, 0.3, 100]} c="#b7b0b8" r={0.05} position={[s * 5.75, 0.05, -14]} /></group>)}
-    {Array.from({ length: 11 }, (_, i) => <Kotak key={i} s={[0.24, 0.02, 1.7]} c="#d9d4c8" r={0.01} position={[0, 0.012, 6 - i * 4]} castShadow={false} />)}
+    {Array.from({ length: 11 }, (_, i) => <Kotak key={i} s={[0.24, 0.03, 1.7]} c="#d9d4c8" r={0.01} position={[0, 0.02, 6 - i * 4]} castShadow={false} />)}
     <Rumput daftar={RUMPUT} y={0.1} />
     <Warung nyala={nyala} position={[-10.4, 0, -13]} rotation={[0, 0.8, 0]} />
     <RumahNek nyala={nyala} position={[12.4, 0, -20]} rotation={[0, -0.72, 0]} />

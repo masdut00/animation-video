@@ -7,7 +7,7 @@ const CAT = ['#d8433a', '#fff1dc'];
 // Tertutup dan rebah di lantai
 export const Benda = () => (
   <group rotation={[0, 0.5, 0]} position={[0, 0.13, 0]}>
-    {CAT.map((c, i) => <mesh key={c} geometry={sekali(`payung ${i}`, () => new THREE.ConeGeometry(0.13 + i * 0.002, 0.78, 8, 1, false, i * 0.4).rotateZ(Math.PI / 2))} material={bahan(c)} position={[-0.12, 0, 0]} rotation={[i * 0.4, 0, 0]} castShadow />)}
+    {CAT.map((c, i) => <mesh key={c} geometry={sekali(`payung ${i}`, () => new THREE.ConeGeometry(0.13 + i * 0.002, 0.78, 8, 1, false, i * 0.4).rotateZ(Math.PI / 2))} material={bahan(c)} position={[-0.12, 0, 0]} castShadow />)}
     <Kotak s={[0.07, 0.24, 0.24]} c="#a72f2c" r={0.03} position={[0.0, 0, 0]} />
     <Batang a={[0.2, 0, 0]} b={[0.6, 0, 0]} r={0.025} c="#8a5a3a" />
     <Batang a={[0.6, 0, 0]} b={[0.66, 0, 0.1]} r={0.035} c="#6b3f2f" /><Batang a={[0.66, 0, 0.1]} b={[0.58, 0, 0.17]} r={0.035} c="#6b3f2f" />
