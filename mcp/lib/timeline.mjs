@@ -8,6 +8,8 @@ const MAKS_FRASA = 42;
 const VOLUME_BUNYI = 0.8;
 // di dalam rumah cuaca terdengar dari balik dinding
 const VOLUME_GUNTUR = 0.7, DALAM = 0.35;
+// guntur sekeras itu menyamai suara tokoh, jadi mengecil selama ada yang bicara; 4.5 = panjang bunyinya
+const GUNTUR_DIALOG = 0.5, LAMA_GUNTUR = 4.5;
 
 // indeks mulai dari 0, nomor di nama file mulai dari 1
 export const idBaris = (adeganId, shotIndex) => `${adeganId}-s${String(shotIndex + 1).padStart(2, '0')}`;
@@ -210,6 +212,7 @@ export function buildTimeline(storyboard, suara, catalog) {
 
   const { jenis, teks } = storyboard.akhir;
   const akhir = { dari: t, sampai: t + KARTU, teks: teks ?? (jenis === 'tuntas' ? 'TAMAT' : 'BERSAMBUNG'), jenis };
+  for (const g of bunyi) if (g.file === catalog.sfx.get('guntur')?.file && baris.some((b) => b.dari < g.t + LAMA_GUNTUR && b.sampai > g.t)) g.volume *= GUNTUR_DIALOG;
   // musik dan suara cuaca adegan terakhir ikut mengiringi kartu penutup
   for (const m of [...musik, ...alam]) if (m.sampai === t) m.sampai = akhir.sampai;
 

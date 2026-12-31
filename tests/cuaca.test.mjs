@@ -3,12 +3,13 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { CUACA, GRADE, percikan, petirPada, pilihGrade, tetes } from '../engines/animation/src/stage/langit.js';
 import { loadCatalog } from '../library/catalog.mjs';
 import { campurSuara, keras } from '../mcp/lib/campur.mjs';
 import { validateStoryboard } from '../mcp/lib/storyboard.mjs';
 import { buildTimeline } from '../mcp/lib/timeline.mjs';
-import { tulisWav } from '../mcp/lib/wav.mjs';
+import { baca, tulisWav } from '../mcp/lib/wav.mjs';
 
 const katalog = loadCatalog();
 const dir = mkdtempSync(join(tmpdir(), 'cuaca-'));
@@ -61,6 +62,17 @@ test('suara hujan mengecil di dalam rumah', () => {
   const { alam, akhir } = susun({ cuaca: 'hujan' });
   assert.deepEqual([alam[0].dari, alam[0].sampai], [0, akhir.sampai]);
   assert.deepEqual(susun({}).alam, []);
+});
+
+test('guntur dan hujan jelas di bawah suara tokoh', () => {
+  const tl = susun({ cuaca: 'petir' }), guntur = tl.bunyi.filter((b) => b.file === file('guntur'));
+  // potongan 0,4 detik yang paling keras
+  const maks = (x) => Math.max(...Array.from({ length: Math.floor((x.length - 19200) / 4800) + 1 }, (_, i) => keras(x.subarray(i * 4800, i * 4800 + 19200))));
+  const bunyi = (id, volume) => { const { sampel, rate } = baca(fileURLToPath(new URL(`../library/${file(id)}`, import.meta.url))); return maks(Float64Array.from({ length: Math.floor((sampel.length / rate) * 48000) }, (_, i) => volume * sampel[Math.floor((i * rate) / 48000)])); };
+  // nada 200 Hz pada tingkat yang dituju gainSuara
+  const tokoh = maks(Float64Array.from({ length: 48000 }, (_, i) => 0.12 * Math.SQRT2 * Math.sin((2 * Math.PI * 200 * i) / 48000)));
+  assert.ok(guntur.length && guntur.every((g) => bunyi('guntur', g.volume) < tokoh - 5));
+  assert.ok(bunyi('hujan', 0.22 * tl.alam.find((a) => a.file === file('hujan')).volume) < tokoh - 5);
 });
 
 test('cuaca tidak dikenal ditolak dengan saran', () => {
