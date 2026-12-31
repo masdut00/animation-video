@@ -44,6 +44,9 @@ const Svg = ({ children, style }) => <svg viewBox={`0 0 ${W} ${H}`} width={W} he
 // Tubuh tak terlihat yang mengikuti pose, supaya karakter 2D menjatuhkan bayangan 3D.
 const TAK_TERLIHAT = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 const BOLA = new THREE.SphereGeometry(1, 16, 12);
+// Menyembunyikan bagian benda yang lebih jauh dari tokoh, supaya tokoh lewat di balik benda tanpa meloncat lapisan.
+const KEDALAMAN = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide });
+const BIDANG = new THREE.PlaneGeometry(400, 400);
 const TubuhBayangan = ({ look, pose }) => {
   const b = rangka(look), t = (x, y) => { const q = keRangka(look, pose, [x, y]); return [q.x / 100, -q.y / 100]; };
   const badan = t(0, -110 * b.tinggi), kepala = t(0, b.kepalaY), pinggul = t(0, 0)[1];
@@ -121,10 +124,12 @@ export const Stage = ({ shot, cam: kamera, t, pemain: asli }) => {
   const benda = shot.kamera === 'detail' && { ...tempatBenda(shot, semua, meta), ...ambil(PROPERTI, 'Properti', shot.sasaran) };
   // pada kamera detail hanya pemegang bendanya yang perlu digambar
   const pemain = (benda ? semua.filter((p) => benda.dipegang && p.properti === shot.sasaran) : semua).toSorted((a, b) => a.pose.z - b.pose.z);
-  const tertutup = pemain.filter((p) => !benda && p.pose.lapisan === 'belakang-benda');
+  // termasuk yang sedang berjalan ke atau dari balik benda; diputuskan per shot, supaya kanvas tidak muncul di tengah gambar
+  const tertutup = pemain.filter((p) => {
+    const q = shot.pemain.find((r) => r.karakter === p.karakter);
+    return Depan && !benda && !p.punggung && [q, q.posisiBerikut, p.pose].some((r) => r?.lapisan === 'belakang-benda');
+  });
   const terbuka = pemain.filter((p) => !tertutup.includes(p));
-  // diputuskan per shot, supaya kanvas tidak muncul di tengah gambar
-  const pakaiDepan = !benda && Depan && shot.pemain.some((p) => [p, p.posisiBerikut].some((q) => q?.lapisan === 'belakang-benda'));
   const buram = ['dekat', 'sangat-dekat', 'bahu'].includes(shot.kamera) || benda?.dipegang ? 4 : 0;
 
   const terdekat = Math.max(...pemain.filter((p) => !p.punggung).map((p) => p.pose.z));
@@ -144,9 +149,17 @@ export const Stage = ({ shot, cam: kamera, t, pemain: asli }) => {
     );
   });
 
+  const depan = (id, z) => (
+    <Kanvas key={`${shot.latar} ${id}`} cam={cam} kabut={udara}>
+      <Cahaya t={t} suasana={shot.suasana} />
+      {z !== undefined && <mesh geometry={BIDANG} material={KEDALAMAN} position={[0, 0, z]} renderOrder={-1} />}
+      <Depan t={t} suasana={shot.suasana} />
+    </Kanvas>
+  );
+
   const Benda = benda?.Benda;
   const bendanya = benda && (
-    <group position={[benda.x, benda.y, benda.z]} rotation={benda.dipegang ? [1.3, 0, 0] : [0, -0.3, 0]}><Benda t={t} /></group>
+    <group position={[benda.x, benda.y, benda.z]} rotation={benda.dipegang ? [1.3, 0, 0] : [0, 0.05, 0]}><Benda t={t} /></group>
   );
   const sasaran = pemain.find((p) => p.karakter === shot.sasaran);
   const pusat = sasaran ? diLayar(cam, sasaran, [0, rangka(sasaran.look).kepalaY]) : { x: W / 2, y: 760 };
@@ -161,10 +174,8 @@ export const Stage = ({ shot, cam: kamera, t, pemain: asli }) => {
         {pemain.map((p) => <TubuhBayangan key={p.karakter} {...p} />)}
         {benda && !benda.dipegang && bendanya}
       </Kanvas>
-      {lapis(tertutup)}
-      {pakaiDepan && (
-        <Kanvas key={`${shot.latar} depan`} cam={cam} kabut={udara}><Cahaya t={t} suasana={shot.suasana} /><Depan t={t} suasana={shot.suasana} /></Kanvas>
-      )}
+      {tertutup.length > 0 && depan('semua')}
+      {tertutup.map((p) => <React.Fragment key={p.karakter}>{lapis([p])}{depan(p.karakter, p.pose.z)}</React.Fragment>)}
       {lapis(terbuka)}
       {benda?.dipegang && (
         <>

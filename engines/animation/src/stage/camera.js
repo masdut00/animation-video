@@ -140,7 +140,7 @@ export function shotCamera(shot, u, asli, meta) {
     case 'sangat-dekat': return kepala(tokoh, 3, 850, 0.08 * awal(shot, tokoh).hadap);
     case 'detail': {
       const b = tempatBenda(shot, pemain, meta);
-      return bidik([b.x, b.y, b.z], tengah, 860, 5 * dorong, (b.dipegang ? 0.08 * sisi : 0.22) + putar, b.dipegang ? 0 : 0.45);
+      return bidik([b.x, b.y, b.z], tengah, 860, 7 * dorong, (b.dipegang ? 0.08 * sisi : 0.22) + putar, b.dipegang ? 0 : 0.45);
     }
     default: {
       // tempat asal dan tujuan sekaligus, supaya kamera diam selama tokoh berjalan
