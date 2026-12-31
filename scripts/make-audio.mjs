@@ -41,9 +41,10 @@ function saring(x, jenis, f, q = 0.707, putar = false) {
 
 // ---------- efek suara ----------
 const deg = () => {
-  const pukul = (t, f, d) => petik(t, 0.006, d) * (sin(TAU * (f * t + 1.6 * (1 - exp(-t / 0.03)))) + 0.45 * sin(TAU * (2.6 * f * t + 1.2 * (1 - exp(-t / 0.02)))) * exp(-t / 0.05));
+  // nada kelima (sekitar 300 Hz) membuat detaknya tetap terdengar di pengeras suara ponsel
+  const pukul = (t, f, d) => petik(t, 0.006, d) * (sin(TAU * (f * t + 1.6 * (1 - exp(-t / 0.03)))) + 0.45 * sin(TAU * (2.6 * f * t + 1.2 * (1 - exp(-t / 0.02)))) * exp(-t / 0.05) + 0.55 * sin(TAU * 5.2 * f * t) * exp(-t / 0.04));
   const detak = (t) => pukul(t, 52, 0.12) + 0.7 * pukul(t - 0.24, 62, 0.09);
-  return saring(isi(1.7, (t) => detak(t - 0.01) + 0.6 * detak(t - 0.86)), 'rendah', 420);
+  return saring(isi(1.7, (t) => detak(t - 0.01) + 0.6 * detak(t - 0.86)), 'rendah', 700);
 };
 const wus = () => {
   const r = derau(11), n = isi(0.55, () => r()), f = (t) => 350 + 2100 * sin(PI * Math.min(1, t / 0.5)) ** 2;
