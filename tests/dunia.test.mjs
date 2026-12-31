@@ -120,10 +120,11 @@ test('benda besar ditaruh di titik yang benar, dengan pesan yang bisa diikuti', 
 test('tokoh duduk tepat di kursi dan motor yang ditaruh, dan menghadap arah motornya', () => {
   const look = baca('library/characters/bimo.json');
   for (const [benda, posisi] of [['kursi', 'kanan'], ['motor', 'tengah'], ['motor', 'kanan'], ['sepeda', 'kiri']]) {
-    const tl = susun('gang-siang', { benda: [{ properti: benda, posisi }], pemain: [{ karakter: 'bimo', posisi: 'tengah' }], shot: [{ kamera: 'lebar', durasi: 6, aksi: [{ karakter: 'bimo', gerakan: 'jalan', ke: posisi }] }, { kamera: 'lebar', durasi: 3, aksi: [{ karakter: 'bimo', gerakan: 'duduk' }] }] });
+    const tl = susun('gang-siang', { benda: [{ properti: benda, posisi }], pemain: [{ karakter: 'bimo', posisi: 'tengah' }], shot: [{ kamera: 'lebar', durasi: 6, aksi: [{ karakter: 'bimo', gerakan: 'jalan', ke: posisi }, { karakter: 'bimo', gerakan: 'duduk', pada: 'akhir' }] }, { kamera: 'lebar', durasi: 3 }] });
     const b = tl.shots[0].benda.find((q) => q.properti === benda), { duduk, menyamping } = properti.get(benda), p = poseAt(tl, 'bimo', 8.5, look);
     assert.ok(Math.abs(Math.hypot(p.x - b.x, p.z - b.z) - Math.hypot(duduk.x, duduk.z)) < 1e-6, benda);
-    assert.equal(p.dudukan, duduk.y, benda);
+    // sudah setinggi dudukan itu di shot kedatangannya, dan masih 1.4 selagi berjalan
+    assert.deepEqual([0.1, 5.9, 8.5].map((t) => poseAt(tl, 'bimo', t, look).dudukan), [benda === 'motor' && posisi === 'tengah' ? duduk.y : 1.4, duduk.y, duduk.y], `${benda} ${posisi}`);
     if (menyamping) for (const t of [5.9, 8.5]) assert.equal(poseAt(tl, 'bimo', t, look).hadap, posisi === 'kanan' ? -1 : 1, `${benda} ${posisi} ${t}`);
   }
 });

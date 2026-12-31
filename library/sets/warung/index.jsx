@@ -41,7 +41,7 @@ export const Belakang = ({ t, suasana }) => {
       <Langit suasana={suasana} /><Sekitar nyala={s.jendela} />
       <TiangLampu t={t} suasana={suasana} position={[-7.4, 0, -3.4]} ke={-1} kerucut={0} />
       <LampuTudung position={[2.2, 7.7, -0.9]} kerucut={0} kuat={kuatLampu(suasana, t)} c="#4f9a7a" />
-      <PotTanaman t={t} position={[6.6, 0, -1.7]} s={1.1} /><PotTanaman t={t} k={3} position={[-9.4, 0, 0.6]} s={1.2} />
+      <PotTanaman t={t} position={[6.8, 0, -2.7]} s={1.1} /><PotTanaman t={t} k={3} position={[-9.4, 0, 0.6]} s={1.2} />
     </group>
   );
 };

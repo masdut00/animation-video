@@ -40,8 +40,8 @@ const Muka = memo(({ rumah, nyala }) => {
       </group>
       {/* atap teras di atas dua tiang */}
       <group position={[3.9, 0, 0]}><Lereng w={20.6} y0={10} z0={1.1} y1={14.6} z1={-6.4} c={luar.atap} c2={luar.atap2} /></group>
-      <Kotak s={[20, 0.36, 0.34]} c="#6b3f2f" r={0.06} position={[3.9, 9.75, 0.2]} />
-      {[-5.6, 13].map((x) => <group key={x} position={[x, 0, 0.2]}><Kotak s={[0.62, 9.6, 0.62]} c={LIS} r={0.08} position={[0, 4.8, 0]} /><Kotak s={[0.95, 1.5, 0.95]} c="#7c6670" r={0.08} position={[0, 0.75, 0]} /></group>)}
+      <Kotak s={[20, 0.36, 0.34]} c="#6b3f2f" r={0.06} position={[3.9, 11.05, -1.4]} />
+      {[-5.6, 13].map((x) => <group key={x} position={[x, 0, -1.4]}><Kotak s={[0.62, 11, 0.62]} c={LIS} r={0.08} position={[0, 5.5, 0]} /><Kotak s={[0.95, 1.5, 0.95]} c="#7c6670" r={0.08} position={[0, 0.75, 0]} /></group>)}
       {/* kursi teras: dudukan 1.4 */}
       {[-3.75, 0.3].map((x) => (
         <group key={x} position={[x, 0, -2.3]}>
@@ -88,7 +88,7 @@ const Depannya = memo(({ rumah }) => {
   const { luar: { warnaPintu: [c, c2] } } = RUMAH[rumah], g = GAYA[rumah];
   return (
     <group>
-      <group position={[-1.72, 0, -0.75]}>
+      <group position={[-1.72, 0, -1.4]}>
         <Tabung ra={0.85} h={0.14} sisi={28} c={g.kursi} position={[0, 1.95, 0]} /><Tabung ra={0.89} h={0.05} sisi={28} c={g.taplak} position={[0, 2.03, 0]} /><Tabung ra={0.12} rb={0.16} h={1.9} c={g.kursi} position={[0, 0.95, 0]} /><Tabung ra={0.5} rb={0.6} h={0.14} c={g.kursi} position={[0, 0.07, 0]} />
         <Tabung ra={0.24} rb={0.28} h={0.42} c="#fff1dc" kasar={0.3} position={[-0.25, 2.27, 0]} /><Bola r={0.24} c="#fff1dc" kasar={0.3} position={[-0.25, 2.48, 0]} scale={[1, 0.35, 1]} /><Batang a={[-0.03, 2.2, 0.08]} b={[0.14, 2.42, 0.14]} r={0.045} c="#fff1dc" /><Tabung ra={0.14} rb={0.1} h={0.24} c="#d9604a" kasar={0.3} position={[0.4, 2.17, 0.15]} />
       </group>
