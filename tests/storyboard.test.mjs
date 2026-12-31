@@ -166,5 +166,6 @@ test('dua pemain di posisi yang sama ditolak, di awal adegan dan sesudah "ke"', 
   // bertukar tempat di shot yang sama boleh
   assert.deepEqual(cek((sb) => { diam(sb); jalan(sb, 1, 'bimo', 'sofa-kanan'); jalan(sb, 1, 'raka', 'sofa-kiri'); }).kesalahan, []);
   // latar tak dikenal tidak membuat validator jatuh
-  assert.equal(cek((sb) => { sb.adegan[1].latar = 'tak-ada'; sb.adegan[1].pemain[2].posisi = 'sofa-kanan'; }).ok, false);
+  const { kesalahan } = cek((sb) => { sb.adegan[1].latar = 'tak-ada'; sb.adegan[1].pemain[2].posisi = 'sofa-kanan'; });
+  assert.ok(kesalahan.length && !kesalahan.some((k) => k.lokasi === 'adegan[1].pemain[2].posisi'));
 });

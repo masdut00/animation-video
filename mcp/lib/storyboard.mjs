@@ -120,7 +120,8 @@ export function validateStoryboard(json, catalog, { episodeTerakhir }) {
     const tempat = new Map(); // karakter -> posisi saat ini
     // datang = karakter -> lokasi kesalahan, untuk yang baru menempati posisinya
     const cekTertutup = (datang) => {
-      const menutupi = (p, q) => latar?.titik?.[p]?.menutupi?.includes(q);
+      if (!latar?.titik) return;
+      const menutupi = (p, q) => latar.titik[p]?.menutupi?.includes(q);
       const sudah = new Set();
       for (const [siapa, lokasi] of datang) {
         sudah.add(siapa);
@@ -128,7 +129,7 @@ export function validateStoryboard(json, catalog, { episodeTerakhir }) {
         for (const [k, q] of lain) {
           if ((datang.has(k) && !sudah.has(k)) || !(p === q || menutupi(p, q) || menutupi(q, p))) continue;
           const [depan, belakang] = menutupi(p, q) ? [siapa, k] : [k, siapa];
-          const kosong = Object.keys(latar?.titik ?? {}).filter((n) => lain.every(([, r]) => r !== n && !menutupi(n, r) && !menutupi(r, n)));
+          const kosong = Object.keys(latar.titik).filter((n) => lain.every(([, r]) => r !== n && !menutupi(n, r) && !menutupi(r, n)));
           const bentrok = p === q ? `"${k}" dan "${siapa}" sama-sama di posisi "${p}".` : `"${depan}" di posisi "${tempat.get(depan)}" menutupi "${belakang}" di posisi "${tempat.get(belakang)}".`;
           salah(lokasi, `${bentrok} ${kosong.length ? `Pindahkan "${siapa}" ke posisi yang kosong: ${kosong.join(', ')}.` : 'Tidak ada posisi kosong, kurangi pemain di adegan ini.'}`);
         }
