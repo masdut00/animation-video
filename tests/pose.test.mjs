@@ -134,6 +134,22 @@ test('hanya karakter yang bicara membuka mulut', () => {
   assert.ok(poseAt(tl, 'bimo', 0.5, bimo).mulut > 0.1, 'saat tidak ada dialog, panik boleh menganga');
 });
 
+test('mulut tidak berkedut di jeda antar baris', () => {
+  const rms = Array(60).fill(0.8);
+  const tl = adegan('bimo', [{ t: 0, ekspresi: 'panik' }], {
+    baris: [{ dari: 1, sampai: 3, karakter: 'raka', rms }, { dari: 3.35, sampai: 5.35, karakter: 'raka', rms }],
+  });
+  for (let t = 3; t < 3.35; t += F) assert.equal(poseAt(tl, 'bimo', t, katalog.karakter.get('bimo')).mulut, 0);
+});
+
+test('gerakan sekali pakai di awal adegan tetap berangkat dari diam', () => {
+  const [look] = looks;
+  const tangan = (aksi, t) => poseAt(adegan(look.id, aksi), look.id, t, look).tanganR;
+  const kaget = [{ t: 0, gerakan: 'kaget' }];
+  assert.deepEqual(tangan(kaget, 0), tangan([], 0));
+  assert.ok(tangan(kaget, 0.3)[1] < tangan([], 0.3)[1] - 150);
+});
+
 test('jalan memindahkan karakter dari posisi ke posisiBerikut', () => {
   const [look] = looks;
   const tl = adegan(look.id, [{ t: 1, gerakan: 'jalan', ke: { x: -3, z: -0.9 } }], {

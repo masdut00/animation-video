@@ -171,10 +171,11 @@ function susunGerak(adegan, aksi, jalan, karakter) {
     return shot.pemain.find((p) => p.karakter === karakter).hadap;
   };
   const waktu = [...new Set([...gerak, ...adegan.map((s) => ({ t: s.dari })), ...jalan.flatMap((j) => [{ t: j.mulai }, { t: j.selesai }])].map((s) => s.t))];
-  return waktu.sort((a, b) => a - b).map((t) => {
+  // keadaan pembuka selalu ikut, supaya gerakan sekali pakai di frame pertama tetap berangkat dari diam
+  return [{ ...gerak[0], mulai, hadap: hadapPada(mulai) }, ...waktu.sort((a, b) => a - b).map((t) => {
     const g = gerak.findLast((s) => s.t <= t);
     return { ...g, t, mulai: g.t, hadap: hadapPada(t) };
-  });
+  })];
 }
 
 const barisPada = (baris, t) => baris.find((b) => t >= b.dari && t <= b.sampai);
@@ -254,8 +255,8 @@ export function poseAt(timeline, karakter, t, look) {
     p.tanganR = [p.tanganR[0] + 3 * Math.sin(a + 1.6), p.tanganR[1] + 3 * Math.sin(a * 1.3 + 1)];
     p.mata *= 1 - blink(s, acak);
 
-    // selama ada yang bicara, hanya mulut pembicara yang terbuka
-    const dialog = Math.max(0, ...timeline.baris.map((b) => ease(1 - Math.max(b.dari - s, s - b.sampai) / 0.12)));
+    // selama ada yang bicara, hanya mulut pembicara yang terbuka; jeda 0.35 detik antar baris ikut dihitung
+    const dialog = Math.max(0, ...timeline.baris.map((b) => ease((0.6 - Math.max(b.dari - s, s - b.sampai)) / 0.2)));
     p.mulut = Math.max(p.mulut * (1 - dialog), suara(timeline.baris, karakter, s));
     return { p, posisi };
   };

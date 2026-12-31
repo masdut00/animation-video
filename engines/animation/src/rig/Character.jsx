@@ -130,14 +130,14 @@ const BAJU = {
 };
 
 const AKSESORI = {
-  kacamata: ({ p }) => (
-    <g transform="translate(0 -6)" fill="#dff6ff" fillOpacity=".14" stroke="#2b2740" strokeWidth="8">
+  kacamata: ({ p, w }) => (
+    <g transform="translate(0 -6)" fill={w('#dff6ff')} fillOpacity=".14" stroke="#2b2740" strokeWidth="8">
       <circle cx={-49 + p.toleh * 5} r="43" /><circle cx={49 + p.toleh * 5} r="43" />
       <path d={`M${-6 + p.toleh * 5} -4Q${p.toleh * 5} -12 ${6 + p.toleh * 5} -4`} fill="none" />
     </g>
   ),
-  'kacamata-baca': ({ p }) => (
-    <g transform={`translate(${p.toleh * 7} 14)`} fill="#dff6ff" fillOpacity=".22" stroke="#8a5a2b" strokeWidth="6">
+  'kacamata-baca': ({ p, w }) => (
+    <g transform={`translate(${p.toleh * 7} 14)`} fill={w('#dff6ff')} fillOpacity=".22" stroke={w('#8a5a2b')} strokeWidth="6">
       {[-46, 46].map((x) => <path key={x} d={`M${x - 35} 0H${x + 35}Q${x + 33} 31 ${x} 31Q${x - 33} 31 ${x - 35} 0Z`} />)}
       <path d="M-11 2Q0 -7 11 2" fill="none" />
     </g>
@@ -233,7 +233,7 @@ export const Character = ({ look, pose: p, skala = 1, mataSaja = false, cahaya, 
           {[-96, 96].map((x) => <ellipse key={x} cx={x + fx * 0.8} cy="42" rx={24 + 6 * p.pipi} ry={14 + 5 * p.pipi} fill={w('#ff6f5e')} opacity={0.32 + 0.38 * p.pipi} />)}
           {mata}
           <g transform={`translate(${fx} 0)`}>
-            {look.aksesori.map((a) => { const A = pilih(AKSESORI, 'Aksesori', a); return <A key={a} p={p} />; })}
+            {look.aksesori.map((a) => { const A = pilih(AKSESORI, 'Aksesori', a); return <A key={a} p={p} w={w} />; })}
           </g>
           <g transform={`translate(${fx * 1.12 + 8 * p.serong} 62) rotate(${-11 * p.serong})`}><Mulut p={p} w={w} /></g>
           <g transform={`translate(0 -96) rotate(${look.rambut === 'kerudung' ? 0 : p.rambut}) translate(0 96)`}><Rambut p={p} c={c} fx={fx} /></g>
