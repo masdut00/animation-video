@@ -8,6 +8,7 @@ import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { CallToolRequestSchema, GetPromptRequestSchema, ListPromptsRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
+import { CUACA } from '../engines/animation/src/stage/langit.js';
 import { loadCatalog } from '../library/catalog.mjs';
 import { PEKERJA, bacaTugas, dijalankanLangsung, kerjakan, mulaiTugas, semuaTugas } from './lib/jobs.mjs';
 import { CATATAN, KONSEP, approve, cariIngatan, closeEpisode, fileFinal, folderEpisode, bacaJson, ingatan, namaTokoh, nextStep, openSeries, requireApproved, saveConcept, saveScript, setCast, tulisJson } from './lib/series.mjs';
@@ -164,7 +165,7 @@ function contohNaskah() {
   return {
     episode: ep, judul: 'Judul episode', latar_default: latar.id,
     adegan: [{
-      id: 'a01', suasana: latar.suasana[0], musik: 'santai', pemain: [{ karakter: a, posisi: 'kiri' }, { karakter: b, posisi: 'kanan' }],
+      id: 'a01', suasana: latar.suasana[0], cuaca: 'cerah', musik: 'santai', pemain: [{ karakter: a, posisi: 'kiri' }, { karakter: b, posisi: 'kanan' }],
       shot: [
         { kamera: `dekat:${a}`, dialog: { karakter: a, teks: 'Waduh, kuncinya hilang!', emosi: 'nervous', tekanan: ['hilang'] }, aksi: [{ karakter: a, gerakan: 'kaget', ekspresi: 'panik', pada: 'kata:hilang' }], sfx: [{ id: 'deg' }] },
         { kamera: 'berdua', durasi: 2, aksi: [{ karakter: b, gerakan: 'lipat-tangan', ekspresi: 'sinis' }] },
@@ -314,12 +315,19 @@ const instruksi = () => {
 };
 
 // ---------- pustaka ----------
-const JENIS_PUSTAKA = ['karakter', 'latar', 'gerakan', 'ekspresi', 'kamera', 'gerak_kamera', 'properti', 'sfx', 'musik', 'emosi', 'gaya_suara', 'efek', 'gaya'];
-function pustaka(s) {
-  const c = loadCatalog(), ringkas = (peta) => [...peta.values()].map(({ id, keterangan }) => ({ id, keterangan })), nama = (daftar) => daftar.map((id) => ({ id }));
+const JENIS_PUSTAKA = [...(existsSync(join(AKAR, 'library', 'dunia.json')) ? ['dunia'] : []), 'karakter', 'latar', 'cuaca', 'gerakan', 'ekspresi', 'kamera', 'gerak_kamera', 'properti', 'sfx', 'musik', 'emosi', 'gaya_suara', 'efek', 'gaya'];
+const ISI_CUACA = {
+  cerah: 'Tanpa hujan dan kabut.', berangin: 'Angin kencang dengan bunyinya.', berkabut: 'Kabut tipis, langit agak gelap.', gerimis: 'Hujan ringan, tanah basah.',
+  hujan: 'Hujan deras dengan genangan dan bunyi hujan.', petir: 'Hujan deras dengan kilat dan guntur.',
+};
+export function pustaka(s, c = loadCatalog()) {
+  const ringkas = (peta) => [...peta.values()].map(({ id, keterangan }) => ({ id, keterangan })), nama = (daftar) => daftar.map((id) => ({ id }));
   return {
+    // tempat tetap dengan pemilik dan tetangganya
+    ...(c.dunia && { dunia: [...(c.dunia.tempat ?? c.dunia).values()] }),
     karakter: [...c.karakter.values()].map((k) => ({ id: k.id, nama: namaTokoh(s, k.id, c), sifat: k.sifat, keterangan: k.keterangan, ...(k.hanyaSuara && { hanya_suara: true }) })),
     latar: [...c.latar.values()].map((l) => ({ id: l.id, keterangan: l.keterangan, suasana: l.suasana, posisi: Object.keys(l.titik) })),
+    cuaca: Object.keys(CUACA).map((id) => ({ id, keterangan: ISI_CUACA[id] })),
     gerakan: [...c.gerakan.values()].map((g) => ({ id: g.id, keterangan: g.keterangan, ...(g.butuhPosisi && { butuh_ke: true }) })),
     ekspresi: [...c.ekspresi.values()].map((e) => ({ id: e.id, keterangan: e.keterangan, emosi: e.emosi })),
     kamera: ringkas(c.kamera), gerak_kamera: ringkas(c.gerakKamera), properti: ringkas(c.properti), sfx: ringkas(c.sfx), musik: ringkas(c.musik),
@@ -390,7 +398,7 @@ export const ALAT = {
     },
   },
   daftar_pustaka: {
-    uraian: 'Panggil sebelum menulis naskah untuk mengetahui nama karakter, latar, posisi, gerakan, ekspresi, kamera, properti, bunyi, musik, dan pilihan gaya yang tersedia. Tanpa isi: semua nama. Dengan "jenis": rincian satu jenis. Dengan "cari": rincian yang cocok. Sesudahnya: pakai nama itu persis di naskah.',
+    uraian: 'Panggil sebelum menulis naskah untuk mengetahui nama karakter, latar, cuaca, posisi, gerakan, ekspresi, kamera, properti, bunyi, musik, dan pilihan gaya yang tersedia. Tanpa isi: semua nama. Dengan "jenis": rincian satu jenis. Dengan "cari": rincian yang cocok. Sesudahnya: pakai nama itu persis di naskah.',
     skema: z.strictObject({ jenis: z.enum(JENIS_PUSTAKA).optional(), cari: teks.optional().describe('Kata yang dicari, misalnya "gang"') }),
     contoh: () => ({ jenis: 'latar' }),
     jalankan({ jenis, cari }) {
@@ -440,7 +448,7 @@ export const ALAT = {
     },
   },
   simpan_naskah: {
-    uraian: 'Panggil untuk menyimpan naskah lengkap satu episode. Ambil nama dari daftar_pustaka. Naskah diperiksa; yang ditolak disebut lokasi dan perbaikannya. Mengubah naskah membatalkan persetujuannya. Sesudahnya: tunjukkan dialognya ke pemilik dan minta persetujuan.',
+    uraian: 'Panggil untuk menyimpan naskah lengkap satu episode. Ambil nama dari daftar_pustaka. Tiap adegan boleh punya "cuaca", dan "kilas_balik" bila mengenang adegan lama. Naskah diperiksa; yang ditolak disebut lokasi dan perbaikannya. Mengubah naskah membatalkan persetujuannya. Sesudahnya: tunjukkan dialognya ke pemilik dan minta persetujuan.',
     skema: z.strictObject({ naskah: NASKAH.describe('Satu episode: adegan berisi pemain dan shot. Shot tanpa dialog wajib punya "durasi".') }),
     contoh: () => ({ naskah: contohNaskah() }),
     jalankan({ naskah }) {

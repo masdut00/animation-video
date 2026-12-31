@@ -10,6 +10,8 @@ import { setTimeout as jeda } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { CUACA } from '../engines/animation/src/stage/langit.js';
+import { loadCatalog } from '../library/catalog.mjs';
 
 const SERVER = fileURLToPath(new URL('../mcp/server.mjs', import.meta.url));
 const UJI = fileURLToPath(new URL('fixtures/server-uji.mjs', import.meta.url));
@@ -179,7 +181,11 @@ test('naskah episode 2 ditolak sebelum ingat_cerita dipanggil', async () => {
   assert.equal(h.l.alat, 'simpan_naskah');
   await k.close();
   const k2 = await sambung(f);
-  await berhasil(k2, 'simpan_naskah', { naskah: naskah(2, 2) });
+  const kenangan = naskah(2, 2);
+  kenangan.adegan[0].kilas_balik = { episode: 1, adegan: 'z99' };
+  assert.match(JSON.stringify((await ditolak(/Naskah ditolak/, k2, 'simpan_naskah', { naskah: kenangan })).kesalahan), /kilas_balik.*a01/);
+  kenangan.adegan[0].kilas_balik.adegan = 'a01';
+  await berhasil(k2, 'simpan_naskah', { naskah: kenangan });
   await ditolak(/sudah ditutup|bukan 1/, k2, 'simpan_naskah', { naskah: naskah(1, 2) });
 });
 
@@ -188,8 +194,16 @@ test('contoh naskah di langkah_berikutnya lolos pemeriksaan', async () => {
   await siapNaskah(k);
   const { l } = await berhasil(k, 'status_serial');
   assert.equal(l.alat, 'simpan_naskah');
+  assert.ok(l.contoh.naskah.adegan[0].cuaca);
   const h = await berhasil(k, 'simpan_naskah', l.contoh);
   assert.match(JSON.stringify(h.peringatan), /50 detik/);
+  // pilihan cuaca dan cara mengisi kilas_balik terbaca dari skema alatnya
+  const { adegan } = (await k.listTools()).tools.find((t) => t.name === 'simpan_naskah').inputSchema.properties.naskah.properties, isi = adegan.items.properties;
+  for (const c of Object.keys(CUACA)) assert.ok(isi.cuaca.description.includes(c), c);
+  assert.match(isi.kilas_balik.description, /"episode".*"adegan"/);
+  const salah = structuredClone(l.contoh.naskah);
+  salah.adegan[0].cuaca = 'hujn';
+  assert.match(JSON.stringify((await ditolak(/Naskah ditolak/, k, 'simpan_naskah', { naskah: salah })).kesalahan), /cuaca.*hujan/);
 });
 
 test('alur palsu konsep sampai tutup berhasil di folder berspasi', async () => {
@@ -381,6 +395,15 @@ test('daftar_pustaka: ringkas, per jenis, dan pencarian', async () => {
   const cari = await berhasil(k, 'daftar_pustaka', { cari: 'JANTUNG' });
   assert.deepEqual(cari.sfx.map((s) => s.id), ['deg']);
   assert.equal(cari.latar, undefined);
+  const { cuaca } = await berhasil(k, 'daftar_pustaka', { jenis: 'cuaca' });
+  assert.deepEqual(cuaca.map((c) => c.id), Object.keys(CUACA));
+  assert.ok(cuaca.every((c) => c.keterangan) && semua.efek.includes('petir'));
+});
+
+test('dunia muncul di pustaka bila katalog memuatnya', async () => {
+  const { pustaka } = await import('../mcp/server.mjs'), katalog = loadCatalog(), tempat = [{ id: 'rumah-bimo', latar: 'ruang-tamu', pemilik: 'bimo', tetangga: ['warung'] }];
+  assert.equal(pustaka(null, { ...katalog, dunia: undefined }).dunia, undefined);
+  for (const dunia of [{ tempat }, tempat, new Map(tempat.map((x) => [x.id, x]))]) assert.deepEqual(pustaka(null, { ...katalog, dunia }).dunia, tempat);
 });
 
 test('ajukan_aset dan persetujuannya', async () => {

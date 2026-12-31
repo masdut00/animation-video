@@ -198,7 +198,9 @@ export function saveScript(folder, ep, storyboard) {
   requireApproved(folder, 'konsep');
   cekSuara(folder, s);
   if (ep === 1 && !ada) for (const jenis of ['gaya', 'pemain']) requireApproved(folder, jenis);
-  const hasil = validateStoryboard(storyboard, loadCatalog(), { episodeTerakhir: ep === s.jumlahEpisode });
+  // untuk kilas_balik: semua adegan dari episode yang sudah ditutup
+  const adeganLama = s.episode.flatMap((e) => (bacaNaskah(folder, e.ep)?.adegan ?? []).map((a) => ({ episode: e.ep, adegan: a.id })));
+  const hasil = validateStoryboard(storyboard, loadCatalog(), { episodeTerakhir: ep === s.jumlahEpisode, adeganLama });
   if (hasil.ok && storyboard.episode !== ep) hasil.kesalahan.push({ lokasi: 'episode', pesan: `Naskah berisi episode ${storyboard.episode}, padahal disimpan sebagai episode ${ep}.` });
   if (hasil.kesalahan.length) {
     throw Object.assign(new Error(`Naskah ditolak:\n${hasil.kesalahan.map((k) => `- ${k.lokasi}: ${k.pesan}`).join('\n')}`), { kesalahan: hasil.kesalahan });

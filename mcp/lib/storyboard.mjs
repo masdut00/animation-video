@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { z } from 'zod';
+import { CUACA } from '../../engines/animation/src/stage/langit.js';
 
 const py = readFileSync(new URL('../../engines/audio/voice_engine/emotion_controller.py', import.meta.url), 'utf8');
 const daftarPy = (nama) => {
@@ -10,7 +11,7 @@ const daftarPy = (nama) => {
 };
 export const EMOSI = daftarPy('SUPPORTED_EMOTIONS');
 export const GAYA = daftarPy('SUPPORTED_DELIVERIES');
-export const EFEK = ['garis-kejut', 'getar', 'gelap', 'kabut'];
+export const EFEK = ['garis-kejut', 'getar', 'gelap', 'kabut', 'petir'];
 const GANTUNG = ['terpotong', 'rahasia', 'pilihan', 'pertanyaan'];
 const MAKS_HURUF = 90;
 
@@ -27,6 +28,9 @@ export const bentuk = z.strictObject({
     id: z.string().regex(/^[a-z0-9-]+$/, { error: 'Id adegan hanya boleh huruf kecil, angka, dan "-"' }).describe('Huruf kecil, angka, dan "-", misalnya a01'),
     latar: nama.optional(),
     suasana: nama.optional(),
+    cuaca: nama.optional().describe(`Bawaan cerah. Pilihan: ${Object.keys(CUACA).join(', ')}`),
+    kilas_balik: z.strictObject({ episode: z.int().positive(), adegan: nama }).optional()
+      .describe('Hanya untuk adegan yang mengenang adegan lama, misalnya {"episode": 1, "adegan": "a02"}. Pakai latar dan tokoh yang sama; warnanya menjadi warna kenangan'),
     musik: nama.optional(),
     pemain: z.array(z.strictObject({ karakter: nama, posisi: nama })),
     shot: z.array(z.strictObject({
@@ -70,7 +74,8 @@ function jarak(a, b) {
   return baris[b.length];
 }
 
-export function validateStoryboard(json, catalog, { episodeTerakhir }) {
+// adeganLama = [{ episode, adegan }] dari episode yang sudah ditutup; tanpa itu kilas_balik ke episode lama tidak diperiksa
+export function validateStoryboard(json, catalog, { episodeTerakhir, adeganLama }) {
   const kesalahan = [];
   const peringatan = [];
   const hasil = () => ({ ok: !kesalahan.length, kesalahan, peringatan });
@@ -105,6 +110,13 @@ export function validateStoryboard(json, catalog, { episodeTerakhir }) {
   const idAdegan = new Set();
   sb.adegan.forEach((adegan, a) => {
     const di = `adegan[${a}]`;
+    if (adegan.kilas_balik) {
+      const { episode, adegan: tujuan } = adegan.kilas_balik, lok = `${di}.kilas_balik`;
+      const ada = episode === sb.episode ? [...idAdegan] : adeganLama?.filter((l) => l.episode === episode).map((l) => l.adegan);
+      if (episode > sb.episode) salah(`${lok}.episode`, `Kilas balik ke episode ${episode} tidak bisa: episode itu belum terjadi.`);
+      else if (ada && !ada.length) salah(`${lok}.adegan`, `Kilas balik tidak bisa: di episode ${episode} tidak ada adegan sebelum adegan ini.`);
+      else if (ada) kenal(`${lok}.adegan`, `Adegan episode ${episode}`, tujuan, ada);
+    }
     if (idAdegan.has(adegan.id)) salah(`${di}.id`, `Id adegan "${adegan.id}" dipakai dua kali.`);
     idAdegan.add(adegan.id);
 
@@ -113,6 +125,7 @@ export function validateStoryboard(json, catalog, { episodeTerakhir }) {
     else if (adegan.latar !== undefined) kenal(`${di}.latar`, 'Latar', idLatar, catalog.latar.keys());
     const latar = catalog.latar.get(idLatar);
     if (latar && adegan.suasana !== undefined) kenal(`${di}.suasana`, 'Suasana', adegan.suasana, latar.suasana ?? []);
+    if (adegan.cuaca !== undefined) kenal(`${di}.cuaca`, 'Cuaca', adegan.cuaca, Object.keys(CUACA));
     if (adegan.musik !== undefined) kenal(`${di}.musik`, 'Musik', adegan.musik, catalog.musik.keys());
     const titik = (lokasi, id) => { if (latar) kenal(lokasi, 'Posisi', id, Object.keys(latar.titik ?? {})); };
 

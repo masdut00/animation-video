@@ -1,7 +1,7 @@
 import React, { memo, useMemo } from 'react';
 import * as THREE from 'three';
 import {
-  Banyak, Bola, Kabel, Kotak, LampuHias, LampuTudung, Pendar, Pohon, PotTanaman, Rumah, Tabung, TiangListrik, acak, gradasi, sekali, tekstur,
+  Banyak, Bola, Kabel, Kotak, LampuHias, LampuTudung, Pendar, Pohon, PotTanaman, Rumah, Tabung, TiangListrik, acak, berelief, gradasi, sekali,
 } from '../../engines/animation/src/stage/parts.jsx';
 
 // Gang yang sama untuk gang-malam dan gang-siang; yang berbeda hanya baris di SUASANA.
@@ -52,7 +52,7 @@ export const Cahaya = ({ t, suasana }) => {
   );
 };
 
-const paving = () => tekstur('paving', 512, 512, (g) => {
+const paving = () => berelief('paving', 512, 512, (g) => {
   g.fillStyle = '#4c4759';
   g.fillRect(0, 0, 512, 512);
   for (let r = 0; r < 8; r++) for (let c = -1; c < 4; c++) {
@@ -94,8 +94,8 @@ const Langit = memo(({ suasana }) => {
 const TIANG = [-4.7, 0, -2.7];
 const Kampung = memo(({ nyala }) => (
   <group>
-    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, -20]} receiveShadow><planeGeometry args={[78, 166]} /><meshStandardMaterial map={paving()} roughness={0.8} /></mesh>
-    {[-1, 1].map((s) => <Kotak key={s} s={[1.2, 0.36, 92]} c="#b7b0b8" position={[s * 8.5, 0.16, -8]} />)}
+    <mesh name="lantai" rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, -20]} receiveShadow><planeGeometry args={[78, 166]} /><meshStandardMaterial {...paving()} roughness={0.8} /></mesh>
+    {[-1, 1].map((s) => <Kotak key={s} s={[1.2, 0.36, 92]} c="#b7b0b8" serat="semen" position={[s * 8.5, 0.16, -8]} />)}
     <Rumah position={[1.2, 0, -26]} w={17} h={11} ha={4.6} dinding="#f3cf9b" atap="#dd6a3f" atap2="#a3432f" nyala={nyala} pintu={0} jendela={[-5.2, 5.2]} />
     <Rumah position={[-9.6, 0, 12]} rotation={[0, Math.PI / 2, 0]} w={12} dinding="#d9a7a0" atap="#8a5a78" atap2="#5d3c56" nyala={nyala} pintu={null} />
     <Rumah position={[-9.4, 0, -5]} rotation={[0, Math.PI / 2, 0]} w={11} dinding="#7fb3b8" atap="#b9524a" atap2="#7d3338" nyala={nyala} pintu={-2.2} jendela={[2.8]} tirai="#f1d27a" />
@@ -104,7 +104,7 @@ const Kampung = memo(({ nyala }) => (
     <Rumah position={[9.4, 0, -7.4]} rotation={[0, -Math.PI / 2, 0]} w={12} h={10.6} dinding="#f0b46f" atap="#5a7fa8" atap2="#38567a" nyala={nyala} pintu={-2.6} jendela={[2.8]} toren={-2} tirai="#c95b7c" />
     <Rumah position={[9.8, 0, -19.6]} rotation={[0, -Math.PI / 2, 0]} w={11} h={12} dinding="#8fa7cf" atap="#d0733f" atap2="#96472c" nyala={nyala} pintu={null} jendela={[-2.6, 2.4]} />
     <Pohon position={[-14, 0, -32]} s={1.9} /><Pohon position={[14.5, 0, -34]} s={2.1} /><Pohon position={[-3, 0, -41]} s={2.3} />
-    {[-10.4, 12.8].map((x) => <Kotak key={x} s={[6, 3.4, 0.7]} c="#d9c3b0" position={[x, 1.7, -29]} />)}
+    {[-10.4, 12.8].map((x) => <Kotak key={x} s={[6, 3.4, 0.7]} c="#d9c3b0" serat="bata" position={[x, 1.7, -29]} />)}
     <TiangListrik position={TIANG} /><TiangListrik position={[-7.6, 0, -14]} h={12.4} /><TiangListrik position={[-7.6, 0, -28]} h={12.6} />
     {[-0.9, 0, 0.9].map((k) => (
       <group key={k}>
@@ -122,7 +122,7 @@ const Peti = memo(({ s: [w, h, d], c = '#b9814a', c2 = '#8f5d33', ...p }) => {
     ...[-1, 1].flatMap((a) => [{ p: [(a * (w - 0.2)) / 2, 0, d / 2], s: [0.24, h, 0.14] }, { p: [0, (a * (h - 0.2)) / 2, d / 2], s: [w, 0.24, 0.15] }]),
     { p: [0, 0, d / 2], r: [0, 0, Math.atan2(h, w)], s: [Math.hypot(w, h) - 0.3, 0.2, 0.1] },
   ], []);
-  return <group {...p}><Kotak s={[w, h, d]} c={c} r={0.05} /><Banyak daftar={rangka} geo={papan()} c={c2} /></group>;
+  return <group {...p}><Kotak s={[w, h, d]} c={c} r={0.05} serat="kayu" /><Banyak daftar={rangka} geo={papan()} c={c2} /></group>;
 });
 
 // Tumpukan peti di titik "tiang"
