@@ -1,6 +1,7 @@
-import { test, after } from 'node:test';
+import { test, mock, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import fs, { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { saveConcept, setCast, saveScript, approve, openSeries, folderEpisode } from '../mcp/lib/series.mjs';
@@ -35,7 +36,7 @@ const siap = (sb, pemain = [{ id: 'bimo' }, { id: 'raka' }]) => {
 const opsi = (args, nama) => args[args.indexOf(nama) + 1];
 
 // mesin suara tiruan: mencatat setiap jalan, bisa berhenti sesudah `kuota` baris
-const mesin = ({ kuota = Infinity, galat = '', peringatan } = {}) => {
+const mesin = ({ kuota = Infinity, galat = '', peringatan, nilai = 0.2 } = {}) => {
   const jalan = [];
   const jalankan = async (args, { onLine }) => {
     const dialog = JSON.parse(readFileSync(opsi(args, '--input'), 'utf8'));
@@ -45,7 +46,7 @@ const mesin = ({ kuota = Infinity, galat = '', peringatan } = {}) => {
     if (peringatan) onLine(`@@MODEL_ENV ${peringatan}`);
     for (const d of dialog.dialogues) {
       if (kuota-- <= 0) return { kode: 1, galat };
-      tulisWav(join(opsi(args, '--output-dir'), `${dialog.scene_id}_${d.turn_id}_${d.character_id}.wav`), new Float64Array(2400).fill(0.2), 24000);
+      tulisWav(join(opsi(args, '--output-dir'), `${dialog.scene_id}_${d.turn_id}_${d.character_id}.wav`), new Float64Array(2400).fill(nilai), 24000);
       onLine(`@@SELESAI ${d.turn_id}`);
     }
     return { kode: 0, galat: '' };
@@ -243,7 +244,8 @@ test('gagal menyimpan: mesin dihentikan supaya tidak membeli baris berikutnya', 
   const hasil = await makeVoice(f, 1, { jalankan: (args, o) => { sinyal = o.signal; return palsu.jalankan(args, o); } });
   assert.ok(sinyal.aborted);
   assert.match(hasil.sebab, /tidak bisa disimpan.*Tutup program/);
-  assert.deepEqual([hasil.selesai, hasil.kurang], [[], [id(1), id(2)]]);
+  // baris 2 sudah telanjur dibuat mesin, jadi tetap disimpan
+  assert.deepEqual([hasil.selesai, hasil.kurang], [[id(2)], [id(1)]]);
 });
 
 test('episode yang sudah ditutup tidak direkam ulang', async () => {
@@ -253,4 +255,96 @@ test('episode yang sudah ditutup tidak direkam ulang', async () => {
   const { jalan, jalankan } = mesin();
   await assert.rejects(makeVoice(f, 1, { jalankan }), /sudah ditutup/);
   assert.equal(jalan.length, 0);
+});
+
+// gagalkan renameSync ke file tertentu; `lolos` panggilan pertama dibiarkan
+const gagalGanti = (akhiran, lolos = 0) => {
+  const asli = fs.renameSync;
+  mock.method(fs, 'renameSync', (dari, ke) => {
+    if (String(ke).endsWith(akhiran) && lolos-- <= 0) throw Object.assign(new Error('dipegang'), { code: 'EPERM' });
+    return asli(dari, ke);
+  });
+  syncBuiltinESMExports();
+  return () => { mock.restoreAll(); syncBuiltinESMExports(); };
+};
+const ganti = (f, sb) => { saveScript(f, 1, sb); approve(f, 'naskah', 1); };
+const direkamLaluDiubah = async () => {
+  const sb = naskah(banyak(1));
+  const f = siap(sb);
+  await makeVoice(f, 1, { jalankan: mesin().jalankan });
+  const lama = readFileSync(wav(f, id(1)));
+  const baru = structuredClone(sb);
+  baru.adegan[0].shot[0].dialog.emosi = 'sad';
+  ganti(f, baru);
+  return { f, sb, lama };
+};
+const sisa = (f) => readdirSync(join(folderEpisode(f, 1), 'suara')).sort();
+
+test('rekaman.json gagal ditulis: audio baru tidak pernah dianggap cocok dengan catatan lama', async () => {
+  for (const lolos of [0, 1]) {
+    const { f, sb, lama } = await direkamLaluDiubah();
+    const pulih = gagalGanti('rekaman.json', lolos);
+    const hasil = await makeVoice(f, 1, { jalankan: mesin({ nilai: 0.5 }).jalankan }).finally(pulih);
+    assert.match(hasil.sebab, /tidak bisa disimpan/);
+    ganti(f, sb);
+    assert.ok(planVoice(f, 1).kurang.length || readFileSync(wav(f, id(1))).equals(lama), `lolos ${lolos}`);
+  }
+});
+
+test('gagal mengganti WAV lama: audio yang sudah dibayar dipakai di percobaan berikutnya tanpa dikirim lagi', async () => {
+  const { f, lama } = await direkamLaluDiubah();
+  const pulih = gagalGanti(`${id(1)}.wav`);
+  const awal = await makeVoice(f, 1, { jalankan: mesin({ nilai: 0.5 }).jalankan }).finally(pulih);
+  assert.match(awal.sebab, /tidak bisa disimpan/);
+  const rencana = planVoice(f, 1);
+  assert.deepEqual([rencana.kurang, rencana.huruf, rencana.perPenyedia], [[id(1)], 0, {}]);
+  const { jalan, jalankan } = mesin();
+  const ulang = await makeVoice(f, 1, { jalankan });
+  assert.equal(jalan.length, 0);
+  assert.deepEqual([ulang.selesai, ulang.kurang], [[id(1)], []]);
+  assert.ok(!readFileSync(wav(f, id(1))).equals(lama));
+  assert.deepEqual(sisa(f), [`${id(1)}.wav`, 'rekaman.json']);
+});
+
+test('titipan yang tidak cocok lagi tidak dipakai, lalu dibuang setelah barisnya direkam', async () => {
+  const { f, sb } = await direkamLaluDiubah();
+  const pulih = gagalGanti(`${id(1)}.wav`);
+  await makeVoice(f, 1, { jalankan: mesin().jalankan }).finally(pulih);
+  const lain = structuredClone(sb);
+  lain.adegan[0].shot[0].dialog.teks = 'Lain lagi.';
+  ganti(f, lain);
+  const { jalan, jalankan } = mesin();
+  await makeVoice(f, 1, { jalankan });
+  assert.deepEqual(jalan.flatMap((j) => j.id), [id(1)]);
+  assert.deepEqual(sisa(f), [`${id(1)}.wav`, 'rekaman.json']);
+});
+
+test('galat dari onProgress tidak menggagalkan apa pun', async () => {
+  const f = siap(naskah(banyak(2)));
+  const hasil = await makeVoice(f, 1, { jalankan: mesin().jalankan, onProgress: () => { throw new Error('tampilan rusak'); } });
+  assert.deepEqual([hasil.selesai, hasil.kurang, hasil.sebab], [[id(1), id(2)], [], undefined]);
+});
+
+test('WAV lengkap yang belum diumumkan tetap dipakai, yang tanpa meta tidak', async () => {
+  const f = siap(naskah(banyak(2)));
+  const hasil = await makeVoice(f, 1, {
+    jalankan: async (args) => {
+      const { scene_id: scene, dialogues } = JSON.parse(readFileSync(opsi(args, '--input'), 'utf8'));
+      dialogues.forEach((d, i) => {
+        const dasar = join(opsi(args, '--output-dir'), `${scene}_${d.turn_id}_${d.character_id}`);
+        tulisWav(`${dasar}.wav`, new Float64Array(2400).fill(0.2), 24000);
+        if (!i) writeFileSync(`${dasar}.meta.json`, '{}');
+      });
+      return { kode: 1, galat: 'ProviderError: putus' };
+    },
+  });
+  assert.deepEqual([hasil.selesai, hasil.kurang], [[id(1)], [id(2)]]);
+  assert.ok(hasil.sebab);
+});
+
+test('episode tertutup: tidak ada yang perlu direkam', () => {
+  const f = siap(naskah(banyak(2)));
+  writeFileSync(join(f, 'serial.json'), JSON.stringify({ ...openSeries(f), episode: [{ ep: 1 }] }));
+  const rencana = planVoice(f, 1);
+  assert.deepEqual([rencana.kurang, rencana.huruf, rencana.perPenyedia], [[], 0, {}]);
 });

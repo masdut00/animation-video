@@ -25,6 +25,46 @@ const tabelTanda = (nama) => {
 };
 const pesanModel = (model) => `ELEVENLABS_MODEL_ID di komputer ini berisi "${model}". Suara tetap dibuat dengan ${modelBawaan('elevenlabs')}. Ubah nilainya di file .env agar sama.`;
 
+// ---------- titipan ----------
+// Audio yang sudah dibayar disimpan bersama catatannya sampai benar-benar terpasang.
+const titipan = (dirSuara, id) => join(dirSuara, `${id}.titip`);
+function titipanCocok(dirSuara, id, rekam) {
+  try {
+    if (JSON.stringify(bacaJson(`${titipan(dirSuara, id)}.json`)) !== JSON.stringify(rekam)) return false;
+    readWav(`${titipan(dirSuara, id)}.wav`);
+    return true;
+  } catch { return false; }
+}
+function titip(dirSuara, b, asal) {
+  const t = titipan(dirSuara, b.id);
+  readWav(asal);
+  // catatan lama dibuang dulu supaya tidak pernah menempel pada audio yang baru
+  rmSync(`${t}.json`, { force: true });
+  copyFileSync(asal, `${t}.wav`);
+  tulisJson(`${t}.json`, b.rekam);
+}
+function pasang(dirSuara, rekaman, b) {
+  const t = titipan(dirSuara, b.id), tujuan = join(dirSuara, `${b.id}.wav`), catatan = join(dirSuara, 'rekaman.json');
+  // catatan lama dihapus sebelum WAV diganti: audio baru tidak boleh tercatat sebagai yang lama
+  if (rekaman[b.id]) {
+    delete rekaman[b.id];
+    tulisJson(catatan, rekaman);
+  }
+  try {
+    copyFileSync(`${t}.wav`, `${tujuan}.tmp`);
+    // salinan di Windows membawa waktu lama; preview lama harus terlihat basi
+    utimesSync(`${tujuan}.tmp`, new Date(), new Date());
+    ganti(`${tujuan}.tmp`, tujuan);
+  } finally {
+    rmSync(`${tujuan}.tmp`, { force: true });
+  }
+  rekaman[b.id] = b.rekam;
+  tulisJson(catatan, rekaman);
+  try {
+    for (const akhiran of ['json', 'wav']) rmSync(`${t}.${akhiran}`, { force: true });
+  } catch { /* sisa titipan tertimpa saat baris ini direkam lagi */ }
+}
+
 // ---------- rencana ----------
 function susun(folder, ep) {
   const serial = openSeries(folder);
@@ -35,6 +75,7 @@ function susun(folder, ep) {
   const tandaGaya = tabelTanda('DELIVERY_TAGS'), tandaEmosi = tabelTanda('EMOTION_TAGS');
   const dirSuara = join(dirEp, 'suara');
   const rekaman = bacaJson(join(dirSuara, 'rekaman.json')) ?? {};
+  const tutup = serial.episode.some((e) => e.ep === ep);
 
   const tokoh = new Map();
   const siapkan = (id) => {
@@ -77,21 +118,24 @@ function susun(folder, ep) {
     const gaya = dialog.gaya ?? t.profil.default_delivery;
     const tanda = t.penyedia === 'elevenlabs' ? [...new Set([tandaGaya[gaya], tandaEmosi[emosi]].filter(Boolean))] : [];
     const rekam = { penyedia: t.penyedia, suara: t.voiceId, model: t.model, setelan: t.setelan, teks: dialog.teks, tanda, ...(t.penyedia === 'gemini' && { emosi, gaya }) };
+    const perlu = !tutup && (!existsSync(join(dirSuara, `${id}.wav`)) || JSON.stringify(rekaman[id]) !== JSON.stringify(rekam));
     return [{
+      perlu, titip: perlu && titipanCocok(dirSuara, id, rekam),
       id, adegan: adegan.id, karakter, emosi, gaya, rekam,
       tekanan: dialog.tekanan ?? [],
       huruf: [...tanda, dialog.teks].join(' ').length,
-      perlu: !existsSync(join(dirSuara, `${id}.wav`)) || JSON.stringify(rekaman[id]) !== JSON.stringify(rekam),
     }];
   }));
-  return { serial, dirSuara, rekaman, tokoh, baris };
+  return { serial, tutup, dirSuara, rekaman, tokoh, baris };
 }
 
 export function planVoice(folder, ep) {
   const { tokoh, baris } = susun(folder, ep);
   const perlu = baris.filter((b) => b.perlu);
   const perPenyedia = {};
-  for (const b of perlu) {
+  // titipan sudah dibayar, jadi tidak masuk hitungan biaya
+  const kirim = perlu.filter((b) => !b.titip);
+  for (const b of kirim) {
     const p = (perPenyedia[b.rekam.penyedia] ??= { baris: 0, huruf: 0 });
     p.baris += 1;
     p.huruf += b.huruf;
@@ -101,7 +145,7 @@ export function planVoice(folder, ep) {
     baris: baris.map((b) => ({ id: b.id, karakter: b.karakter, nama: tokoh.get(b.karakter).nama, penyedia: b.rekam.penyedia, teks: b.rekam.teks, tanda: b.rekam.tanda, huruf: b.huruf, perlu: b.perlu })),
     perPenyedia,
     kurang: perlu.map((b) => b.id),
-    huruf: perlu.reduce((n, b) => n + b.huruf, 0),
+    huruf: kirim.reduce((n, b) => n + b.huruf, 0),
     peringatan: env && env !== modelBawaan('elevenlabs') ? [pesanModel(env)] : [],
   };
 }
@@ -151,16 +195,30 @@ function ganti(dari, ke) {
 // ---------- membuat suara ----------
 export async function makeVoice(folder, ep, { jalankan = spawnPython, onProgress, signal } = {}) {
   requireApproved(folder, 'naskah', ep);
-  const { serial, dirSuara, rekaman, tokoh, baris } = susun(folder, ep);
+  const { serial, tutup, dirSuara, rekaman, tokoh, baris } = susun(folder, ep);
   // pemeriksaan suara dilewati untuk episode tertutup, jadi tanpa ini rekamannya bisa ditimpa
-  if (serial.episode.some((e) => e.ep === ep)) throw new Error(`Episode ${ep} sudah ditutup dan suaranya tidak dibuat ulang.`);
+  if (tutup) throw new Error(`Episode ${ep} sudah ditutup dan suaranya tidak dibuat ulang.`);
   const perlu = baris.filter((b) => b.perlu);
   const selesai = [];
   const peringatan = new Set();
   let sebab;
 
+  // memasang satu baris (dari hasil mesin atau titipan); mengembalikan pesan bila gagal
+  const simpan = (b, asal) => {
+    try {
+      if (asal) titip(dirSuara, b, asal);
+      pasang(dirSuara, rekaman, b);
+    } catch (e) {
+      return `Suara baris ${b.id} tidak bisa disimpan (${e.code ?? e.message}). Tutup program yang membuka file suara atau periksa ruang disk, lalu jalankan buat_suara lagi.`;
+    }
+    selesai.push(b.id);
+    try { onProgress?.({ id: b.id, selesai: selesai.length, total: perlu.length }); } catch { /* tampilan kemajuan tidak boleh mengganggu penyimpanan */ }
+  };
+  const belum = (b) => !selesai.includes(b.id);
+  for (const b of perlu.filter((x) => x.titip)) sebab = simpan(b) ?? sebab;
+
   // satu adegan dan satu penyedia per jalan, maksimal 10 baris
-  const kelompok = Object.values(Object.groupBy(perlu, (b) => `${b.adegan} ${b.rekam.penyedia}`))
+  const kelompok = sebab ? [] : Object.values(Object.groupBy(perlu.filter((b) => !b.titip), (b) => `${b.adegan} ${b.rekam.penyedia}`))
     .flatMap((g) => Array.from({ length: Math.ceil(g.length / MAKS_PER_JALAN) }, (_, i) => g.slice(i * MAKS_PER_JALAN, (i + 1) * MAKS_PER_JALAN)));
 
   if (perlu.length) mkdirSync(dirSuara, { recursive: true });
@@ -176,7 +234,7 @@ export async function makeVoice(folder, ep, { jalankan = spawnPython, onProgress
       mkdirSync(keluar);
       const hasil = (b) => join(keluar, `${scene}_${b.id}_${b.karakter}.wav`);
       // Windows membatasi 260 huruf; gagal menulis sesudah dikirim berarti kredit hangus
-      if (process.platform === 'win32' && grup.some((b) => Math.max(hasil(b).length + 6, join(dirSuara, `${b.id}.wav.tmp`).length) >= 260)) {
+      if (process.platform === 'win32' && grup.some((b) => Math.max(hasil(b).length + 6, join(dirSuara, `${b.id}.titip.json`).length + 42) >= 260)) {
         throw new Error('Path file suara terlalu panjang untuk Windows. Pindahkan folder cerita ke lokasi yang lebih pendek.');
       }
       for (const id of new Set(grup.map((b) => b.karakter))) {
@@ -197,21 +255,10 @@ export async function makeVoice(folder, ep, { jalankan = spawnPython, onProgress
         const env = teks.match(/^@@MODEL_ENV ([\w.-]+)$/)?.[1];
         if (env) peringatan.add(pesanModel(env));
         const b = grup.find((x) => teks === `@@SELESAI ${x.id}`);
-        if (!b || gagalSimpan) return;
-        try {
-          readWav(hasil(b));
-          const tujuan = join(dirSuara, `${b.id}.wav`);
-          copyFileSync(hasil(b), `${tujuan}.tmp`);
-          // salinan di Windows membawa waktu lama; preview lama harus terlihat basi
-          utimesSync(`${tujuan}.tmp`, new Date(), new Date());
-          ganti(`${tujuan}.tmp`, tujuan);
-          // WAV dulu, catatan sesudahnya: putus di tengah hanya berarti baris itu dibuat ulang
-          rekaman[b.id] = b.rekam;
-          tulisJson(join(dirSuara, 'rekaman.json'), rekaman);
-          selesai.push(b.id);
-          onProgress?.({ id: b.id, selesai: selesai.length, total: perlu.length });
-        } catch (e) {
-          gagalSimpan = `Suara baris ${b.id} tidak bisa disimpan (${e.code ?? e.message}). Tutup program yang membuka file suara atau periksa ruang disk, lalu jalankan buat_suara lagi.`;
+        if (!b || !belum(b)) return;
+        const pesan = simpan(b, hasil(b));
+        if (pesan) {
+          gagalSimpan ??= pesan;
           henti.abort();
         }
       };
@@ -220,8 +267,11 @@ export async function makeVoice(folder, ep, { jalankan = spawnPython, onProgress
         '--input', input, '--profiles-dir', dirProfil, '--output-dir', keluar, '--no-qc',
       ], { signal: signal ? AbortSignal.any([signal, henti.signal]) : henti.signal, onLine: terima });
 
-      if (gagalSimpan) sebab = gagalSimpan;
-      else if (!signal?.aborted && (kode !== 0 || grup.some((b) => !selesai.includes(b.id)))) sebab = pesanGalat(galat);
+      // WAV yang sudah lengkap (ada meta-nya) tetapi belum diumumkan juga sudah dibayar
+      for (const b of grup.filter(belum)) {
+        if (existsSync(hasil(b).replace(/wav$/, 'meta.json'))) gagalSimpan = simpan(b, hasil(b)) ?? gagalSimpan;
+      }
+      if (grup.some(belum)) sebab = gagalSimpan ?? (signal?.aborted ? undefined : pesanGalat(galat));
       if (sebab) break;
     }
   } finally {
