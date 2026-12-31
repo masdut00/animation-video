@@ -1,5 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { z } from 'zod';
+import { CUACA } from '../../engines/animation/src/stage/langit.js';
+import jalan, { lamaJalan } from '../../library/gestures/jalan.js';
+import { JANGKAUAN } from '../../library/gestures/memeluk.js';
 
 const py = readFileSync(new URL('../../engines/audio/voice_engine/emotion_controller.py', import.meta.url), 'utf8');
 const daftarPy = (nama) => {
@@ -10,7 +13,7 @@ const daftarPy = (nama) => {
 };
 export const EMOSI = daftarPy('SUPPORTED_EMOTIONS');
 export const GAYA = daftarPy('SUPPORTED_DELIVERIES');
-export const EFEK = ['garis-kejut', 'getar', 'gelap', 'kabut'];
+export const EFEK = ['garis-kejut', 'getar', 'gelap', 'kabut', 'petir'];
 const GANTUNG = ['terpotong', 'rahasia', 'pilihan', 'pertanyaan'];
 const MAKS_HURUF = 90;
 
@@ -18,15 +21,18 @@ const MAKS_HURUF = 90;
 export const normalKata = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 
 const nama = z.string().min(1);
-const bentuk = z.strictObject({
+export const bentuk = z.strictObject({
   episode: z.int().positive(),
   judul: nama,
   latar_default: nama.optional(),
   adegan: z.array(z.strictObject({
     // id dipakai sebagai nama file suara
-    id: z.string().regex(/^[a-z0-9-]+$/, { error: 'Id adegan hanya boleh huruf kecil, angka, dan "-"' }),
+    id: z.string().regex(/^[a-z0-9-]+$/, { error: 'Id adegan hanya boleh huruf kecil, angka, dan "-"' }).describe('Huruf kecil, angka, dan "-", misalnya a01'),
     latar: nama.optional(),
     suasana: nama.optional(),
+    cuaca: nama.optional().describe(`Bawaan cerah. Pilihan: ${Object.keys(CUACA).join(', ')}`),
+    kilas_balik: z.strictObject({ episode: z.int().positive(), adegan: nama }).optional()
+      .describe('Hanya untuk adegan yang mengenang adegan lama, misalnya {"episode": 1, "adegan": "a02"}. Pakai latar dan tokoh yang sama; warnanya menjadi warna kenangan'),
     musik: nama.optional(),
     pemain: z.array(z.strictObject({ karakter: nama, posisi: nama })),
     shot: z.array(z.strictObject({
@@ -70,7 +76,69 @@ function jarak(a, b) {
   return baris[b.length];
 }
 
-export function validateStoryboard(json, catalog, { episodeTerakhir }) {
+// Memeluk butuh lawan yang terjangkau dan berdiri diam, dan lawan itu tidak pergi atau duduk selama dipeluk; aturannya
+// sama dengan tempatPeluk di rig/pose.js. gerak = aksi bergerakan seadegan: { t, sampai, siapa, gerakan, ke, lokasi }, waktu dalam detik.
+function cekPeluk(gerak, pemain, latar, katalog, salah) {
+  const { titik } = latar, pisah = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+  if ([...pemain.map((p) => p.posisi), ...gerak.flatMap((g) => g.ke ?? [])].some((p) => !Object.hasOwn(titik, p))) return;
+  const orang = new Map(pemain.map((p) => [p.karakter, { di: p.posisi, tiba: 0 }]));
+  const depan = (p) => titik[p].lapisan === 'tengah', dekat = (p, q) => pisah(titik[p], titik[q]) <= JANGKAUAN;
+  const bentrok = (p, q) => p === q || titik[p].menutupi?.includes(q) || titik[q].menutupi?.includes(p);
+  const urut = gerak.filter((g) => orang.has(g.siapa)).sort((a, b) => a.t - b.t);
+
+  const bangun = (k) => `Beri "${k}" gerakan "berdiri" dulu.`;
+  // satu langkah yang membuat a dan b saling terjangkau, tanpa menempati atau menutupi posisi orang lain;
+  // yang sedang duduk didahulukan, karena berjalan sekaligus mengakhiri duduknya
+  const saran = (a, b) => {
+    for (const [siapa, diam] of orang.get(b).postur && !orang.get(a).postur ? [[b, a], [a, b]] : [[a, b], [b, a]]) {
+      const p = orang.get(diam).di, lain = [...orang].filter(([k]) => k !== siapa).map(([, o]) => o.di);
+      const ke = depan(p) && Object.keys(titik).filter((q) => depan(q) && dekat(p, q) && !lain.some((r) => bentrok(q, r)));
+      if (ke?.length) return `Jalankan "${siapa}" dulu ke posisi ${ke.map((q) => `"${q}"`).join(' atau ')}, lalu mulai memeluk di shot berikutnya.${orang.get(diam).postur ? ` ${bangun(diam)}` : ''}`;
+    }
+    return `Jalankan "${a}" dan "${b}" dulu ke dua posisi yang bersebelahan di depan, misalnya "kiri" dan "tengah".`;
+  };
+  const halangan = (a, b, t) => {
+    const p = orang.get(a), q = orang.get(b);
+    for (const [k, o] of [[a, p], [b, q]]) if (!depan(o.di)) return `"${k}" berada di balik benda, di posisi "${o.di}". ${saran(a, b)}`;
+    if (!dekat(p.di, q.di)) return `"${a}" di "${p.di}" terlalu jauh dari "${b}" di "${q.di}". ${saran(a, b)}`;
+    for (const [k, o] of [[a, p], [b, q]]) {
+      if (o.postur) return `"${k}" masih dalam gerakan "${o.postur}". ${bangun(k)}`;
+      if (o.tiba > t) return `"${k}" masih berjalan. Mulai memeluk di shot berikutnya, sesudah "${k}" sampai.`;
+    }
+    return null;
+  };
+
+  for (const g of urut) {
+    const o = orang.get(g.siapa), info = katalog.get(g.gerakan);
+    if (g.gerakan === 'memeluk') {
+      const ikut = (k) => orang.get(k).lawan === g.siapa || urut.some((x) => x.siapa === k && x.gerakan === 'memeluk' && x.t >= g.t && x.t < g.t + 1);
+      const calon = [...orang.keys()].filter((k) => k !== g.siapa).map((k) => ({ k, kendala: halangan(g.siapa, k, g.t), ikut: ikut(k), jauh: pisah(titik[orang.get(k).di], titik[o.di]) }))
+        .sort((x, y) => !!x.kendala - !!y.kendala || y.ikut - x.ikut || x.jauh - y.jauh);
+      if (!calon.length) salah(g.lokasi, 'Tidak ada tokoh lain di adegan ini untuk dipeluk.');
+      else if (calon[0].kendala) salah(g.lokasi, `Belum bisa memeluk: ${calon[0].kendala}`);
+      o.lawan = calon[0]?.kendala ? null : calon[0]?.k;
+      continue;
+    }
+    o.lawan = null;
+    if (info.postur) o.postur = g.gerakan;
+    else if (info.butuhPosisi || g.gerakan === 'berdiri') o.postur = null;
+    const pindah = info.butuhPosisi && g.ke;
+    if (!pindah && !info.postur) continue;
+    const pemeluk = [...orang].find(([k, x]) => x.lawan === g.siapa && !urut.some((y) => y.siapa === k && y.t === g.t && y.gerakan !== 'memeluk'));
+    if (pemeluk) {
+      salah(g.lokasi, `"${g.siapa}" ${pindah ? 'pergi' : `memakai gerakan "${g.gerakan}"`} selagi masih dipeluk "${pemeluk[0]}". Beri "${pemeluk[0]}" gerakan lain paling lambat pada saat yang sama, misalnya "diam".`);
+      pemeluk[1].lawan = null;
+    }
+    if (!pindah) continue;
+    const rute = [titik[o.di], titik[o.di].lewat, titik[g.ke].lewat, titik[g.ke]].filter(Boolean);
+    // shortcut: lari dihitung selambat jalan, jadi pelukan di shot yang sama bisa ditolak padahal pelarinya sudah sampai
+    o.tiba = g.t + lamaJalan(rute.slice(1).reduce((n, p, i) => n + pisah(p, rute[i]), 0), g.sampai - g.t, jalan.pindah);
+    o.di = g.ke;
+  }
+}
+
+// adeganLama = [{ episode, adegan }] dari episode yang sudah ditutup; tanpa itu kilas_balik ke episode lama tidak diperiksa
+export function validateStoryboard(json, catalog, { episodeTerakhir, adeganLama }) {
   const kesalahan = [];
   const peringatan = [];
   const hasil = () => ({ ok: !kesalahan.length, kesalahan, peringatan });
@@ -109,6 +177,13 @@ export function validateStoryboard(json, catalog, { episodeTerakhir }) {
   const idAdegan = new Set();
   sb.adegan.forEach((adegan, a) => {
     const di = `adegan[${a}]`;
+    if (adegan.kilas_balik) {
+      const { episode, adegan: tujuan } = adegan.kilas_balik, lok = `${di}.kilas_balik`;
+      const ada = episode === sb.episode ? [...idAdegan] : adeganLama?.filter((l) => l.episode === episode).map((l) => l.adegan);
+      if (episode > sb.episode) salah(`${lok}.episode`, `Kilas balik ke episode ${episode} tidak bisa: episode itu belum terjadi.`);
+      else if (ada && !ada.length) salah(`${lok}.adegan`, `Kilas balik tidak bisa: di episode ${episode} tidak ada adegan sebelum adegan ini.`);
+      else if (ada) kenal(`${lok}.adegan`, `Adegan episode ${episode}`, tujuan, ada);
+    }
     if (idAdegan.has(adegan.id)) salah(`${di}.id`, `Id adegan "${adegan.id}" dipakai dua kali.`);
     idAdegan.add(adegan.id);
 
@@ -117,6 +192,7 @@ export function validateStoryboard(json, catalog, { episodeTerakhir }) {
     else if (adegan.latar !== undefined) kenal(`${di}.latar`, 'Latar', idLatar, catalog.latar.keys());
     const latar = catalog.latar.get(idLatar);
     if (latar && adegan.suasana !== undefined) kenal(`${di}.suasana`, 'Suasana', adegan.suasana, latar.suasana ?? []);
+    if (adegan.cuaca !== undefined) kenal(`${di}.cuaca`, 'Cuaca', adegan.cuaca, Object.keys(CUACA));
     if (adegan.musik !== undefined) kenal(`${di}.musik`, 'Musik', adegan.musik, catalog.musik.keys());
     const titik = (lokasi, id) => { if (latar) kenal(lokasi, 'Posisi', id, Object.keys(latar.titik ?? {})); };
 
@@ -154,9 +230,20 @@ export function validateStoryboard(json, catalog, { episodeTerakhir }) {
       if (!pemain.has(id)) salah(lokasi, `"${id}" tidak ada di "pemain" adegan ini.`);
     };
 
+    const gerak = []; // untuk cekPeluk
+    let detik = 0;
     adegan.shot.forEach((shot, s) => {
       const lok = `${di}.shot[${s}]`;
       const { dialog } = shot;
+      // panjang suara belum diketahui; 18 huruf per detik sengaja terlalu cepat, supaya yang masih berjalan tidak dianggap sudah sampai
+      const dari = detik, sampai = dari + (dialog ? dialog.teks.length / 18 + 0.35 : shot.durasi ?? 0);
+      const saat = (pada = 'awal') => {
+        if (pada === 'awal') return dari;
+        if (pada === 'akhir') return Math.max(dari, sampai - 0.4);
+        const kata = dialog?.teks.split(/\s+/).map(normalKata) ?? [];
+        return dari + Math.max(0, kata.indexOf(normalKata(pada.slice(5)))) / Math.max(1, kata.length) * (sampai - dari);
+      };
+      detik = sampai;
 
       const [dasar, ...sisa] = shot.kamera.split(':');
       const sasaran = sisa.join(':');
@@ -199,6 +286,7 @@ export function validateStoryboard(json, catalog, { episodeTerakhir }) {
         if (aksi.properti !== undefined) kenal(`${la}.properti`, 'Properti', aksi.properti, catalog.properti.keys());
         if (aksi.ke !== undefined) titik(`${la}.ke`, aksi.ke);
         if (aksi.gerakan === undefined || kenal(`${la}.gerakan`, 'Gerakan', aksi.gerakan, catalog.gerakan.keys())) {
+          if (aksi.gerakan) gerak.push({ t: saat(aksi.pada), sampai, siapa: aksi.karakter, gerakan: aksi.gerakan, ke: aksi.ke, lokasi: `${la}.gerakan` });
           const pindah = catalog.gerakan.get(aksi.gerakan)?.butuhPosisi;
           if (pindah && aksi.ke === undefined) salah(`${la}.ke`, `Gerakan "${aksi.gerakan}" butuh "ke" (posisi tujuan).`);
           if (!pindah && aksi.ke !== undefined) salah(`${la}.ke`, '"ke" hanya untuk gerakan yang berpindah, misalnya "jalan".');
@@ -217,6 +305,7 @@ export function validateStoryboard(json, catalog, { episodeTerakhir }) {
         cekPada(`${lok}.sfx[${i}].pada`, bunyi.pada, dialog?.teks);
       });
     });
+    if (latar?.titik) cekPeluk(gerak, adegan.pemain, latar, catalog.gerakan, salah);
   });
 
   if (episodeTerakhir) {

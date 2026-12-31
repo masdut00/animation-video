@@ -24,7 +24,7 @@ export const blink = (t, seed) => {
 // Ancang-ancang: ditarik berlawanan selama SIAP detik, lalu dilepas saat gerak utama berangkat.
 // arah = jarak gerak utama (bertanda), kuat = bagian jarak itu yang ditarik mundur.
 export const SIAP = 0.1;
-export const antisipasi = (u, arah, kuat) => -arah * kuat * ease(u / SIAP) * (1 - ease((u - SIAP) / 0.13));
+export const antisipasi = (u, arah, kuat, siap = SIAP) => -arah * kuat * ease(u / siap) * (1 - ease((u - siap) / 0.13));
 
 // Badan memendek saat mendarat lalu mengayun reda; puncaknya sekitar 1.
 export const hentak = (u) => (u <= 0 ? 0 : 1.9 * Math.exp(-9 * u) * Math.sin(17 * u));

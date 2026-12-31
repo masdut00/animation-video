@@ -150,6 +150,14 @@ test('saveScript menolak naskah salah, nomor beda, di luar urutan, dan episode t
   assert.throws(() => saveScript(f, 1, naskah(1, 3)), /sudah ditutup/);
 });
 
+test('saveScript memeriksa kilas_balik ke adegan episode yang sudah ditutup', () => {
+  const f = siap();
+  tutupSatu(f);
+  const kilas = (adegan) => naskah(2, 3, (sb) => { sb.adegan[1].kilas_balik = { episode: 1, adegan }; });
+  assert.throws(() => saveScript(f, 2, kilas('tidak-ada')), /kilas_balik\.adegan/);
+  saveScript(f, 2, kilas(contoh.adegan[0].id));
+});
+
 test('episode bukan terakhir tanpa gantungBaru ditolak', () => {
   const f = siap();
   sampaiRender(f, 1, 3);

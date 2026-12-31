@@ -7,7 +7,7 @@ const rmsPer = (sampel, ukuran) => Array.from({ length: Math.ceil(sampel.length 
 });
 const p95 = (list) => [...list].sort((a, b) => a - b)[Math.floor(list.length * 0.95)] || 0;
 
-function baca(path) {
+export function baca(path) {
   const tolak = (sebab) => new Error(`File suara "${basename(path)}" ${sebab}`);
   let b;
   try { b = readFileSync(path); } catch (e) { throw tolak(`tidak bisa dibaca (${e.code}).`); }
@@ -26,23 +26,23 @@ function baca(path) {
   if (format !== 1 || fmt.readUInt16LE(14) !== 16 || ![1, 2].includes(kanal) || ![24000, 44100].includes(rate) || !data?.length) {
     throw tolak('harus WAV PCM 16-bit, mono atau stereo, 24000 atau 44100 Hz.');
   }
-  const sampel = Float64Array.from({ length: Math.floor(data.length / (2 * kanal)) }, (_, i) => {
-    let jumlah = 0;
-    for (let k = 0; k < kanal; k++) jumlah += data.readInt16LE((i * kanal + k) * 2);
-    return jumlah / kanal / 32768;
-  });
+  const sampel = new Float64Array(Math.floor(data.length / (2 * kanal)));
+  for (let i = 0; i < sampel.length; i++) {
+    for (let k = 0; k < kanal; k++) sampel[i] += data.readInt16LE((i * kanal + k) * 2) / kanal / 32768;
+  }
   return { sampel, rate, kanal };
 }
 
-// WAV PCM 16-bit mono; sampel berisi -1..1
-export function tulisWav(path, sampel, rate) {
-  const b = Buffer.alloc(44 + sampel.length * 2);
+// WAV PCM 16-bit; sampel berisi -1..1 dan diulang sama di setiap kanal
+export function isiWav(sampel, rate, kanal = 1) {
+  const b = Buffer.alloc(44 + sampel.length * 2 * kanal);
   b.write('RIFF', 0); b.writeUInt32LE(b.length - 8, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16);
-  b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(rate, 24); b.writeUInt32LE(rate * 2, 28);
-  b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(sampel.length * 2, 40);
-  sampel.forEach((v, i) => b.writeInt16LE(Math.round(Math.max(-1, Math.min(1, v)) * 32767), 44 + i * 2));
-  writeFileSync(path, b);
+  b.writeUInt16LE(1, 20); b.writeUInt16LE(kanal, 22); b.writeUInt32LE(rate, 24); b.writeUInt32LE(rate * 2 * kanal, 28);
+  b.writeUInt16LE(2 * kanal, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(sampel.length * 2 * kanal, 40);
+  sampel.forEach((v, i) => { for (let k = 0; k < kanal; k++) b.writeInt16LE(Math.round(Math.max(-1, Math.min(1, v)) * 32767), 44 + (i * kanal + k) * 2); });
+  return b;
 }
+export const tulisWav = (path, sampel, rate) => writeFileSync(path, isiWav(sampel, rate));
 
 export function readWav(path) {
   const { sampel, rate, kanal } = baca(path);
