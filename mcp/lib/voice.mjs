@@ -88,11 +88,11 @@ const SIMPANAN = /^(arsip|baru)-[0-9a-f]{12}$/;
 const filePindah = (dirSuara) => join(dirSuara, 'pindah.json');
 const awalSidik = (kunci, file) => sidik(kunci, readFileSync(file)).slice(0, 12);
 
-function semuaRekaman(dirSuara, rekaman) {
+function semuaRekaman(dirSuara, rekaman, baris) {
   const hidup = bacaJson(filePindah(dirSuara)) ?? Object.fromEntries(Object.keys(rekaman).filter((n) => !SIMPANAN.test(n)).map((n) => [n, n]));
   const isi = (jenis, nama, id = nama) => ({ jenis, nama, id, adegan: id.replace(/-s\d+$/, ''), nomor: Number(id.match(/\d+$/)), file: join(dirSuara, `${nama}.wav`), kunci: JSON.stringify(rekaman[nama]) });
-  const pakai = Object.entries(hidup).map(([id, nama]) => isi('pakai', nama, id)), adegan = [...new Set(pakai.map((t) => t.adegan))];
-  // catatan versi lama tidak berurutan sesudah satu baris direkam ulang
+  const pakai = Object.entries(hidup).map(([id, nama]) => isi('pakai', nama, id)), adegan = [...new Set([...baris, ...pakai].map((t) => t.adegan))];
+  // urut naskah: catatan versi lama tidak berurutan sesudah satu baris direkam ulang
   pakai.sort((a, b) => adegan.indexOf(a.adegan) - adegan.indexOf(b.adegan) || a.nomor - b.nomor);
   const sumber = new Set(Object.values(hidup));
   const lain = Object.keys(rekaman).filter((n) => !sumber.has(n) && !(n in hidup)).map((n) => isi(n.match(SIMPANAN)?.[1] ?? 'arsip', n));
@@ -249,7 +249,7 @@ function susun(folder, ep, ulang = []) {
   }));
   const asing = ulang.find((id) => !baris.some((b) => b.id === id));
   if (asing !== undefined) throw Object.assign(new Error(`Baris "${asing}" tidak ada di naskah. Pilihan: ${baris.map((b) => b.id).join(', ')}.`), { ulang: true });
-  const semua = semuaRekaman(dirSuara, rekaman);
+  const semua = semuaRekaman(dirSuara, rekaman, baris);
   pilihRekaman(baris, semua);
   for (const b of baris) {
     b.kirim &&= !tutup;
@@ -285,9 +285,11 @@ export function planVoice(folder, ep, { modelEnv, ulang } = {}) {
 // Baris di `ulang` selalu dihitung perlu, jadi jumlah huruf saja tidak membuktikan persetujuan baru:
 // rencana dicatat saat ditunjukkan ke pemilik dan dihapus sebelum kredit dipakai.
 const fileRencana = (folder, ep) => join(folderEpisode(folder, ep), 'rencana-ulang.json');
-export const catatRencana = (folder, ep, { kurang, huruf }) => tulisJson(fileRencana(folder, ep), { kurang, huruf });
-export function rencanaAda(folder, ep, { kurang, huruf }) {
-  try { return isDeepStrictEqual(bacaJson(fileRencana(folder, ep)), { kurang, huruf }); } catch { return false; }
+// teksnya ikut dicatat karena id yang sama bisa berisi kalimat lain sesudah shot berpindah
+const isiRencana = ({ kurang, huruf, baris }) => ({ kurang, huruf, teks: baris.filter((b) => b.perlu).map((b) => b.teks) });
+export const catatRencana = (folder, ep, rencana) => tulisJson(fileRencana(folder, ep), isiRencana(rencana));
+export function rencanaAda(folder, ep, rencana) {
+  try { return isDeepStrictEqual(bacaJson(fileRencana(folder, ep)), isiRencana(rencana)); } catch { return false; }
 }
 // gagal menghapus berarti melempar galat, jadi tidak ada yang direkam
 export const pakaiRencana = (folder, ep) => rmSync(fileRencana(folder, ep));

@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { saveConcept, setCast, saveScript, approve, openSeries, folderEpisode } from '../mcp/lib/series.mjs';
 import { tulisWav } from '../mcp/lib/wav.mjs';
-import { planVoice, makeVoice, spawnPython, PYTHON } from '../mcp/lib/voice.mjs';
+import { catatRencana, planVoice, makeVoice, rencanaAda, spawnPython, PYTHON } from '../mcp/lib/voice.mjs';
 
 delete process.env.ELEVENLABS_MODEL_ID;
 const contoh = JSON.parse(readFileSync(new URL('fixtures/episode-contoh.json', import.meta.url), 'utf8'));
@@ -691,4 +691,29 @@ test('rekaman format lama: urutan catatan acak sesudah ulang, dan sisa baris yan
   assert.deepEqual(planVoice(f, 1).kurang, []);
   susunShot(f, (shot) => shot.unshift(DIAM));
   await gratis(f, asal);
+});
+
+test('baris kembar di adegan berbeda: menukar adegan atau urutan catatan lama tidak menukar rekamannya', async () => {
+  const f = siap(naskah([['bimo', 'Hah?']], (sb) => sb.adegan.push({ ...sb.adegan[0], id: 'a02' })));
+  await makeVoice(f, 1, { jalankan: mesin().jalankan });
+  await ulangi(f, 1, 0.5);
+  const [satu, dua] = isiWav(f), file = join(folderEpisode(f, 1), 'suara', 'rekaman.json');
+  assert.ok(!satu.equals(dua));
+  const { [id(1)]: awal, ...lain } = JSON.parse(readFileSync(file, 'utf8'));
+  writeFileSync(file, JSON.stringify({ ...lain, [id(1)]: awal }));
+  assert.deepEqual(planVoice(f, 1).kurang, [], 'catatan versi lama');
+  susunShot(f, (shot, sb) => sb.adegan.reverse());
+  assert.deepEqual(planVoice(f, 1).kurang, []);
+  await gratis(f, [dua, satu]);
+});
+
+test('rencana ulang tidak berlaku lagi bila id-nya sudah berisi kalimat lain yang sama panjang', async () => {
+  const { f } = await direkam('Satu.', 'Enam.'), ulang = [id(1)], rencana = planVoice(f, 1, { ulang });
+  catatRencana(f, 1, rencana);
+  assert.ok(rencanaAda(f, 1, planVoice(f, 1, { ulang })));
+  susunShot(f, (shot) => shot.reverse());
+  await makeVoice(f, 1, { jalankan: mesin().jalankan });
+  const lain = planVoice(f, 1, { ulang });
+  assert.deepEqual([lain.huruf, lain.kurang], [rencana.huruf, rencana.kurang]);
+  assert.ok(!rencanaAda(f, 1, lain));
 });
