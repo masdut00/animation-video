@@ -17,7 +17,7 @@ from voice_engine.voice_consistency import VoiceConsistencyManager
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="List registered character voice profiles.")
-    parser.add_argument("--provider", default=None, help="Inspect voice IDs for a specific provider (cartesia/gemini/elevenlabs).")
+    parser.add_argument("--provider", default=None, help="Inspect voice IDs for a specific provider (gemini/elevenlabs).")
     args = parser.parse_args()
 
     root = find_project_root()
@@ -38,7 +38,7 @@ def main() -> int:
         print(f"- {p.character_id} ({p.display_name}) [{p.character_role}]")
         print(f"  Language/Accent : {p.language} | {p.accent}")
         print(f"  Default Style   : emotion={p.default_emotion}, delivery={p.default_delivery}, rate={p.speech_rate}")
-        print(f"  {provider.upper()} Voice ID : {voice_id or 'belum diatur'} (fingerprint: {fp})")
+        print(f"  {provider.upper()} Voice ID : {voice_id} (fingerprint: {fp})")
         print(f"  Personality     : {', '.join(p.personality)}")
         print()
     return 0

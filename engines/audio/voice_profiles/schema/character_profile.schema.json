@@ -43,7 +43,7 @@
     },
     "provider": {
       "type": "string",
-      "enum": ["cartesia", "gemini", "elevenlabs"]
+      "enum": ["gemini", "elevenlabs"]
     },
     "provider_voice_id": { "type": "string", "minLength": 1 },
     "voice_name": { "type": "string", "minLength": 1 },
@@ -80,12 +80,6 @@
     "provider_overrides": {
       "type": "object",
       "properties": {
-        "cartesia": {
-          "type": "object",
-          "properties": {
-            "voice_id": { "type": "string" }
-          }
-        },
         "gemini": {
           "type": "object",
           "properties": {
