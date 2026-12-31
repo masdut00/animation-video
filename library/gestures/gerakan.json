@@ -16,7 +16,7 @@
   {"id":"menoleh","durasi":1.5,"keterangan":"Menoleh ke belakang, lalu kembali."},
   {"id":"menunduk","durasi":null,"keterangan":"Kepala tertunduk, tangan bertaut di depan: malu, sedih, atau hormat."},
   {"id":"menangis","durasi":null,"keterangan":"Terisak sambil mengusap pipi, air mata mengalir."},
-  {"id":"memeluk","durasi":null,"keterangan":"Melangkah ke tokoh terdekat di adegan ini lalu memeluknya. Beri kedua tokoh gerakan ini supaya saling memeluk."},
+  {"id":"memeluk","durasi":null,"keterangan":"Melangkah ke tokoh terdekat lalu memeluknya. Keduanya berdiri dan salah satunya di posisi \"tengah\" (kiri ke kanan terlalu jauh). Beri kedua tokoh gerakan ini supaya saling memeluk."},
   {"id":"mengetuk","durasi":1.5,"keterangan":"Mengetuk pintu di depannya tiga kali, cocok dengan sfx \"ketuk-pintu\"."},
   {"id":"menelepon","durasi":null,"keterangan":"Ponsel di telinga, isi juga \"properti\": \"hp\"."},
   {"id":"memegang-payung","durasi":null,"keterangan":"Memegang gagang payung, isi juga \"properti\": \"payung\"."},
