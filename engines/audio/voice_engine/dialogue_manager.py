@@ -196,13 +196,17 @@ class DialogueManager:
                 audio_tag_models=tag_models,
             )
 
+            inline_text = (
+                directed.gemini_inline_text if prov_name == "gemini" else directed.elevenlabs_text
+            )
+
             audio_path = output_dir / f"{script.scene_id}_{turn.turn_id}_{turn.character_id}.wav"
             meta_path = audio_path.with_suffix(".meta.json")
             cache_key = self.consistency.compute_turn_cache_key(
                 profile=profile,
                 provider=prov_name,
                 model_id=resolved_model,
-                text=turn.text,
+                text=inline_text,
                 emotion=turn.emotion,
                 delivery=turn.delivery,
                 intensity=turn.intensity,
@@ -233,9 +237,6 @@ class DialogueManager:
 
             provider_prompt = (
                 directed.gemini_style_prompt if prov_name == "gemini" else directed.performance_direction
-            )
-            inline_text = (
-                directed.gemini_inline_text if prov_name == "gemini" else directed.elevenlabs_text
             )
 
             req = VoiceGenerationRequest(

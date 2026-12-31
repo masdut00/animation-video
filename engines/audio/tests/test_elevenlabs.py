@@ -7,6 +7,7 @@ import types
 
 import pytest
 
+from voice_engine import voice_director
 from voice_engine.base_provider import ProviderError, VoiceGenerationRequest
 from voice_engine.character_registry import CharacterRegistry
 from voice_engine.config_manager import find_project_root, load_voice_config
@@ -102,7 +103,7 @@ def test_v4_and_v3_get_tags_and_multilingual_v2_does_not():
     "model, teks, pengaturan",
     [
         ("eleven_v4", f"[sarcastic] {TEKS}", {"stability", "similarity_boost"}),
-        ("eleven_v3", f"[sarcastic] {TEKS}", {"stability", "similarity_boost", "style"}),
+        ("eleven_v3", f"[sarcastic] {TEKS}", {"stability", "style"}),
         ("eleven_multilingual_v2", TEKS, {"stability", "similarity_boost", "style"}),
     ],
 )
@@ -142,3 +143,23 @@ def test_all_library_characters_use_elevenlabs():
         profil = reg.get(suara["profil"])
         assert profil.provider == "elevenlabs", f.name
         assert re.fullmatch(r"[A-Za-z0-9]{20}", profil.get_provider_voice_id("elevenlabs")), f.name
+
+
+@pytest.mark.parametrize("stabilitas, terkirim", [(0.1, 0.0), (0.35, 0.5), (0.65, 0.5), (0.8, 1.0)])
+def test_v3_stability_uses_its_three_presets(tmp_path, panggilan, stabilitas, terkirim):
+    provider = ProviderFactory.create("elevenlabs", load_voice_config(ROOT))
+    provider.generate(permintaan(tmp_path, model_id="eleven_v3", voice_settings={"stability": stabilitas}))
+    assert panggilan[-1]["voice_settings"]["stability"] == terkirim
+
+
+def test_changed_tags_make_the_cache_stale(tmp_path, panggilan, monkeypatch):
+    dm = DialogueManager(registry=registry())
+    naskah = dm.validate_script_dict({"scene_id": "s", "dialogues": [
+        {"turn_id": "t", "character_id": "raka", "text": TEKS, "emotion": "sad", "delivery": "relaxed"}]})
+    provider = ProviderFactory.create("elevenlabs", load_voice_config(ROOT))
+    jalan = lambda: dm.process_script(script=naskah, provider=provider, output_dir=tmp_path)[0]
+    jalan()
+    assert jalan().cached
+    monkeypatch.setitem(voice_director.EMOTION_TAGS, "sad", "[sighs]")
+    assert not jalan().cached
+    assert panggilan[-1]["text"] == f"[sighs] {TEKS}"
