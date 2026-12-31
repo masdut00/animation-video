@@ -220,8 +220,13 @@ test('pemilik boleh menerima naskah bernilai rendah, tetapi baru sesudah diperba
   // jawaban pemilik hanya berlaku untuk naskah yang dilihatnya
   const lain = structuredClone(datar);
   lain.adegan[0].shot.find((x) => x.dialog).dialog.teks = 'Baris ini belum pernah dilihat pemilik.';
-  assert.match((await ditolak(/nilainya/, k2, 'simpan_naskah', { naskah: lain, kata_pemilik: 'simpan saja apa adanya' })).l.tanya_pemilik, /apa adanya/);
-  await ditolak(/nilainya/, k2, 'simpan_naskah', simpan());
+  const catatan = () => readFileSync(join(f, 'episodes', 'EP001', 'penilaian.json'), 'utf8'), tercatat = catatan();
+  for (let i = 0; i < 3; i++) {
+    const x = await ditolak(/nilainya/, k2, 'simpan_naskah', { naskah: lain, kata_pemilik: 'simpan saja apa adanya' });
+    assert.match(x.l.pesan, /tanpa "kata_pemilik"/);
+    assert.equal(x.l.tanya_pemilik, null);
+    assert.equal(catatan(), tercatat);
+  }
   const h = await berhasil(k2, 'simpan_naskah', simpan('simpan saja apa adanya'));
   assert.ok(h.nilai < 75 && h.sebaiknya_diperbaiki.length);
   assert.match(readFileSync(join(f, 'persetujuan.jsonl'), 'utf8'), /"nilai","episode":1,"nilai_naskah":\d+,"kata_pemilik":"simpan saja apa adanya"/);

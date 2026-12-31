@@ -487,6 +487,10 @@ export const ALAT = {
           // kata pemilik hanya berlaku untuk naskah yang dilihatnya
           diterima = !!kata_pemilik && lalu.ditolak > 1 && JSON.stringify(lalu.naskah) === JSON.stringify(naskah);
           if (diterima) return;
+          // tidak dicatat, supaya mengirimnya dua kali tidak menjadikannya naskah yang "sudah dilihat"
+          if (kata_pemilik) throw galat(`Naskah belum disimpan: nilainya ${mutu.nilai}, minimal ${LULUS}. "kata_pemilik" hanya berlaku untuk naskah yang sudah diperbaiki, ditolak lagi, dan dilihat pemilik.`, {
+            kesalahan: mutu.masalah, langkah: arah('simpan_naskah', 'Kirim naskah ini lagi tanpa "kata_pemilik". Bila masih ditolak, ikuti petunjuk di jawabannya.', { topik: 'periksa-naskah' }),
+          });
           // perbaikan berarti minimal tiga shot berubah, atau nilainya naik karena sesuatu selain emosi
           const tanpaEmosi = (n) => JSON.stringify(n, (k, v) => (k === 'emosi' ? undefined : v));
           const shotLama = new Set(lalu.naskah?.adegan.flatMap((a) => a.shot).map((x) => JSON.stringify(x)));
