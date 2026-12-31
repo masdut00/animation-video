@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { basename } from 'node:path';
 
 const rmsPer = (sampel, ukuran) => Array.from({ length: Math.ceil(sampel.length / ukuran) }, (_, k) => {
@@ -31,11 +31,21 @@ function baca(path) {
     for (let k = 0; k < kanal; k++) jumlah += data.readInt16LE((i * kanal + k) * 2);
     return jumlah / kanal / 32768;
   });
-  return { sampel, rate };
+  return { sampel, rate, kanal };
+}
+
+// WAV PCM 16-bit mono; sampel berisi -1..1
+export function tulisWav(path, sampel, rate) {
+  const b = Buffer.alloc(44 + sampel.length * 2);
+  b.write('RIFF', 0); b.writeUInt32LE(b.length - 8, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16);
+  b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(rate, 24); b.writeUInt32LE(rate * 2, 28);
+  b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(sampel.length * 2, 40);
+  sampel.forEach((v, i) => b.writeInt16LE(Math.round(Math.max(-1, Math.min(1, v)) * 32767), 44 + i * 2));
+  writeFileSync(path, b);
 }
 
 export function readWav(path) {
-  const { sampel, rate } = baca(path);
+  const { sampel, rate, kanal } = baca(path);
   const durasi = sampel.length / rate;
 
   const kasar = rmsPer(sampel, rate / 30);
@@ -54,5 +64,8 @@ export function readWav(path) {
       mulai = null;
     }
   }
-  return { durasi, rms, hening };
+  // tingkat = rms bagian yang berbunyi saja, supaya jeda tidak membuat suara terhitung pelan
+  const bunyi = halus.filter((v) => v > ambang);
+  const tingkat = Math.sqrt(bunyi.reduce((s, v) => s + v * v, 0) / Math.max(1, bunyi.length));
+  return { durasi, rms, hening, kanal, tingkat, puncak: sampel.reduce((m, v) => Math.max(m, Math.abs(v)), 0) };
 }
