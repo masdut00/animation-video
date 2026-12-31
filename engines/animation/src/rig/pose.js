@@ -147,6 +147,8 @@ const jauhnya = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 // Memeluk butuh lawan yang dekat: tokoh melangkah sendiri sampai RAPAT satuan di depannya, dan mundur lagi pada gerakan
 // berikutnya. Dua tokoh yang saling memeluk bertemu di tengah. Lawan terlalu jauh, duduk, atau di balik benda: peluk di tempat.
 const RAPAT = 2.8;
+// yang jauh lebih tinggi memeluk dari belakang, supaya lengannya tidak menutup wajah yang pendek
+const jauhLebihTinggi = (a, b) => b.tinggi < 0.8 * a.tinggi;
 const tujuanAkhir = (o) => o.daftar.at(-1)?.ke ?? o.awal;
 function tempatPeluk(orang, aksi, a, dari) {
   const aku = orang.get(a.karakter);
@@ -156,7 +158,7 @@ function tempatPeluk(orang, aksi, a, dari) {
   const pemelukDari = (siapa) => [...orang].find(([, o]) => o.peluk?.lawan === siapa)?.[0], pemeluk = pemelukDari(a.karakter);
   if (pemeluk) {
     const di = tujuanAkhir(orang.get(pemeluk)), h = hadapi(pemeluk, di);
-    return { ...h, ke: { x: di.x - h.hadap * RAPAT, z: di.z - 0.04 } };
+    return { ...h, ke: { x: di.x - h.hadap * RAPAT, z: di.z + (jauhLebihTinggi(orang.get(pemeluk), aku) ? 0.04 : -0.04) } };
   }
   const ikut = (k) => !orang.get(k).peluk && aksi.some((b) => b.karakter === k && b.gerakan === 'memeluk' && b.t >= a.t && b.t < a.t + 1);
   const [calon] = [...orang].filter(([k, o]) => k !== a.karakter && !o.postur)
@@ -168,10 +170,10 @@ function tempatPeluk(orang, aksi, a, dari) {
   const { k } = calon;
   // lawan yang sudah dipeluk orang lain akan membalas pemeluknya, bukan datang ke tengah
   const balasLain = calon.ikut && pemelukDari(k) && tempatPeluk(orang, aksi, { karakter: k }, calon.di).ke;
-  const di = balasLain || calon.di, h = hadapi(k, di);
+  const di = balasLain || calon.di, h = hadapi(k, di), depan = jauhLebihTinggi(aku, orang.get(k)) ? -0.04 : 0.04;
   return { ...h, ke: calon.ikut && !balasLain
-    ? { x: (dari.x + di.x) / 2 - (h.hadap * RAPAT) / 2, z: (dari.z + di.z) / 2 + 0.04 }
-    : { x: di.x - h.hadap * RAPAT, z: di.z + 0.04 } };
+    ? { x: (dari.x + di.x) / 2 - (h.hadap * RAPAT) / 2, z: (dari.z + di.z) / 2 + depan }
+    : { x: di.x - h.hadap * RAPAT, z: di.z + depan } };
 }
 
 // Makin cepat makin lebar langkahnya, supaya kaki tidak berkedip; dibulatkan ke putaran penuh supaya tiba dengan sikap berdiri.
@@ -180,7 +182,7 @@ const lebar = (jarak, langkah) => jarak / (2 * Math.max(1, Math.round(jarak / (2
 // Perpindahan semua pemain satu adegan sekaligus, karena pemeluk perlu tahu di mana lawannya benar-benar berdiri.
 // Hasil per karakter: daftar jalan, dan pelukan = kapan ia memeluk dan menghadap ke mana.
 function susunJalan(adegan, aksi) {
-  const orang = new Map(adegan[0].pemain.map(({ karakter, x, z, lapisan, lewat }) => [karakter, { awal: { x, z, lapisan, lewat }, daftar: [], pelukan: [] }]));
+  const orang = new Map(adegan[0].pemain.map(({ karakter, x, z, lapisan, lewat, tinggi = 1 }) => [karakter, { tinggi, awal: { x, z, lapisan, lewat }, daftar: [], pelukan: [] }]));
   for (const a of aksi) {
     const o = orang.get(a.karakter), { daftar } = o, dari = tempatPada(daftar, o.awal, a.t);
     let { ke } = a, hadap;

@@ -186,3 +186,13 @@ test('setiap tokoh bersuara punya voice_id berbahasa Indonesia', () => {
     setelan.set(kunci, k.id);
   }
 });
+
+test('orang dewasa memeluk anak dari belakangnya, supaya lengannya tidak menutup wajah anak', () => {
+  const [bicara, peluk] = [{ gerakan: 'bicara' }, { gerakan: 'memeluk' }];
+  for (const [besar, kecil] of [['mas-jawa', 'balita'], ['ibu', 'anak-perempuan'], ['kakek', 'anak-laki']]) for (const kiri of [besar, kecil]) for (const [a, b] of [[peluk, peluk], [peluk, bicara], [bicara, peluk]]) {
+    const kanan = kiri === besar ? kecil : besar, aksi = [{ karakter: kiri, ...a }, { karakter: kanan, ...b }];
+    const sb = { adegan: [{ id: 'a01', latar: 'ruang-tamu', pemain: [{ karakter: kiri, posisi: 'kiri' }, { karakter: kanan, posisi: 'tengah' }], shot: [{ kamera: 'berdua', durasi: 55, aksi }] }], akhir: { jenis: 'tuntas' } };
+    const tl = buildTimeline(sb, new Map(), katalog), z = (id) => poseAt(tl, id, 4, katalog.karakter.get(id)).z;
+    assert.ok(z(kecil) > z(besar) + 0.02, `${kiri} ${a.gerakan}, ${kanan} ${b.gerakan}: ${z(kecil)} ${z(besar)}`);
+  }
+});

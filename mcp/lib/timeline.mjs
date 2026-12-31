@@ -188,6 +188,7 @@ export function buildTimeline(storyboard, suara, catalog, gaya) {
         pemain: semua.map((p, i) => ({
           ...p,
           hadap: arahHadap(p, i, semua),
+          tinggi: catalog.karakter.get(p.karakter).badan.tinggi,
           ...(pindah.has(p.karakter) && { posisiBerikut: pindah.get(p.karakter) }),
         })),
         efek: [...(shot.efek ?? [])],
