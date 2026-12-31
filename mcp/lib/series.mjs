@@ -191,7 +191,8 @@ function cekSuara(folder, s) {
 }
 
 // ---------- naskah dan persetujuan ----------
-export function saveScript(folder, ep, storyboard) {
+// nilai(storyboard) boleh menolak naskah yang sah dengan melempar galat, sebelum apa pun ditulis
+export function saveScript(folder, ep, storyboard, nilai) {
   const s = wajib(folder);
   cekGiliran(s, ep);
   const ada = bacaNaskah(folder, ep);
@@ -205,6 +206,7 @@ export function saveScript(folder, ep, storyboard) {
   if (hasil.kesalahan.length) {
     throw Object.assign(new Error(`Naskah ditolak:\n${hasil.kesalahan.map((k) => `- ${k.lokasi}: ${k.pesan}`).join('\n')}`), { kesalahan: hasil.kesalahan });
   }
+  nilai?.(storyboard);
   // tidak ditulis ulang bila sama, supaya preview yang sudah ada tidak dianggap basi
   if (JSON.stringify(ada) !== JSON.stringify(storyboard)) tulisJson(fileNaskah(folder, ep), storyboard);
   return { peringatan: hasil.peringatan };

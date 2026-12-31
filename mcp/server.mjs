@@ -12,6 +12,7 @@ import { CUACA } from '../engines/animation/src/stage/langit.js';
 import { loadCatalog } from '../library/catalog.mjs';
 import { PEKERJA, bacaTugas, dijalankanLangsung, kerjakan, mulaiTugas, semuaTugas } from './lib/jobs.mjs';
 import { CATATAN, KONSEP, approve, cariIngatan, closeEpisode, fileFinal, folderEpisode, bacaJson, ingatan, namaTokoh, nextStep, openSeries, requireApproved, saveConcept, saveScript, setCast, tulisJson } from './lib/series.mjs';
+import { LULUS, nilaiNaskah } from './lib/penilai.mjs';
 import { EFEK, EMOSI, GAYA as GAYA_SUARA, bentuk as NASKAH } from './lib/storyboard.mjs';
 import { UKURAN_SUBTITLE, WARNA_SUBTITLE, buildTimeline, idBaris } from './lib/timeline.mjs';
 import { planVoice } from './lib/voice.mjs';
@@ -71,7 +72,15 @@ const TANYA = {
   naskah: (ep) => `Apakah naskah episode ${ep} ini sudah setuju, atau ada dialog yang diubah? Setelah ini suara dibuat dengan kredit ElevenLabs.`,
   preview: (ep) => `Silakan tonton ${join(folderEpisode(FOLDER, ep), 'preview.mp4')}. Apakah sudah setuju untuk dibuat video akhirnya, atau ada yang diubah?`,
 };
-const arah = (alat, pesan, { contoh, tanya = null } = {}) => ({ alat, contoh: contoh ?? ALAT[alat].contoh(), tanya_pemilik: tanya, pesan });
+// agent yang lemah tidak mencari panduan sendiri, jadi setiap langkah menyebut panduannya
+const TOPIK = {
+  simpan_konsep: 'wawancara', atur_pemain: 'dunia-tokoh', simpan_naskah: 'penulis-cerita', ingat_cerita: 'kilas-balik', catat_persetujuan: 'persetujuan',
+  buat_suara: 'suara', tutup_episode: 'tutup-episode', ajukan_aset: 'aset-baru',
+};
+function arah(alat, pesan, { contoh = ALAT[alat].contoh(), tanya = null } = {}) {
+  const topik = contoh.gaya ? 'gaya' : TOPIK[alat];
+  return { alat, contoh, tanya_pemilik: tanya, pesan: topik ? `${pesan} Belum membaca caranya? Panggil panduan ${JSON.stringify({ topik })}.` : pesan };
+}
 
 function langkahSuara(ep) {
   let rencana;
@@ -98,7 +107,7 @@ function langkahCerita() {
       if (belumIngat(ep)) return arah('ingat_cerita', `Baca ingatan episode sebelumnya sebelum menulis naskah episode ${ep}.`, { contoh: {} });
       const ada = bacaJson(fileNaskah(ep));
       // jenis akhir tidak cocok lagi dengan jumlah episode: naskah yang ada tinggal dibetulkan
-      return arah('simpan_naskah', ada ? pesan : `Tulis naskah episode ${ep}, lalu simpan dengan simpan_naskah. Contoh ini hanya bentuknya: satu episode berisi 11-16 baris dialog pendek dan lebih dari 50 detik.`, ada ? { contoh: { naskah: { ...ada, akhir: contohAkhir(s, ep) } } } : {});
+      return arah('simpan_naskah', ada ? pesan : `Tulis naskah episode ${ep}, lalu simpan dengan simpan_naskah. Contoh ini hanya bentuk satu adegan dan ditolak bila dikirim apa adanya: satu episode berisi 11-16 baris dialog pendek dan 60-75 detik.`, ada ? { contoh: { naskah: { ...ada, akhir: contohAkhir(s, ep) } } } : {});
     }
     case 'suara': case 'preview': return arah('buka_preview', `Suara episode ${ep} sudah lengkap. Buat preview dengan buka_preview.`, { contoh: { episode: ep } });
     case 'render': return arah('render_episode', pesan, { contoh: { episode: ep } });
@@ -448,19 +457,26 @@ export const ALAT = {
     },
   },
   simpan_naskah: {
-    uraian: 'Panggil untuk menyimpan naskah lengkap satu episode. Ambil nama dari daftar_pustaka. Tiap adegan boleh punya "cuaca", dan "kilas_balik" bila mengenang adegan lama. Naskah diperiksa; yang ditolak disebut lokasi dan perbaikannya. Mengubah naskah membatalkan persetujuannya. Sesudahnya: tunjukkan dialognya ke pemilik dan minta persetujuan.',
+    uraian: `Panggil untuk menyimpan naskah lengkap satu episode. Ambil nama dari daftar_pustaka. Tiap adegan boleh punya "cuaca", dan "kilas_balik" bila mengenang adegan lama. Naskah diperiksa dan dinilai; di bawah ${LULUS} ditolak, dengan lokasi dan perbaikannya. Mengubah naskah membatalkan persetujuannya. Sesudahnya: tunjukkan dialognya ke pemilik dan minta persetujuan.`,
     skema: z.strictObject({ naskah: NASKAH.describe('Satu episode: adegan berisi pemain dan shot. Shot tanpa dialog wajib punya "durasi".') }),
     contoh: () => ({ naskah: contohNaskah() }),
     jalankan({ naskah }) {
       const s = wajib(), ep = naskah.episode;
       if (ep === terbuka(s) && belumIngat(ep)) throw galat(`Baca ingatan cerita dulu dengan ingat_cerita sebelum menulis naskah episode ${ep}.`);
-      // Task 12: nilaiNaskah(naskah, loadCatalog()) dari lib/penilai.mjs dipanggil di sini; lempar galat(pesan, { kesalahan, alat: 'simpan_naskah' }) bila nilainya kurang
-      let hasil;
-      try { hasil = saveScript(FOLDER, ep, naskah); } catch (e) {
-        throw e.kesalahan ? galat('Naskah ditolak. Perbaiki bagian di "kesalahan", lalu kirim lagi naskah lengkap.', { kesalahan: e.kesalahan, alat: 'simpan_naskah' }) : e;
+      let hasil, mutu;
+      const cekMutu = () => {
+        mutu = nilaiNaskah(naskah, loadCatalog());
+        if (mutu.nilai < LULUS) {
+          throw galat(`Naskah belum disimpan: nilainya ${mutu.nilai}, minimal ${LULUS}. Perbaiki setiap bagian di "kesalahan" (yang teratas paling besar potongannya), lalu kirim lagi naskah lengkap dengan simpan_naskah.`, {
+            kesalahan: mutu.masalah, langkah: arah('panduan', 'Perbaiki setiap bagian di "kesalahan", lalu kirim lagi naskah lengkap dengan simpan_naskah. Panduan ini menjelaskan cara memperbaikinya.', { contoh: { topik: 'periksa-naskah' } }),
+          });
+        }
+      };
+      try { hasil = saveScript(FOLDER, ep, naskah, cekMutu); } catch (e) {
+        throw e.kesalahan && !e.langkah ? galat('Naskah ditolak. Perbaiki bagian di "kesalahan", lalu kirim lagi naskah lengkap.', { kesalahan: e.kesalahan, alat: 'simpan_naskah' }) : e;
       }
       const { perkiraan_detik, peringatan } = taksir(naskah, s, loadCatalog());
-      return { file: fileNaskah(ep), perkiraan_detik, peringatan: [...hasil.peringatan.map((p) => `${p.lokasi}: ${p.pesan}`), ...peringatan] };
+      return { file: fileNaskah(ep), nilai: mutu.nilai, boleh_diperbaiki: [...mutu.masalah, ...mutu.saran], perkiraan_detik, peringatan: [...hasil.peringatan.map((p) => `${p.lokasi}: ${p.pesan}`), ...peringatan] };
     },
   },
   catat_persetujuan: {

@@ -40,6 +40,8 @@ async function sambung(cerita, server = UJI) {
   k.cerita = cerita;
   return k;
 }
+// contoh naskah hanya bentuk satu adegan, jadi agent menggantinya dengan naskah lengkap
+const isiNaskah = (l) => (l.alat === 'simpan_naskah' && l.contoh.naskah.adegan.length < 2 ? { naskah: naskah(l.contoh.naskah.episode, l.contoh.naskah.akhir.jenis === 'tuntas' ? l.contoh.naskah.episode : 99) } : l.contoh);
 const isiPemilik = (contoh) => ('kata_pemilik' in contoh ? { ...contoh, kata_pemilik: 'iya setuju' } : contoh);
 const dipantau = new Set();
 // Panggilan yang disarankan dijalankan sungguhan pada salinan cerita, jadi cerita yang diuji tidak berubah.
@@ -51,7 +53,7 @@ async function diterima(cerita, l) {
   process.env.STUDIO_CERITA = cermin;
   const server = await import(`../mcp/server.mjs?${n}`);
   Object.assign(server.pilihan, { pekerja: ['catat_persetujuan', 'contoh_gambar'].includes(l.alat) ? PEKERJA_UJI : PEKERJA_DIAM, tahan: 0 });
-  const r = await server.jawab(l.alat, isiPemilik(l.contoh));
+  const r = await server.jawab(l.alat, isiPemilik(isiNaskah(l)));
   assert.ok(!r.isError, `disarankan tetapi ditolak: ${JSON.stringify(l)}\n${r.content[0].text}`);
 }
 // Setiap jawaban di file test ini diperiksa: langkah_berikutnya ada, dan panggilan yang disarankan diterima.
@@ -189,14 +191,17 @@ test('naskah episode 2 ditolak sebelum ingat_cerita dipanggil', async () => {
   await ditolak(/sudah ditutup|bukan 1/, k2, 'simpan_naskah', { naskah: naskah(1, 2) });
 });
 
-test('contoh naskah di langkah_berikutnya lolos pemeriksaan', async () => {
+test('contoh naskah di langkah_berikutnya benar bentuknya, dan ditolak bila dikirim apa adanya', async () => {
   const k = await sambung(folderBaru());
   await siapNaskah(k);
   const { l } = await berhasil(k, 'status_serial');
   assert.equal(l.alat, 'simpan_naskah');
   assert.ok(l.contoh.naskah.adegan[0].cuaca);
-  const h = await berhasil(k, 'simpan_naskah', l.contoh);
-  assert.match(JSON.stringify(h.peringatan), /50 detik/);
+  assert.match(l.pesan, /ditolak bila dikirim apa adanya.*penulis-cerita/);
+  const h = await ditolak(/nilainya \d+, minimal 75.*50 detik/, k, 'simpan_naskah', l.contoh);
+  assert.deepEqual([h.l.alat, h.l.contoh.topik], ['panduan', 'periksa-naskah']);
+  assert.ok(h.kesalahan.every((x) => x.lokasi && x.pesan && x.perbaikan));
+  assert.ok(!existsSync(join(k.cerita, 'episodes', 'EP001', 'storyboard.json')));
   // pilihan cuaca dan cara mengisi kilas_balik terbaca dari skema alatnya
   const { adegan } = (await k.listTools()).tools.find((t) => t.name === 'simpan_naskah').inputSchema.properties.naskah.properties, isi = adegan.items.properties;
   for (const c of Object.keys(CUACA)) assert.ok(isi.cuaca.description.includes(c), c);
