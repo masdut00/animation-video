@@ -14,6 +14,7 @@ from test_elevenlabs import ROOT, panggilan  # noqa: F401
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import generate_voice
 from voice_engine import config_manager
+from voice_engine.base_provider import QuotaExhaustedError
 
 DOTENV_ASLI = dotenv.load_dotenv
 
@@ -60,3 +61,32 @@ def test_mcp_arguments(akar, monkeypatch, panggilan, capsys):  # noqa: F811
     assert [b for b in baris if b.startswith("@@")] == [
         "@@MODEL_ENV eleven_v3", "@@SELESAI a01-s01", "@@SELESAI a01-s02"]
     assert (keluar / "s_a01-s02_raka.wav").exists()
+
+
+def test_finished_turns_are_announced_before_a_later_failure(akar, monkeypatch, panggilan, capsys):  # noqa: F811
+    klien = sys.modules["elevenlabs.client"].ElevenLabs
+
+    class Kuota(klien):
+        def __init__(self, api_key):
+            super().__init__(api_key)
+            asli = self.text_to_speech.convert
+
+            def sekali(**kw):
+                if panggilan:
+                    raise RuntimeError("quota_exceeded")
+                return asli(**kw)
+
+            self.text_to_speech.convert = sekali
+
+    monkeypatch.setattr(sys.modules["elevenlabs.client"], "ElevenLabs", Kuota)
+    naskah = akar / "dialog.json"
+    naskah.write_text(json.dumps({"scene_id": "s", "dialogues": [
+        {"turn_id": t, "character_id": "raka", "text": "Halo."} for t in ("a01-s01", "a01-s02")]}), encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", [
+        "generate_voice.py", "--no-qc", "--input", str(naskah), "--output-dir", str(akar / "hasil"),
+        "--profiles-dir", str(ROOT / "engines/audio/voice_profiles/characters")])
+
+    with pytest.raises(QuotaExhaustedError):
+        generate_voice.main()
+
+    assert [b for b in capsys.readouterr().out.splitlines() if b.startswith("@@SELESAI")] == ["@@SELESAI a01-s01"]

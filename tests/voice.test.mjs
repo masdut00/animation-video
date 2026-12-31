@@ -1,6 +1,6 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, utimesSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { saveConcept, setCast, saveScript, approve, openSeries, folderEpisode } from '../mcp/lib/series.mjs';
@@ -233,4 +233,24 @@ test('cocok dengan generate_voice.py asli (--dry-run)', { skip: !existsSync(PYTH
   assert.equal(hasil.kurang.length, 0);
   const rekaman = JSON.parse(readFileSync(join(folderEpisode(f, 1), 'suara', 'rekaman.json'), 'utf8'));
   assert.deepEqual(kirim, [1, 2, 3].map((i) => [...rekaman[id(i)].tanda, rekaman[id(i)].teks].join(' ')));
+});
+
+test('gagal menyimpan: mesin dihentikan supaya tidak membeli baris berikutnya', async () => {
+  const f = siap(naskah(banyak(2)));
+  mkdirSync(wav(f, id(1)), { recursive: true });
+  const palsu = mesin();
+  let sinyal;
+  const hasil = await makeVoice(f, 1, { jalankan: (args, o) => { sinyal = o.signal; return palsu.jalankan(args, o); } });
+  assert.ok(sinyal.aborted);
+  assert.match(hasil.sebab, /tidak bisa disimpan.*Tutup program/);
+  assert.deepEqual([hasil.selesai, hasil.kurang], [[], [id(1), id(2)]]);
+});
+
+test('episode yang sudah ditutup tidak direkam ulang', async () => {
+  const f = siap(naskah(banyak(2)));
+  const serial = join(f, 'serial.json');
+  writeFileSync(serial, JSON.stringify({ ...openSeries(f), episode: [{ ep: 1 }] }));
+  const { jalan, jalankan } = mesin();
+  await assert.rejects(makeVoice(f, 1, { jalankan }), /sudah ditutup/);
+  assert.equal(jalan.length, 0);
 });

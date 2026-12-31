@@ -138,10 +138,22 @@ function pesanGalat(galat) {
   return `Pembuatan suara gagal${jenis ? ` (${jenis})` : ''}. Jalankan buat_suara lagi; bila tetap gagal, coba "python engines/audio/scripts/inspect_provider.py" di folder proyek.`;
 }
 
+// Windows: antivirus atau pemutar memegang file sebentar
+function ganti(dari, ke) {
+  for (let coba = 1; ; coba++) {
+    try { renameSync(dari, ke); return; } catch (e) {
+      if (coba >= 8 || !['EPERM', 'EBUSY', 'EACCES'].includes(e.code)) throw e;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 25 * coba);
+    }
+  }
+}
+
 // ---------- membuat suara ----------
 export async function makeVoice(folder, ep, { jalankan = spawnPython, onProgress, signal } = {}) {
   requireApproved(folder, 'naskah', ep);
   const { serial, dirSuara, rekaman, tokoh, baris } = susun(folder, ep);
+  // pemeriksaan suara dilewati untuk episode tertutup, jadi tanpa ini rekamannya bisa ditimpa
+  if (serial.episode.some((e) => e.ep === ep)) throw new Error(`Episode ${ep} sudah ditutup dan suaranya tidak dibuat ulang.`);
   const perlu = baris.filter((b) => b.perlu);
   const selesai = [];
   const peringatan = new Set();
@@ -164,7 +176,7 @@ export async function makeVoice(folder, ep, { jalankan = spawnPython, onProgress
       mkdirSync(keluar);
       const hasil = (b) => join(keluar, `${scene}_${b.id}_${b.karakter}.wav`);
       // Windows membatasi 260 huruf; gagal menulis sesudah dikirim berarti kredit hangus
-      if (process.platform === 'win32' && grup.some((b) => Math.max(hasil(b).length + 5, join(dirSuara, `${b.id}.wav.tmp`).length) >= 260)) {
+      if (process.platform === 'win32' && grup.some((b) => Math.max(hasil(b).length + 6, join(dirSuara, `${b.id}.wav.tmp`).length) >= 260)) {
         throw new Error('Path file suara terlalu panjang untuk Windows. Pindahkan folder cerita ke lokasi yang lebih pendek.');
       }
       for (const id of new Set(grup.map((b) => b.karakter))) {
@@ -179,31 +191,34 @@ export async function makeVoice(folder, ep, { jalankan = spawnPython, onProgress
       }));
 
       let gagalSimpan;
+      // baris yang tidak bisa disimpan tetap dibayar, jadi mesin langsung dihentikan
+      const henti = new AbortController();
       const terima = (teks) => {
         const env = teks.match(/^@@MODEL_ENV ([\w.-]+)$/)?.[1];
         if (env) peringatan.add(pesanModel(env));
         const b = grup.find((x) => teks === `@@SELESAI ${x.id}`);
-        if (!b) return;
+        if (!b || gagalSimpan) return;
         try {
           readWav(hasil(b));
           const tujuan = join(dirSuara, `${b.id}.wav`);
           copyFileSync(hasil(b), `${tujuan}.tmp`);
           // salinan di Windows membawa waktu lama; preview lama harus terlihat basi
           utimesSync(`${tujuan}.tmp`, new Date(), new Date());
-          renameSync(`${tujuan}.tmp`, tujuan);
+          ganti(`${tujuan}.tmp`, tujuan);
           // WAV dulu, catatan sesudahnya: putus di tengah hanya berarti baris itu dibuat ulang
           rekaman[b.id] = b.rekam;
           tulisJson(join(dirSuara, 'rekaman.json'), rekaman);
           selesai.push(b.id);
           onProgress?.({ id: b.id, selesai: selesai.length, total: perlu.length });
         } catch (e) {
-          gagalSimpan ??= e.message;
+          gagalSimpan = `Suara baris ${b.id} tidak bisa disimpan (${e.code ?? e.message}). Tutup program yang membuka file suara atau periksa ruang disk, lalu jalankan buat_suara lagi.`;
+          henti.abort();
         }
       };
       const { kode, galat } = await jalankan([
         '--provider', penyedia, ...(penyedia === 'elevenlabs' ? ['--model', model] : []),
         '--input', input, '--profiles-dir', dirProfil, '--output-dir', keluar, '--no-qc',
-      ], { signal, onLine: terima });
+      ], { signal: signal ? AbortSignal.any([signal, henti.signal]) : henti.signal, onLine: terima });
 
       if (gagalSimpan) sebab = gagalSimpan;
       else if (!signal?.aborted && (kode !== 0 || grup.some((b) => !selesai.includes(b.id)))) sebab = pesanGalat(galat);
