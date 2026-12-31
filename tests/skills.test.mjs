@@ -240,6 +240,7 @@ test('penilai: ceramah tanya jawab di satu tempat ditolak, dan pesannya mengajar
   salinan.adegan.push({ id: 'a02', latar: 'ruang-tamu', suasana: 'malam', pemain: salin(sb.adegan[0].pemain), shot: [akibat] });
   assert.deepEqual(periksa(salinan).kesalahan, []);
   assert.ok(perbuatan.dialog && akibat.dialog && perbuatan.dialog.teks !== akibat.dialog.teks);
+  assert.ok(!nilaiNaskah(salinan, catalog).masalah.some((x) => /peristiwa/i.test(x.pesan)), 'contohnya menghilangkan keluhannya sendiri');
   // menambah kejadian saja sudah menghilangkan masalah ini
   sb.adegan.push({ id: 'a02', latar: 'gang-malam', suasana: 'malam', pemain: [{ karakter: 'bimo', posisi: 'kiri' }], shot: [{ kamera: 'detail:surat', durasi: 1.5, aksi: [{ karakter: 'bimo', gerakan: 'jalan', ke: 'tengah', properti: 'surat' }] }] });
   sb.adegan[1].shot.push({ kamera: 'dekat:bimo', dialog: { karakter: 'bimo', teks: 'Surat ini... kenapa ada namaku?', emosi: 'scared' } });

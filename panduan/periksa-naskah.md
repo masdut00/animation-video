@@ -50,7 +50,7 @@ Isi `kesalahan`:
 - `lokasi`: letaknya. `adegan[0].shot[2].kamera` berarti adegan **pertama**, shot **ketiga**, bagian `kamera`. Hitungan mulai dari 0.
 - `pesan`: apa yang salah.
 - `perbaikan`, hanya di macam kedua: apa yang harus diisi.
-- `potong`, hanya di macam kedua: berapa nilai yang hilang. 20 atau lebih berarti kesalahan besar: perbaiki lebih dulu.
+- `potong`, hanya di macam kedua: berapa nilai yang hilang. 26 atau 30 berarti kesalahan besar: perbaiki lebih dulu.
 
 Langkah:
 

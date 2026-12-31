@@ -198,6 +198,16 @@ test('pemilik boleh menerima naskah bernilai rendah, tetapi baru sesudah diperba
   datar.adegan[0].shot[1].dialog.emosi = 'nervous';
   assert.equal((await ditolak(/nilainya/, k, 'simpan_naskah', simpan())).l.tanya_pemilik, null);
   await k.close();
+  // juga bila nilainya naik karena satu wajah kini cocok dengan suaranya
+  const f3 = folderBaru(), k3 = await sambung(f3), bentrok = structuredClone(datar), s = bentrok.adegan[0].shot.filter((x) => x.dialog)[2];
+  await siapNaskah(k3);
+  s.aksi = [{ karakter: 'bimo', gerakan: 'bicara', ekspresi: 'senang' }];
+  Object.assign(s.dialog, { karakter: 'bimo', emosi: 'sad' });
+  const nilai = async () => { const x = await ditolak(/nilainya/, k3, 'simpan_naskah', { naskah: bentrok }); assert.equal(x.l.tanya_pemilik, null); return Number(x.pesan.match(/nilainya (\d+)/)[1]); };
+  const semula = await nilai();
+  s.dialog.emosi = 'happy';
+  assert.ok(await nilai() > semula);
+  await k3.close();
   datar.adegan[0].shot.filter((x) => x.dialog).slice(0, 3).forEach((x) => { x.dialog.teks += ' Serius!'; });
   const k2 = await sambung(f), dua = await ditolak(/nilainya/, k2, 'simpan_naskah', simpan());
   assert.match(dua.l.tanya_pemilik, /apa adanya/);

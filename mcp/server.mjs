@@ -487,10 +487,11 @@ export const ALAT = {
           // kata pemilik hanya berlaku untuk naskah yang dilihatnya
           diterima = !!kata_pemilik && lalu.ditolak > 1 && JSON.stringify(lalu.naskah) === JSON.stringify(naskah);
           if (diterima) return;
-          // perbaikan berarti nilainya naik atau minimal tiga shot berubah; mengganti satu emosi tidak dihitung
+          // perbaikan berarti minimal tiga shot berubah, atau nilainya naik karena sesuatu selain emosi
+          const tanpaEmosi = (n) => JSON.stringify(n, (k, v) => (k === 'emosi' ? undefined : v));
           const shotLama = new Set(lalu.naskah?.adegan.flatMap((a) => a.shot).map((x) => JSON.stringify(x)));
           const berubah = naskah.adegan.flatMap((a) => a.shot).filter((x) => !shotLama.has(JSON.stringify(x))).length;
-          const ditolak = lalu.ditolak + (!lalu.naskah || mutu.nilai > lalu.nilai || berubah > 2);
+          const ditolak = lalu.ditolak + (!lalu.naskah || berubah > 2 || (mutu.nilai > lalu.nilai && tanpaEmosi(naskah) !== tanpaEmosi(lalu.naskah)));
           tulisJson(fileNilai(ep), { ditolak, nilai: mutu.nilai, naskah });
           const tawar = ditolak > 1 && {
             tanya: `Nilai naskah episode ${ep} masih ${mutu.nilai}, minimal ${LULUS}. Yang paling kurang: ${mutu.masalah[0].pesan} Mau saya perbaiki lagi, atau disimpan apa adanya?`,
