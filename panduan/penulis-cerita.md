@@ -1,187 +1,167 @@
 # Menulis cerita satu episode
 
-Baca ini sebelum menulis naskah: cara menyusun pancingan, konflik, dialog, dan akhir yang menggantung, dengan tabel detik untuk setiap genre.
+Baca ini sebelum menulis naskah: cara membuat peristiwa, menyusun rencana detik, menulis dialog, dan mengakhiri episode.
 
-Tulis dialognya dulu sebagai daftar biasa. Jangan langsung menulis JSON.
+Jangan langsung menulis JSON. Isi dulu tabel rencana di bagian "Rencana", baru tulis naskahnya.
 
 ## Ukuran yang harus dicapai
 
 | Hal | Sasaran |
 |---|---|
-| Lama | 60-75 detik |
+| Lama | 62-75 detik. Perkiraan 50 detik atau kurang **ditolak**, dan rekaman asli biasanya sedikit lebih pendek dari perkiraan |
 | Baris dialog | 13-15 (boleh 11-16) |
-| Panjang satu baris | 30-60 huruf, paling banyak 90 |
-| Shot tanpa dialog | 2-4, masing-masing 1.5-2 detik |
+| Panjang satu baris | 25-50 huruf, paling banyak 90 |
+| Shot tanpa dialog | 3-4, masing-masing 1.5-2 detik |
 | Masalah | **satu** |
-| Tempat | 1-3 |
+| Adegan | 2-5, di 1-3 tempat |
 
-Cara menghitung lama satu baris: jumlah huruf dibagi 14, ditambah 0.65 detik. 45 huruf kira-kira 4 detik. Jadi 15 baris berisi 42 huruf ditambah 4 shot tanpa dialog kira-kira 62 detik.
+Lama satu baris = jumlah huruf dibagi 14, ditambah 0.65 detik. Jadi 15 baris berisi 42 huruf dan 4 shot tanpa dialog kira-kira 63 detik.
 
-## Langkah
+## Peristiwa: harus ada yang TERJADI
 
-1. Baca garis besar episode ini. Episode 2 dan seterusnya: panggil `ingat_cerita` dengan isi `{}` lebih dulu.
-2. Tulis satu kalimat: "[Tokoh] ingin [sesuatu], tetapi [penghalang]."
-3. Tulis **akhirnya** dulu: pertanyaan apa yang tertinggal di kepala penonton?
-4. Tulis pancingannya: kalimat pertama yang diucapkan.
-5. Isi bagian tengah menurut tabel genre.
-6. Bacakan keras-keras dalam pikiran. Ganti kalimat yang tidak mungkin diucapkan orang.
-7. Periksa aturan rantai di bawah.
+Setiap episode, juga edukasi, berisi satu kejadian yang bisa dilihat walau suaranya dimatikan:
+
+1. Seseorang **ingin** sesuatu.
+2. Ia **melakukan** sesuatu untuk itu: mengambil, pergi, mengejar, menyembunyikan, membuka.
+3. Usahanya gagal, atau ia **membayar akibatnya**.
+4. Sebelum pertengahan episode, sesuatu yang terlihat sudah **berubah**: tempat, benda yang dipegang, atau siapa yang ada.
+
+| Salah: ceramah | Benar: kejadian |
+|---|---|
+| Bimo dan Nenek berdiri di ruang tamu selama satu menit | Bimo mengambil kue saat Nenek pergi, lalu bersembunyi |
+| "Nek, kuman itu apa?" "Kuman itu makhluk kecil, Nak." | "Tangan kotor sedikit doang, kok." Malamnya ia memegangi perut |
+| Faktanya diucapkan dalam lima baris penjelasan | Faktanya **satu** kalimat, sesudah akibatnya: "Itu kuman dari bola yang tadi, Nak." |
+| Tidak ada yang rugi | Bimo sakit perut, dan besok ada lomba makan kue |
+
+Periksa dirimu: bila semua baris hanya bertanya dan menjawab, itu ceramah. Ulangi dari nomor 1.
+
+## Rencana: isi tabel ini sebelum menulis JSON
+
+Episode 2 dan seterusnya: panggil `ingat_cerita` dengan isi `{}` lebih dulu. Lalu tulis satu kalimat, "[Tokoh] ingin [sesuatu], tetapi [penghalang]", dan tulis baris **terakhir** lebih dulu.
+
+Contoh rencana edukasi tentang mencuci tangan:
+
+| Baris | Detik | Yang terjadi di layar | Siapa, emosi | `kamera` |
+|---|---|---|---|---|
+| 1 | 0-3 | Malam. Bimo gemetar di sofa, sakit perut | Bimo, `scared` | `sangat-dekat` |
+| 2-4 | 3-15 | Siangnya: Bimo pulang main bola dan minta kue. Nenek melarang, lalu pergi ke balik pintu | Nenek, `confident`; Bimo, `excited` | `lebar`, `dekat`, `berdua` |
+| 5-7 | 15-27 | Bimo berlari ke balik sofa dan makan diam-diam. Raka datang dan memergoki | Bimo, `mischievous`; Raka, `sarcastic` | `rendah`, `berdua` |
+| tanpa dialog | 27-29 | Bimo mengintip, pipinya masih penuh | tidak ada | `dekat` |
+| 8-11 | 29-44 | Malam lagi: perutnya makin sakit, ia berbohong kepada Nenek | Bimo, `nervous`; Nenek, `sarcastic` | `dekat`, `berdua` |
+| tanpa dialog | 44-46 | Bimo menunduk, tidak berani menatap | tidak ada | `rendah` |
+| 12-14 | 46-57 | Ia mengaku. Nenek menunjuk tanah di kukunya: **satu** kalimat fakta | Bimo, `embarrassed`; Nenek, `confident` | `lebar`, `dekat` |
+| 15 | 57-61 | Raka masuk, perutnya sakit juga | Raka, `scared` | `berdua` |
+| tanpa dialog | 61-63 | Nenek kaget: siapa lagi yang ikut makan? | tidak ada | `lebar` |
+
+Benda yang tidak ada di `daftar_pustaka`, seperti kue di contoh ini, cukup disebut dalam dialog. Yang terlihat adalah perbuatannya.
+
+Periksa tabelnya: minimal 4 emosi, 4 jenis kamera, 2 adegan, 1 benda atau tokoh yang bergerak, dan jumlah detik 62 atau lebih. Sudah benar? Tulis dialognya, lalu naskahnya.
 
 ## Pancingan: 3 detik pertama
 
-Penonton memutuskan dalam 3 detik. Mulai **di tengah masalah**.
+Mulai **di tengah masalah**. Pancingan boleh panik, boleh juga tenang tetapi aneh.
 
 | Jenis pancingan | Contoh kalimat pertama |
 |---|---|
 | Ancaman | "Aku tahu... kamu yang memakannya!" |
 | Larangan aneh | "Kalau hujan turun, jangan buka pintu." |
-| Kehilangan | "Kunci rumah Nenek hilang, Rak!" |
+| Kehilangan | "Sepeda gue tadi di sini, Rak!" |
 | Angka yang menyakitkan | "Tiga tahun di kota. Sisa uangnya cukup untuk satu gorengan." |
-| Pertanyaan yang mengganggu (edukasi) | "Kenapa kopi panas tumpah lebih sakit dari air panas?" |
+| Pertanyaan yang mengganggu | "Kenapa cuma perut gue yang sakit?" |
 
-**Salah:** "Halo, Raka! Apa kabar?" / "Pada suatu hari..." / "Perkenalkan, nama saya Bimo."
+**Salah:** "Halo, Raka! Apa kabar?" / "Hari ini cuacanya cerah." / "Perkenalkan, nama saya Bimo."
 
-## Tabel detik: lucu dan storytelling
+## Tabel detik menurut genre
 
-| Detik | Isi | Baris |
-|---|---|---|
-| 0-3 | Pancingan: masalahnya sudah terjadi | 1 |
-| 3-15 | Reaksi tokoh lain. Selipkan satu petunjuk yang terdengar biasa | 3 |
-| 15-30 | Rencana yang salah. Tokoh membuat keadaan lebih parah | 3-4 |
-| 30-45 | Makin parah: naik tiga tingkat, yang ketiga paling tidak terduga | 3 |
-| 45-55 | Jeda, lalu berbalik: petunjuk tadi ternyata jawabannya | 2 |
-| 55-65 | Lelucon awal kembali dengan arti baru, lalu pertanyaan terbuka | 2 |
+| Detik | Lucu | Horor | Kisah hidup | Edukasi |
+|---|---|---|---|---|
+| 0-4 | Masalah sudah terjadi | Satu hal yang tidak cocok | Benda atau angka yang menunjukkan kehilangan | Akibat yang aneh atau menyakitkan |
+| 4-15 | Reaksi teman, satu petunjuk yang terdengar biasa | Tokoh mencari alasan yang masuk akal | Yang diinginkan dan yang ditakuti | Tokoh melanggar atau menebak salah |
+| 15-30 | Rencana yang membuat keadaan lebih parah | Bukti bahwa alasan itu salah, dengan gambar | Kenangan yang menjelaskan mengapa ini penting | Tebakan itu dijalankan, gagal di layar |
+| 30-45 | Makin parah tiga tingkat | Hening 2 detik, lalu tokoh menguji | Bertemu kenyataan, jeda, kabar buruk | Ia menanggung akibatnya |
+| 45-58 | Berbalik: petunjuk tadi jawabannya | Yang dipercaya ternyata salah | Satu perbuatan kecil yang penuh kasih | Faktanya, satu kalimat, dengan benda sehari-hari |
+| 58-65 | Lelucon awal kembali, lalu pertanyaan | Berhenti tepat sebelum terungkap | Pertanyaan yang belum terjawab | Akibat baru yang membuka pertanyaan |
 
-Kesalahan yang sering:
+Yang sering salah:
 
-- Lelucon diterangkan. Percaya pada penonton.
-- Semua tokoh melucu. Harus ada satu yang datar.
-- Tidak ada jeda sebelum bagian lucunya.
-
-## Tabel detik: horor
-
-| Detik | Isi | Baris |
-|---|---|---|
-| 0-4 | Satu hal yang tidak cocok | 1 |
-| 4-15 | Tokoh mencari alasan yang masuk akal | 3 |
-| 15-25 | Bukti bahwa alasan itu salah. Perlihatkan dengan gambar | 2-3 |
-| 25-28 | Hening, tanpa musik dan tanpa dialog | 0 |
-| 28-50 | Tokoh menguji. Jawabannya memperburuk keadaan | 5-6 |
-| 50-58 | Kejutan: yang dipercaya ternyata salah | 2 |
-| 58-65 | Berhenti tepat sebelum terungkap | 0-1 |
-
-Kesalahan yang sering:
-
-- Hantu muncul di awal. Tahan. Tunjukkan akibatnya dulu.
-- Tokoh berteriak terus. Bisikan lebih menakutkan.
-- Kejutan tanpa hening sebelumnya.
-- Darah dan luka. Pakai benda sehari-hari yang salah tempat.
-
-## Tabel detik: cerita hidup dan cerita nyata
-
-| Detik | Isi | Baris |
-|---|---|---|
-| 0-5 | Satu benda atau angka yang menunjukkan kehilangan | 1 |
-| 5-18 | Keinginan tokoh, dan rasa takutnya | 3 |
-| 18-32 | Kenangan yang menjelaskan mengapa ini penting | 3 |
-| 32-48 | Bertemu kenyataan. Jeda sebelum kabar buruk | 4 |
-| 48-58 | Satu perbuatan kecil yang menunjukkan kasih sayang | 2 |
-| 58-65 | Pertanyaan yang belum terjawab | 1 |
-
-Kesalahan yang sering:
-
-- Tokoh berkata "aku sedih sekali". Perlihatkan: tangannya memegang kunci lama.
-- Terlalu banyak musibah. Cukup satu.
-- Memakai nama, alamat, atau kantor orang sungguhan. Samarkan semuanya.
-- Menuduh orang sungguhan. Ubah pelakunya menjadi keadaan atau tokoh rekaan.
-
-## Tabel detik: edukasi
-
-| Detik | Isi | Baris |
-|---|---|---|
-| 0-4 | Pertanyaan yang mengganggu, atau kejadian aneh | 1 |
-| 4-15 | Tebakan yang salah dari tokoh ceroboh | 3 |
-| 15-30 | Tebakan itu dicoba dan gagal dengan lucu | 3-4 |
-| 30-48 | Jawaban yang benar, dengan benda sehari-hari | 4 |
-| 48-58 | Tokoh ceroboh mengulang dengan kata-katanya sendiri | 2 |
-| 58-65 | Pertanyaan baru dari jawaban itu | 1 |
-
-Kesalahan yang sering:
-
-- Satu tokoh berceramah. Paling banyak dua baris penjelasan berturut-turut.
-- Lebih dari satu pelajaran dalam satu episode.
-- Fakta yang tidak yakin benar. Tanyakan sumbernya ke pemilik.
-- Menahan fakta keselamatan demi akhir yang menggantung. Fakta itu harus selesai di episode ini.
+- Lucu: leluconnya diterangkan, atau tidak ada jeda sebelumnya. Harus ada satu tokoh yang datar.
+- Horor: hantunya muncul di awal, atau tokoh berteriak terus. Bisikan lebih menakutkan. Tokoh yang jahat tidak membantu membuka kedoknya sendiri.
+- Kisah hidup: terlalu banyak musibah. Cukup satu. Nama, tempat, dan kantor orang sungguhan harus sudah disamarkan.
+- Edukasi: lebih dari satu pelajaran, atau fakta yang tidak yakin benar. Tanyakan sumbernya ke pemilik. Fakta keselamatan harus selesai di episode ini.
 
 ## Perlihatkan, jangan terangkan
 
 | Salah | Benar |
 |---|---|
-| "Bimo adalah orang yang ceroboh." | Bimo mencari kunci yang sedang ia pegang |
+| "Bimo adalah orang yang ceroboh." | Bimo mencari dompet yang sedang ia pegang |
 | "Aku takut sekali." | "Lu... dengar itu juga, kan?" |
-| "Nenek sangat menyayangi cucunya." | "Kuncinya jangan diganti. Cucu saya belum pulang." |
-| "Mereka sudah lama bersahabat." | "Kunci rumah Nenek! Lu nangis tiga hari!" |
+| "Mereka sudah lama bersahabat." | "Mangga Pak RT! Lu nangis tiga hari!" |
 
-Narator paling banyak 3 baris, dan hanya untuk hal yang tidak bisa diperlihatkan, misalnya "Tiga tahun kemudian".
+Narator paling banyak 3 baris, hanya untuk hal yang tidak bisa diperlihatkan, misalnya "Tiga tahun kemudian".
+
+## Membuat penonton terharu
+
+1. Pilih satu **pengorbanan kecil yang nyata**: Nenek menjual kalungnya, Bapak berjalan kaki supaya uangnya cukup.
+2. Tokoh **tidak mengatakannya**. Penonton yang menyadarinya sendiri.
+3. Ganti kalimat perasaan dengan perbuatan: menunduk, menyodorkan piring, memeluk.
+4. Sesudahnya, diam 2 detik tanpa dialog.
+
+**Salah:** "Nenek sangat menyayangimu, Nak. Nenek sedih sekali."
+
+**Benar:** "Makan dulu, Nak. Uang sekolahmu jangan sampai telat, ya." Penonton tahu Nenek sendiri belum makan.
 
 ## Dialog yang terdengar seperti orang
 
-1. Kalimat pendek. Satu baris satu pikiran.
-2. Orang jarang menjawab lurus. Mereka mengelak, menyindir, atau balik bertanya.
-3. Hindari kata tulisan: "adalah", "merupakan", "tersebut", "namun", "sehingga", "mengapa".
-4. Pakai kata obrolan: "kok", "sih", "dong", "kan", "lho", "makanya", "nggak".
-5. Setiap tokoh punya cara bicara sendiri. Ambil dari `sifat` dan `keterangan` di `daftar_pustaka`.
+1. Satu baris satu pikiran. Orang mengelak, menyindir, atau balik bertanya; jarang menjawab lurus.
+2. Hindari kata tulisan: "adalah", "merupakan", "tersebut", "namun", "mengapa". Pakai "kok", "sih", "dong", "kan", "lho", "nggak".
+3. Bila `daftar_pustaka` memberi `gaya_bicara` dan `contoh_dialog` untuk tokoh itu, tirulah caranya bicara.
 
-| Tokoh | Cara bicara | Contoh |
-|---|---|---|
-| Anak muda Jakarta | gue, lu, cepat | "Gue nggak ngapa-ngapain, sumpah!" |
-| Orang tua kepada cucu | Nenek, kamu, Nak | "Minum dulu tehnya, Nak." |
-| Cucu kepada nenek | memakai nama sendiri | "Bimo cuma pinjam, Nek." |
-| Orang Jawa | halus, "lho", "toh", "Mas" | "Lho, bukannya sudah dikunci toh, Mas?" |
-| Orang Sunda | "atuh", "mah", "euy" | "Sabar atuh, warungnya mah belum buka." |
-| Orang Betawi | "aye", "kagak", "ente" | "Aye kagak liat siapa-siapa, sumpah dah." |
-| Orang Bali | tenang, "Bli" | "Pelan saja, Bli. Tidak ada yang mengejar." |
+Siapa bicara bagaimana kepada siapa:
 
-Cukup satu atau dua kata logat per baris. Jangan membuat logat menjadi bahan ejekan.
+| Yang bicara | Kepada | Menyebut diri | Memanggil | Contoh |
+|---|---|---|---|---|
+| Anak, remaja | teman sebaya | gue | lu, nama | "Gue nggak ngapa-ngapain, sumpah!" |
+| Anak, cucu | orang yang lebih tua | aku, saya, atau nama sendiri | Nek, Pak, Bu | "Aku cuma pinjam, Nek." |
+| Orang tua | anak, cucu | Nenek, Bapak, Ibu | kamu, Nak | "Minum dulu tehnya, Nak." |
+| Orang dewasa | orang dewasa | saya | Pak, Bu, Mas | "Saya tidak lihat siapa-siapa, Pak." |
+| Orang Betawi | siapa saja | aye atau gue | lu, ente | "Aye kagak liat, sumpah dah." |
 
-**Datar:** "Raka, kunci saya hilang." / "Oh, begitu. Mari kita cari." / "Baik."
-
-**Hidup:** "Rak, kunci Nenek hilang!" / "Yang lu pegang itu apa?" / "Ini... kunci gue. Terus, kunci Nenek mana?"
+- **Salah:** "Nek, boleh gue makan sekarang?" **Benar:** "Nek, boleh aku makan sekarang?"
+- Satu pasangan tokoh memakai satu cara dari awal sampai akhir. "rumahku" dan "suara lu" tidak keluar dari mulut yang sama.
+- Logat Jawa ("lho", "toh"), Sunda ("atuh", "mah"), Betawi, atau Bali: cukup satu atau dua kata per baris, jangan menjadi ejekan.
+- Pemilik mengganti nama tokoh? Pakai nama baru di **semua** dialog, `tekanan`, judul, dan `akhir.teks`, juga panggilan pendeknya. Bimo menjadi Arga: "Ga", bukan "Bim".
 
 ## Akhir yang menggantung
 
+Pemilik berkata "menggantung"? Pilih salah satu dari empat ini, dan pakai jenis yang **berbeda** dari episode sebelumnya.
+
 | Jenis | Kapan dipakai | Contoh baris terakhir |
 |---|---|---|
-| `terpotong` | Horor, tepat sebelum terungkap | "Yang duduk di sebelahmu... bukan Raka." |
+| `terpotong` | Tepat sebelum terungkap | "Yang duduk di sebelahmu... bukan Raka." |
 | `rahasia` | Fakta baru mengubah arti cerita | "Itu bukan tulisan Nenek. Itu tulisan Bapakmu." |
-| `pilihan` | Dua hal yang sama-sama berat | "Kuncinya satu. Siapa yang lu keluarin duluan?" |
-| `pertanyaan` | Lucu, kisah hidup, edukasi | "Terus... sekarang Nenek tinggal di mana?" |
+| `pilihan` | Dua hal yang sama-sama berat | "Obatnya cukup untuk satu orang. Siapa duluan?" |
+| `pertanyaan` | Satu hal yang harus dicari jawabannya | "Terus... sekarang Nenek tinggal di mana?" |
 | `tuntas` | **Hanya** episode terakhir | Semua pertanyaan sudah dijawab |
 
 Setelah baris terakhir, beri shot reaksi tanpa dialog 1.5-2 detik.
 
-**Salah:** "Akhirnya kuncinya ketemu. Ayo pulang." Tidak ada alasan untuk menonton episode berikutnya.
+**Salah:** "Akhirnya ketemu. Ayo pulang." Selesai, jadi tidak ada alasan menonton lagi.
 
-**Salah:** "Apa yang akan terjadi selanjutnya?" Itu pertanyaan kosong. Tanyakan hal tertentu.
+**Salah:** "Apa yang akan terjadi selanjutnya?" Pertanyaan kosong. Sebut nama, benda, atau tempatnya.
 
-## Aturan rantai antar episode
+**Salah:** "Ternyata cuma mimpi." Semua kejadian menjadi tidak berarti.
 
-1. Episode 2 dan seterusnya menjawab pertanyaan episode sebelumnya dalam **30 detik pertama**.
-2. Jawabannya membuka pertanyaan baru.
-3. Jangan menjawab dengan "ternyata cuma mimpi".
-
-## Bahan yang boleh dipakai
-
-Tokoh, tempat, dan benda yang ditulis harus ada di `daftar_pustaka`. Panggil dengan isi `{}` untuk melihat semuanya.
+Episode 2 dan seterusnya menjawab pertanyaan episode sebelumnya dalam **30 detik pertama**, lalu membuka pertanyaan baru.
 
 ## Daftar periksa
 
-- [ ] Kalimat pertama sudah berisi masalah, tanpa sapaan.
-- [ ] Hanya ada satu masalah.
-- [ ] Ada 13-15 baris, dan sebagian besar 30-60 huruf.
-- [ ] Ada satu petunjuk di awal yang terpakai di akhir.
-- [ ] Setiap tokoh bisa dikenali dari cara bicaranya.
-- [ ] Ada jeda sebelum kejutan.
+- [ ] Ada satu kejadian yang terlihat: ingin, berbuat, menanggung akibat.
+- [ ] Sebelum pertengahan, tempat, benda, atau orangnya sudah berubah.
+- [ ] Tabel rencana berjumlah 62 detik atau lebih, dengan 4 emosi dan 4 jenis kamera.
+- [ ] Kalimat pertama berisi masalah, tanpa sapaan.
+- [ ] Tidak ada gue atau lu kepada orang yang lebih tua.
+- [ ] Nama yang dipakai adalah nama di cerita ini.
+- [ ] Tokoh, tempat, dan benda ada di `daftar_pustaka`.
 - [ ] Baris terakhir meninggalkan pertanyaan yang tertentu.
 
 Berikutnya: baca satu contoh yang genrenya sama (panduan `contoh-lucu`, `contoh-horor`, atau `contoh-kisah`), lalu panduan `sutradara`.

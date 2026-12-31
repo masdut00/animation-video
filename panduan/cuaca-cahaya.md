@@ -21,7 +21,7 @@ Setiap latar hanya punya sebagian `suasana`. Periksa dengan `daftar_pustaka` isi
 Pakai cuaca selain `cerah` hanya bila mengubah cerita: tokoh terjebak hujan, suara tertutup guntur, atau jejak hilang. Hujan tanpa alasan hanya mengganggu.
 
 - Dalam satu malam yang sama, cuaca di dalam dan di luar rumah harus sama.
-- Cuaca boleh memburuk pelan-pelan: `gerimis`, lalu `hujan`, lalu `petir`.
+- Dalam satu malam, cuaca hanya boleh memburuk: `gerimis`, lalu `hujan`, lalu `petir`. Jangan bolak-balik di adegan berikutnya.
 
 **Bunyi hujan, angin, dan guntur otomatis dari `cuaca`. Jangan menulisnya di `sfx`.**
 

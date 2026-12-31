@@ -1,0 +1,447 @@
+{
+  "episode": 1,
+  "judul": "Kue yang Dilarang",
+  "latar_default": "ruang-tamu",
+  "adegan": [
+    {
+      "id": "a01",
+      "latar": "ruang-tamu",
+      "suasana": "malam",
+      "musik": "tegang",
+      "pemain": [
+        {
+          "karakter": "bimo",
+          "posisi": "sofa-kiri"
+        }
+      ],
+      "shot": [
+        {
+          "kamera": "sangat-dekat:bimo",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Kenapa cuma perut aku yang sakit?",
+            "emosi": "scared",
+            "gaya": "whispering",
+            "tekanan": [
+              "cuma perut aku"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "gemetar",
+              "ekspresi": "takut"
+            }
+          ],
+          "sfx": [
+            {
+              "id": "deg",
+              "pada": "akhir"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a02",
+      "latar": "ruang-tamu",
+      "suasana": "siang",
+      "musik": "santai",
+      "pemain": [
+        {
+          "karakter": "bimo",
+          "posisi": "kiri"
+        },
+        {
+          "karakter": "nek-ipah",
+          "posisi": "tengah"
+        },
+        {
+          "karakter": "raka",
+          "posisi": "balik-pintu"
+        }
+      ],
+      "shot": [
+        {
+          "kamera": "berdua",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Nek, aku pulang! Kuenya boleh aku makan sekarang?",
+            "emosi": "excited",
+            "gaya": "energetic",
+            "tekanan": [
+              "Kuenya"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "menunjuk",
+              "ekspresi": "senang"
+            },
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "lipat-tangan",
+              "ekspresi": "datar",
+              "pada": "akhir"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:nek-ipah",
+          "dialog": {
+            "karakter": "nek-ipah",
+            "teks": "Tangan bekas main bola begitu? Cuci dulu, Nak.",
+            "emosi": "confident",
+            "gaya": "relaxed",
+            "tekanan": [
+              "Cuci dulu"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "bicara",
+              "ekspresi": "datar"
+            }
+          ]
+        },
+        {
+          "kamera": "lebar",
+          "dialog": {
+            "karakter": "nek-ipah",
+            "teks": "Nenek ke warung sebentar. Jangan disentuh, ya.",
+            "emosi": "happy",
+            "gaya": "relaxed",
+            "tekanan": [
+              "Jangan disentuh"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "jalan",
+              "ekspresi": "senang",
+              "ke": "kanan"
+            },
+            {
+              "karakter": "bimo",
+              "gerakan": "menunduk",
+              "ekspresi": "malu"
+            }
+          ]
+        },
+        {
+          "kamera": "rendah",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Tangan kotor sedikit doang, kok. Siapa yang tahu?",
+            "emosi": "mischievous",
+            "gaya": "playful",
+            "tekanan": [
+              "sedikit doang"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "lari",
+              "ekspresi": "sinis",
+              "ke": "sofa-kiri"
+            }
+          ],
+          "sfx": [
+            {
+              "id": "wus"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:bimo",
+          "durasi": 1.5,
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "mengintip",
+              "ekspresi": "senang"
+            }
+          ]
+        },
+        {
+          "kamera": "lebar",
+          "dialog": {
+            "karakter": "raka",
+            "teks": "Lu ngapain ngumpet di balik sofa?",
+            "emosi": "sarcastic",
+            "gaya": "relaxed",
+            "tekanan": [
+              "ngumpet"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "raka",
+              "gerakan": "jalan",
+              "ekspresi": "sinis",
+              "ke": "tengah"
+            },
+            {
+              "karakter": "bimo",
+              "gerakan": "kaget",
+              "ekspresi": "panik",
+              "pada": "akhir"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:bimo",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Ssst! Nih, buat lu satu. Kita impas.",
+            "emosi": "nervous",
+            "gaya": "whispering",
+            "tekanan": [
+              "impas"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "bicara",
+              "ekspresi": "panik"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a03",
+      "latar": "ruang-tamu",
+      "suasana": "malam",
+      "musik": "tegang",
+      "pemain": [
+        {
+          "karakter": "bimo",
+          "posisi": "sofa-kiri"
+        },
+        {
+          "karakter": "nek-ipah",
+          "posisi": "tengah"
+        },
+        {
+          "karakter": "raka",
+          "posisi": "balik-pintu"
+        }
+      ],
+      "shot": [
+        {
+          "kamera": "berdua",
+          "dialog": {
+            "karakter": "nek-ipah",
+            "teks": "Kuenya kurang dua. Kamu tahu siapa yang makan?",
+            "emosi": "curious",
+            "gaya": "serious",
+            "tekanan": [
+              "kurang dua"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "menunjuk",
+              "ekspresi": "datar"
+            },
+            {
+              "karakter": "bimo",
+              "gerakan": "duduk",
+              "ekspresi": "takut"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:bimo",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Tikus, Nek. Aduh... tikusnya besar sekali.",
+            "emosi": "nervous",
+            "gaya": "funny",
+            "tekanan": [
+              "Tikus"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "ekspresi": "panik"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:nek-ipah",
+          "dialog": {
+            "karakter": "nek-ipah",
+            "teks": "Tikus yang kukunya penuh tanah lapangan?",
+            "emosi": "sarcastic",
+            "gaya": "relaxed",
+            "tekanan": [
+              "kukunya"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "lipat-tangan",
+              "ekspresi": "sinis"
+            }
+          ]
+        },
+        {
+          "kamera": "lebar",
+          "durasi": 2,
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "gemetar",
+              "ekspresi": "takut"
+            },
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "lipat-tangan",
+              "ekspresi": "sinis"
+            }
+          ],
+          "sfx": [
+            {
+              "id": "plop"
+            }
+          ]
+        },
+        {
+          "kamera": "berdua",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Iya, Nek, aku yang makan. Perutku sakit sekali.",
+            "emosi": "embarrassed",
+            "gaya": "crying",
+            "tekanan": [
+              "aku yang makan"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "menunduk",
+              "ekspresi": "malu"
+            },
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "kaget",
+              "ekspresi": "sedih",
+              "pada": "kata:sakit"
+            }
+          ]
+        },
+        {
+          "kamera": "rendah",
+          "durasi": 1.5,
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "menunduk",
+              "ekspresi": "sedih"
+            },
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "diam",
+              "ekspresi": "sedih"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:nek-ipah",
+          "gerak_kamera": "maju-pelan",
+          "dialog": {
+            "karakter": "nek-ipah",
+            "teks": "Itu kuman dari bola tadi. Ikut masuk lewat jarimu.",
+            "emosi": "confident",
+            "gaya": "serious",
+            "tekanan": [
+              "kuman"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "menunjuk",
+              "ekspresi": "datar"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:bimo",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Berarti kalau cuci tangan dulu, aku nggak begini?",
+            "emosi": "sad",
+            "gaya": "serious",
+            "tekanan": [
+              "cuci tangan"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "ekspresi": "sedih"
+            }
+          ]
+        },
+        {
+          "kamera": "lebar",
+          "dialog": {
+            "karakter": "raka",
+            "teks": "Nek... perut saya juga sakit. Adik saya ikut makan.",
+            "emosi": "scared",
+            "gaya": "nervous",
+            "tekanan": [
+              "Adik saya"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "raka",
+              "gerakan": "jalan",
+              "ekspresi": "takut",
+              "ke": "kanan"
+            },
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "menoleh",
+              "ekspresi": "panik",
+              "pada": "akhir"
+            }
+          ]
+        },
+        {
+          "kamera": "sangat-dekat:nek-ipah",
+          "durasi": 2,
+          "aksi": [
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "kaget",
+              "ekspresi": "panik"
+            }
+          ],
+          "sfx": [
+            {
+              "id": "deg"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "akhir": {
+    "jenis": "rahasia",
+    "teks": "BERSAMBUNG"
+  }
+}

@@ -28,12 +28,12 @@ Wajah dan suara harus searah. **Salah:** `"emosi": "sad"` dengan `"ekspresi": "s
 
 ## Pendengar juga bermain
 
-Orang yang mendengar tidak pernah seperti patung. Beri reaksi di separuh dialog atau lebih:
+Beri reaksi di separuh dialog atau lebih, dengan kamera yang memperlihatkan pendengar: `berdua`, `lebar`, atau `rendah`. Reaksi di balik `dekat` tidak terlihat, jadi tulis di shot sesudahnya:
 
 ```json
 {
   "kamera": "berdua",
-  "dialog": { "karakter": "raka", "teks": "Yang makan kerupuk Nenek itu lu, kan?", "emosi": "sarcastic", "gaya": "relaxed", "tekanan": ["lu"] },
+  "dialog": { "karakter": "raka", "teks": "Yang makan kerupuk tadi itu lu, kan?", "emosi": "sarcastic", "gaya": "relaxed", "tekanan": ["lu"] },
   "aksi": [
     { "karakter": "raka", "gerakan": "menunjuk", "ekspresi": "sinis" },
     { "karakter": "bimo", "gerakan": "garuk-kepala", "ekspresi": "malu", "pada": "kata:lu" }
@@ -59,23 +59,28 @@ Orang yang mendengar tidak pernah seperti patung. Beri reaksi di separuh dialog 
 
 `kata:` hanya berisi **satu** kata, dan hanya di shot yang punya dialog.
 
-## Berjalan dan berlari
+## Gerakan yang punya syarat
 
-- Gerakan `jalan` dan `lari` wajib punya `ke`, berisi posisi tujuan yang ada di latar itu.
-- Posisi tujuan harus kosong.
-- Setelah itu tokoh tetap berada di posisi baru sampai adegan selesai.
-- Pakai kamera `lebar` saat tokoh berjalan.
+| Gerakan | Syarat |
+|---|---|
+| `jalan`, `lari` | Wajib `"ke"`: posisi kosong di latar itu |
+| `duduk` | Posisi yang punya tempat duduk, misalnya `sofa-kiri`. Bertahan sampai `berdiri`, `jalan`, atau `lari` |
+| `mengintip` | Posisi di balik benda, misalnya `tiang` atau `balik-pintu` |
+| `memeluk` | Keduanya sudah berdiri dan satu orang di `tengah`. Salin contoh di panduan `sutradara`, bagian "Berpelukan" |
+| `mengetuk` | Pintu atau dinding ada di samping tokoh |
+| `menelepon`, `memegang-payung`, `naik-motor` | Bendanya harus ada di `daftar_pustaka`. Baca `keterangan` gerakannya |
+
+Nama posisi hanya dari `posisi` latar itu. Panggil `daftar_pustaka` dengan isi `{"jenis": "latar"}`. **Salah:** `"ke": "gang"`. **Benar:** `"ke": "tiang"`.
+
+Sesudah berjalan, tokoh tetap di posisi baru sampai adegan selesai. Pakai kamera `lebar`:
 
 ```json
 { "kamera": "lebar", "durasi": 2, "aksi": [{ "karakter": "raka", "gerakan": "jalan", "ekspresi": "panik", "ke": "tengah" }], "sfx": [{ "id": "wus" }] }
 ```
 
-## Duduk, mengintip, dan memegang benda
+## Memegang benda
 
-- `duduk` hanya di posisi yang punya tempat duduk, misalnya `sofa-kiri`. Tulis di shot pertama adegan. Tokoh tetap duduk sampai diberi `berdiri`, `jalan`, atau `lari`. Begitu juga sesudah `jatuh`.
-- `mengintip` hanya di posisi di balik benda, misalnya `tiang` atau `balik-pintu`.
-- Untuk memegang benda, tulis `"properti": "surat"` di aksi tokoh itu. Benda itu tetap di tangannya sampai adegan selesai atau diambil tokoh lain.
-- `memeluk` dan `mengetuk` punya syarat di `keterangan`. Baca dulu. Yang dipeluk tidak diberi gerakan lain sampai pelukan selesai.
+Tulis `"properti": "surat"` di aksi tokoh itu. Benda itu tetap di tangannya sampai adegan selesai atau diambil tokoh lain.
 
 ## Aturan
 
@@ -87,8 +92,8 @@ Orang yang mendengar tidak pernah seperti patung. Beri reaksi di separuh dialog 
 ## Daftar periksa
 
 - [ ] Setiap pembicara punya `ekspresi` yang searah dengan `emosi`.
-- [ ] Separuh dialog atau lebih ditanggapi pendengar.
-- [ ] Setiap `jalan` dan `lari` punya `ke`.
+- [ ] Separuh dialog atau lebih ditanggapi pendengar yang ada di gambar.
+- [ ] Setiap `jalan` dan `lari` punya `ke` dengan posisi dari latar itu.
 - [ ] `duduk` dan `mengintip` di posisi yang tepat.
 - [ ] Setiap `kata:` ada di dialognya.
 

@@ -32,6 +32,7 @@ Mencari satu hal di episode lama, panggil `ingat_cerita`:
 | Tempat | Rumah Nek Ipah berpindah |
 | Pengetahuan | Raka tahu rahasia yang hanya didengar Bimo |
 | Sebutan | Bimo memanggil "Nek" lalu tiba-tiba "Bu" |
+| Nama | Tokoh yang diganti namanya dipanggil dengan nama lama |
 | Waktu | Episode lalu malam hujan, episode ini langsung siang tanpa keterangan |
 
 Tidak cocok dengan garis besar? Jangan diam-diam mengubahnya. Tanyakan pemilik.
@@ -49,10 +50,10 @@ Kilas balik harus **mengubah arti** kejadian sekarang. Paling banyak satu per ep
 
 ## Cara menulisnya
 
-1. Cari adegan aslinya dengan `ingat_cerita`. Catat nomor episode dan id adegannya.
+1. Cari adegan aslinya dengan `ingat_cerita`. Catat nomor episode dan id adegannya. Lalu baca naskah aslinya: panggil `ingat_cerita` dengan isi `{"naskah": 1}`, dengan nomor episode itu.
 2. Di adegan sekarang, beri pemicu: benda, bunyi, atau kalimat. Tokoh memegang kunci, lalu masuk ke kenangan.
 3. Buat adegan baru dengan `kilas_balik` yang menunjuk adegan asli.
-4. Pakai latar, tokoh, dan posisi yang **sama** dengan adegan asli.
+4. Pakai latar, tokoh, posisi, dan dialog yang **sama** dengan naskah asli. Jangan menulisnya dari ingatan.
 5. Kembali ke masa sekarang dengan adegan baru. Tokoh harus berubah karena kenangan itu.
 
 ```json

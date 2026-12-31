@@ -29,7 +29,8 @@ Urutkan dari atas. Lewati yang sudah terjawab.
 | 3 | Yang dirasakan atau dipelajari di akhir | dibuat menurut genrenya | `pesanAkhir` |
 | 4 | Pertanyaan khusus genre, lihat tabel berikutnya | dibuat menurut genrenya | `pertanyaanGenre` |
 | 5 | Target jumlah episode | 1. satu, 2. tiga, 3. lima, 4. sepuluh, atau angka lain | `jumlahEpisode` |
-| 6 | Cara episode berakhir | 1. terpotong sebelum terungkap, 2. rahasia baru, 3. pilihan sulit, 4. pertanyaan | `jenisAkhir` |
+| 6 | Cara episode berakhir | 1. terpotong, 2. rahasia baru, 3. pilihan sulit, 4. pertanyaan, 5. bergantian (saran) | `jenisAkhir` |
+| 6b | Akhir episode **terakhir** | "Episode terakhir mau selesai, atau tetap menggantung untuk musim berikutnya?" | `garisBesar` |
 | 7 | Pembawa cerita | 1. dialog, 2. narator, 3. campuran | `pembawa` |
 | 8 | Tempat utama | tempat dari `daftar_pustaka` | `tempat` |
 | 9 | Hal yang tidak boleh muncul | 1. darah, 2. kata kasar, 3. agama atau politik, 4. bebas | `larangan` |
@@ -43,7 +44,30 @@ Pertanyaan nomor 4 menurut genre:
 | Cerita hidup atau cerita nyata | Kisah nyata atau rekaan? Siapa dan apa yang harus disamarkan? |
 | Horor | Seberapa seram? Hantu atau manusia? Batas apa yang tidak boleh dilewati? |
 
-Tiga pertanyaan khusus itu juga ditanyakan satu per satu.
+Pertanyaan khusus itu juga ditanyakan satu per satu.
+
+### Bila kisahnya nyata: samarkan SEBELUM menyimpan apa pun
+
+1. Tanyakan satu per satu: "Siapa dan apa yang harus disamarkan?", lalu "Apakah orang di cerita ini setuju kisahnya dipakai?"
+2. Ganti nama orang, tempat, sekolah, kantor, dan tanggal. Pakai nama samaran itu sejak premis dan `simpan_konsep` pertama.
+3. Jangan menuduh orang sungguhan. Ubah pelakunya menjadi tokoh rekaan atau keadaan.
+4. Jangan memasukkan rincian kisahnya ke pencarian web atau layanan lain.
+
+### Pemilik berkata "menggantung"
+
+| Jenis | Episode berhenti ketika | Contoh |
+|---|---|---|
+| `terpotong` | tepat sebelum sesuatu terungkap | Pintu terbuka, lalu gelap |
+| `rahasia` | fakta baru mengubah arti cerita | Surat itu ternyata tulisan Bapak |
+| `pilihan` | tokoh harus memilih dua hal yang berat | Menolong teman atau menepati janji |
+| `pertanyaan` | satu hal belum terjawab | Di mana Nenek sekarang? |
+
+Pakai jenis yang berganti-ganti. Empat episode yang semuanya `terpotong` terasa sama.
+
+**Episode terakhir:** kata pemilik yang menentukan. Jangan memutuskan sendiri.
+
+- "Selesai": semua pertanyaan dijawab. Akhirnya `tuntas`.
+- "Tetap menggantung": server menganggap episode bernomor terakhir harus `tuntas`. Jadi isi `jumlahEpisode` **satu lebih banyak**, dan tulis garis besar tambahan itu sebagai pembuka musim berikutnya. Jelaskan ini ke pemilik.
 
 ### Benar dan salah
 
@@ -70,6 +94,7 @@ Tulis setiap premis dalam 2 kalimat dengan pola ini:
 
 - Ketiganya harus berbeda **masalahnya**, bukan hanya judulnya.
 - Beri nomor 1-3, sebutkan saranmu, lalu tunggu pilihan pemilik.
+- Pilihan itu **bukan** persetujuan konsep. Garis besarnya belum ada.
 
 ## Langkah 4: tulis garis besar semua episode
 
@@ -79,15 +104,15 @@ Satu teks per episode. Pakai pola ini:
 
 Aturan rantai:
 
-1. Setiap episode punya **satu** masalah.
+1. Setiap episode punya **satu** masalah dan **satu kejadian**: siapa berbuat apa, lalu akibatnya. "Bimo belajar tentang kuman" bukan kejadian. "Bimo makan kue curian dengan tangan kotor" kejadian.
 2. Setiap episode, kecuali yang terakhir, berakhir dengan pertanyaan terbuka.
 3. Episode berikutnya **menjawab** pertanyaan itu, lalu membuka yang baru.
-4. Episode terakhir menjawab semuanya dan tidak membuka pertanyaan baru.
+4. Episode terakhir menjawab semuanya, kecuali pemilik meminta tetap menggantung.
 5. Edukasi: jangan menahan fakta penting untuk keselamatan sampai episode berikutnya.
 
 **Benar:**
 
-- Episode 1. Masalah: Bimo menemukan surat dengan tulisan tangannya sendiri. Terjawab: surat itu memperingatkan soal Raka. Akhir: siapa yang duduk di sebelah Bimo?
+- Episode 1. Masalah: dompet Raka ditemukan basah di depan pintu, padahal Raka duduk kering di rumah. Terjawab: Raka yang asli masih di luar. Akhir: siapa yang duduk di sebelah Bimo?
 - Episode 2. Masalah: dua Raka sama-sama mengaku asli. Terjawab: yang duduk di sebelah Bimo adalah peniru. Akhir: di mana peniru itu selama ini tinggal?
 
 **Salah:**
@@ -115,7 +140,7 @@ Panggil `simpan_konsep`:
   "tempat": "ruang tamu dan gang malam",
   "larangan": ["darah", "kata kasar"],
   "garisBesar": [
-    "Masalah: Bimo menemukan surat dengan tulisan tangannya sendiri. Terjawab: surat itu memperingatkan soal Raka. Akhir: siapa yang duduk di sebelah Bimo?",
+    "Masalah: dompet Raka ditemukan basah di depan pintu, padahal Raka duduk kering di rumah. Terjawab: Raka yang asli masih di luar. Akhir: siapa yang duduk di sebelah Bimo?",
     "Masalah: dua Raka sama-sama mengaku asli. Terjawab: peniru itu butuh undangan untuk masuk, dan Bimo yang mengundangnya. Akhir: tuntas, Raka asli pulang."
   ]
 }
@@ -125,13 +150,14 @@ Banyaknya isi `garisBesar` harus sama dengan `jumlahEpisode`.
 
 ## Langkah 6: minta persetujuan
 
-Tunjukkan judul dan garis besar sebagai daftar biasa. Tanyakan: "Apakah garis besar ini sudah setuju, atau ada yang diubah?" Lalu berhenti dan tunggu.
+Tunjukkan judul dan garis besar sebagai daftar biasa. Tanyakan persis: **"Setuju dengan garis besar ini?"** Lalu berhenti dan tunggu.
 
-## Bila kisahnya nyata
-
-- Ganti nama orang, tempat, sekolah, kantor, dan tanggal.
-- Jangan menuduh orang sungguhan berbuat jahat. Ubah pelakunya menjadi tokoh rekaan.
-- Tanyakan: "Apakah orang di cerita ini setuju kisahnya dipakai?" Bila belum, samarkan lebih jauh.
+| Jawaban pemilik | Catat sebagai persetujuan? |
+|---|---|
+| "ya", "oke", "setuju", "lanjut" **sesudah** pertanyaan itu | Ya |
+| "Premis nomor 1", "yang ketiga saja" | **Tidak.** Itu memilih premis. Tulis garis besarnya dulu |
+| Jawaban wawancara, misalnya "remaja" atau "3 episode" | **Tidak** |
+| "Setuju, tapi episode 3 harus selesai" | **Belum.** Ubah dulu, tunjukkan, tanyakan lagi |
 
 ## Daftar periksa
 
@@ -141,6 +167,8 @@ Tunjukkan judul dan garis besar sebagai daftar biasa. Tanyakan: "Apakah garis be
 - [ ] Pemilik memilih satu dari 3 premis.
 - [ ] Setiap episode sebelum yang terakhir berakhir dengan pertanyaan.
 - [ ] Setiap pertanyaan itu dijawab episode berikutnya.
-- [ ] Kisah nyata sudah disamarkan.
+- [ ] Akhir episode terakhir mengikuti kata pemilik.
+- [ ] Kisah nyata sudah disamarkan sebelum `simpan_konsep` pertama.
+- [ ] Persetujuan diambil dari jawaban atas "Setuju dengan garis besar ini?", bukan dari pilihan premis.
 
 Berikutnya: panduan `gaya`.

@@ -11,19 +11,23 @@ Jawab dengan jujur. Bila ada satu "tidak", perbaiki dulu.
 1. Bila penonton hanya melihat 3 detik pertama, apakah ia ingin tahu lanjutannya?
 2. Bisakah masalahnya diceritakan dalam satu kalimat?
 3. Bila nama tokoh dihapus dari dialog, apakah masih jelas siapa yang bicara?
-4. Apakah ada yang **berubah** di setiap adegan?
+4. Bila suaranya dimatikan, apakah masih terlihat ada yang **terjadi**?
 5. Apakah kejutannya sudah punya petunjuk di awal?
 6. Apakah baris terakhir membuat penonton menebak-nebak?
+7. Kisah nyata: apakah nama orang, tempat, sekolah, dan kantor sudah diganti?
 
 ## Sebelum mengirim: periksa isian
 
-- [ ] 13-15 baris dialog, 30-60 huruf per baris, tidak ada yang lebih dari 90.
+- [ ] 13-15 baris dialog, 25-50 huruf per baris, tidak ada yang lebih dari 90. Jumlahnya 62-75 detik.
+- [ ] Minimal 2 adegan, dan ada benda yang dipakai atau tokoh yang datang atau pergi.
+- [ ] Tokoh yang diganti namanya selalu disebut dengan nama barunya.
+- [ ] Tidak ada gue atau lu kepada orang yang lebih tua.
 - [ ] Baris pertama bukan sapaan.
 - [ ] Setiap dialog punya `emosi`, `gaya`, dan `tekanan`.
 - [ ] Minimal 4 emosi, 4 jenis kamera, dan 4 gerakan berbeda.
 - [ ] Tidak ada kamera sama persis berturut-turut.
-- [ ] Separuh dialog ditanggapi pendengar.
-- [ ] Ada 2-4 shot tanpa dialog dengan `durasi`.
+- [ ] Separuh dialog ditanggapi pendengar yang ada di gambar.
+- [ ] Ada 3-4 shot tanpa dialog dengan `durasi`.
 - [ ] Setiap adegan punya `musik`, kecuali yang sengaja hening.
 - [ ] Bunyi hujan, angin, dan guntur tidak ditulis di `sfx`.
 - [ ] `akhir.jenis` sesuai: `tuntas` hanya untuk episode terakhir.
@@ -46,7 +50,7 @@ Isi `kesalahan`:
 - `lokasi`: letaknya. `adegan[0].shot[2].kamera` berarti adegan **pertama**, shot **ketiga**, bagian `kamera`. Hitungan mulai dari 0.
 - `pesan`: apa yang salah.
 - `perbaikan`, hanya di macam kedua: apa yang harus diisi.
-- `potong`, hanya di macam kedua: berapa nilai yang hilang. Perbaiki yang terbesar dulu.
+- `potong`, hanya di macam kedua: berapa nilai yang hilang. 26 atau 30 berarti kesalahan besar: perbaiki lebih dulu.
 
 Langkah:
 
@@ -55,17 +59,31 @@ Langkah:
 3. Kirim lagi naskah **lengkap**.
 4. Ditolak tiga kali? Baca panduan `contoh-lucu`, `contoh-horor`, atau `contoh-kisah`, lalu susun ulang.
 
+### Pemilik menyukai naskah yang nilainya kurang
+
+Nilai boleh dikalahkan pemilik. Bentuk yang salah ("Naskah ditolak") tidak.
+
+1. Perbaiki dulu dan kirim lagi. Sesudah penolakan kedua, `tanya_pemilik` berisi pertanyaannya.
+2. Tunjukkan dialognya, sampaikan pertanyaan itu, lalu **berhenti dan tunggu**.
+3. Pemilik menjawab "simpan apa adanya"? Kirim `simpan_naskah` lagi dengan naskah yang sama, ditambah `"kata_pemilik": "<salin kata-kata pemilik di chat>"`.
+4. Naskahnya tetap harus disetujui dengan `catat_persetujuan` jenis `naskah`.
+
+Jangan menawarkannya untuk menghindari perbaikan.
+
 ## Cara memperbaiki yang benar
 
 Memperbaiki angka saja tidak memperbaiki cerita.
 
 | Pesan | Perbaikan asal-asalan (salah) | Perbaikan sungguhan (benar) |
 |---|---|---|
+| Tidak ada peristiwa, hanya obrolan | Menambah benda yang tidak dipakai | Ubah penjelasan menjadi kejadian: tokoh berbuat, lalu menanggung akibatnya. Lihat bagian "Peristiwa" di panduan `penulis-cerita` |
 | Tidak ada pancingan | Menambah bunyi `deg` pada sapaan | Buang sapaan. Mulai dari baris yang berisi masalah |
-| Kamera monoton | Mengganti kamera secara acak | Tanyakan "apa yang harus dilihat penonton di sini?" untuk tiap shot |
+| Kamera monoton | Mengganti kamera secara acak | Ubah sebanyak yang disebut `perbaikan`. Tanyakan "apa yang harus dilihat penonton di sini?" |
 | Emosi datar | Memberi emosi bergiliran | Cari titik perubahan: tenang, lalu curiga, lalu takut |
 | Tokoh kurang bergerak | Memberi `kaget` di semua shot | Beri gerakan yang menjawab isi dialog |
-| Lawan bicara seperti patung | Menambah ekspresi `datar` | Bayangkan kamu yang mendengar kalimat itu. Wajahmu bagaimana? |
+| Lawan bicara seperti patung | Menambah reaksi di shot `dekat` pembicara, jadi tidak terlihat | Pakai `berdua` atau `lebar`, atau shot reaksi sesudahnya |
+| Masih memakai nama lama | Mengganti satu baris saja | Ganti di semua baris yang disebut, juga di `tekanan` |
+| gue atau lu kepada orang tua | Menghapus "Nek" | Ganti menjadi "aku" atau "saya" |
 | Kurang baris dialog | Mengulang kalimat yang sama | Tambah satu halangan baru |
 | Terlalu lama | Menghapus shot reaksi | Hapus baris yang tidak mengubah keadaan |
 | Harus menggantung | Menambah "Apa yang terjadi selanjutnya?" | Buka satu fakta baru yang menimbulkan pertanyaan tertentu |
@@ -75,8 +93,14 @@ Memperbaiki angka saja tidak memperbaiki cerita.
 
 ## Bila naskah diterima
 
-1. Lihat `nilai` dan `boleh_diperbaiki`. Bila ada isinya dan perbaikannya mudah, perbaiki dan kirim lagi satu kali.
-2. Lihat `perkiraan_detik`. Sasarannya 60-75.
+1. Lihat dua daftar ini. Kirim perbaikannya **satu kali** saja, lalu lanjut:
+
+| Isi jawaban | Artinya |
+|---|---|
+| `sebaiknya_diperbaiki` | Memotong nilai. Perbaiki semuanya |
+| `boleh_dibiarkan` | Saran tanpa potongan. Perbaiki bila cocok, boleh dibiarkan bila disengaja |
+
+2. Lihat `perkiraan_detik`. Sasarannya 62-75.
 3. Tunjukkan dialognya kepada pemilik seperti ini, **bukan** JSON:
 
 > **Episode 1: Siapa yang Memakannya?**

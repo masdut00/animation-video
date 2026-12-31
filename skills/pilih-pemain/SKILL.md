@@ -25,7 +25,7 @@ description: Pakai saat memilih tokoh cerita, mengganti nama tokoh, mengganti su
 ```
 
 5. Tawarkan susunan bernomor dan saranmu. Tanyakan juga apakah ada nama yang ingin diganti. **Berhenti dan tunggu.**
-6. Simpan daftar **lengkap** dengan `atur_pemain`. Nama boleh berubah, id tidak boleh.
+6. Simpan daftar **lengkap** dengan `atur_pemain`. Nama boleh berubah, id tidak boleh. Nama lama dan panggilan pendeknya tidak dipakai lagi di dialog mana pun.
 7. Tanyakan persetujuan. Hanya setelah pemilik setuju di chat: `catat_persetujuan` jenis `pemain`, dengan kata-kata pemilik.
 
 Jangan pernah meminta kunci API lewat chat.

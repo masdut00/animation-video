@@ -33,6 +33,10 @@ Untuk menyimpan pilihan pemilik, panggil `simpan_konsep`:
 { "gaya": { "subtitle_warna": "kuning", "subtitle_ukuran": "sedang", "suasana": "siang" } }
 ```
 
+## Pemilik berkata "bawaan", "terserah", atau "yang biasa"
+
+Tetap harus disimpan. Pakai baris genre-nya di tabel, warna pertama. Panggil `simpan_konsep` dengan bentuk di atas, sebutkan isinya dalam satu kalimat, lalu tanyakan: "Gaya ini sudah setuju?" "Ya, bawaan saja" sebagai jawaban atas pertanyaan itu sudah cukup untuk `catat_persetujuan` jenis `gaya`.
+
 ## Yang perlu diketahui
 
 - `suasana` di sini hanya bawaan. Setiap adegan di naskah boleh menulis `suasana` sendiri.
@@ -43,7 +47,7 @@ Untuk menyimpan pilihan pemilik, panggil `simpan_konsep`:
 
 ## Daftar periksa
 
-- [ ] Pemilik melihat minimal dua gambar.
+- [ ] Pemilik melihat minimal dua gambar, kecuali ia memilih bawaan.
 - [ ] Pilihan yang disimpan sama dengan jawaban pemilik.
 - [ ] Persetujuan dicatat dengan kata-kata pemilik.
 

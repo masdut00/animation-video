@@ -18,7 +18,7 @@ description: Pakai setelah konsep cerita disetujui, atau saat pemilik ingin meng
 ```
 
 3. Tunjukkan gambarnya dengan nomor 1 dan 2. Sebutkan saranmu. **Berhenti dan tunggu.**
-4. Simpan pilihannya dengan `simpan_konsep` bagian `gaya`.
+4. Simpan pilihannya dengan `simpan_konsep` bagian `gaya`. Pemilik berkata "bawaan" atau "terserah"? Tetap simpan, dengan pilihan di panduan untuk genrenya.
 5. Tanyakan persetujuan. Hanya setelah pemilik setuju di chat: `catat_persetujuan` jenis `gaya`, dengan kata-kata pemilik.
 
 Jangan pernah meminta kunci API lewat chat.

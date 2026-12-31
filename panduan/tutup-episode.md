@@ -6,10 +6,11 @@ Catatan ini adalah satu-satunya ingatan cerita. Yang tidak dicatat akan terlupak
 
 ## Langkah
 
-1. Beri tahu pemilik letak video akhirnya.
-2. Baca lagi naskah episode ini, adegan demi adegan.
-3. Isi catatan menurut tabel.
-4. Panggil `tutup_episode`.
+1. Beri tahu pemilik letak video akhirnya. Tanyakan satu kali: "Videonya sudah pas? Sesudah ditutup, episode ini tidak bisa diubah lagi."
+2. **Berhenti dan tunggu.** Jawaban "oke, tutup" sudah cukup. Tidak perlu `catat_persetujuan`. Ada yang diubah? Jangan ditutup: ikuti panduan `persetujuan`.
+3. Baca lagi naskah yang tersimpan, adegan demi adegan. Panggil `ingat_cerita` dengan isi `{"naskah": 1}`, dengan nomor episodenya.
+4. Isi catatan menurut tabel.
+5. Panggil `tutup_episode`.
 
 | Isi | Cara mengisi | Contoh |
 |---|---|---|
@@ -52,6 +53,7 @@ Panggil `tutup_episode`:
 
 ## Daftar periksa
 
+- [ ] Pemilik sudah menonton video akhir dan menjawab boleh ditutup.
 - [ ] Setiap adegan penting punya satu kejadian.
 - [ ] Tokoh dan barang di kejadian itu tertulis.
 - [ ] Pertanyaan yang sudah terjawab masuk `dijawab`.

@@ -42,7 +42,7 @@ Baca ini saat mengisi `emosi` dan `gaya`, dan sebelum memanggil `buat_suara`: ca
 
 ### Jeda
 
-- Titik dan koma memberi jeda pendek: "Kuncinya hilang. Lagi."
+- Titik dan koma memberi jeda pendek: "Sepedanya hilang. Lagi."
 - Tiga titik memberi ragu: "Itu... bukan gue."
 - Jeda lebih dari satu detik: jangan ditulis di teks. Buat shot tanpa dialog dengan `"durasi": 1.5`.
 
@@ -110,7 +110,7 @@ Suara memakai kredit ElevenLabs milik pemilik. **Pemilik harus tahu jumlahnya se
 
 ### Bila pemilik keberatan dengan biayanya
 
-Pendekkan dialog dengan `simpan_naskah`. Baris yang tidak berubah tidak direkam ulang.
+Pendekkan dialog dengan `simpan_naskah`. Hanya baris yang teks, `emosi`, `gaya`, atau suaranya berubah yang direkam lagi. Memindah, menyisipkan, atau menghapus shot tidak memakai kredit.
 
 ## Daftar periksa
 

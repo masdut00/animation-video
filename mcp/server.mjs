@@ -109,7 +109,7 @@ function langkahCerita() {
       if (belumIngat(ep)) return arah('ingat_cerita', `Baca ingatan episode sebelumnya sebelum menulis naskah episode ${ep}.`, { contoh: {} });
       const ada = bacaJson(fileNaskah(ep));
       // jenis akhir tidak cocok lagi dengan jumlah episode: naskah yang ada tinggal dibetulkan
-      return arah('simpan_naskah', ada ? pesan : `Tulis naskah episode ${ep}, lalu simpan dengan simpan_naskah. Contoh ini hanya bentuk satu adegan dan ditolak bila dikirim apa adanya: satu episode berisi 11-16 baris dialog pendek dan 60-75 detik.`, ada ? { contoh: { naskah: { ...ada, akhir: contohAkhir(s, ep) } } } : {});
+      return arah('simpan_naskah', ada ? pesan : `Tulis naskah episode ${ep}, lalu simpan dengan simpan_naskah. Contoh ini hanya bentuk satu adegan dan ditolak bila dikirim apa adanya: satu episode berisi 11-16 baris dialog pendek dan 62-75 detik, dengan satu kejadian yang terlihat.`, ada ? { contoh: { naskah: { ...ada, akhir: contohAkhir(s, ep) } } } : {});
     }
     case 'suara': case 'preview': return arah('buka_preview', `Suara episode ${ep} sudah lengkap. Buat preview dengan buka_preview.`, { contoh: { episode: ep } });
     case 'render': return arah('render_episode', pesan, { contoh: { episode: ep } });

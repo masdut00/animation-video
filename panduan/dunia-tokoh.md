@@ -13,7 +13,7 @@ Baca ini sebelum memanggil `atur_pemain`: cara memilih tokoh, mengganti nama, me
 
 ## Langkah
 
-1. Panggil `daftar_pustaka` dengan isi `{"jenis": "karakter"}`. Baca `sifat` setiap tokoh.
+1. Panggil `daftar_pustaka` dengan isi `{"jenis": "karakter"}`. Baca `sifat` setiap tokoh, juga `gaya_bicara` dan `contoh_dialog` bila ada: di situ logat dan panggilannya.
 2. Panggil `daftar_pustaka` dengan isi `{}`. Lihat daftar latar. Bila ada bagian `dunia`, di situ tertulis pemilik tiap rumah dan tetangganya.
 3. Pilih 2-4 tokoh. Setiap tokoh harus punya tugas dalam cerita. Lihat tabel di bawah.
 4. Tunjukkan gambar tokoh kepada pemilik dengan `contoh_gambar`, satu per satu.
@@ -27,7 +27,7 @@ Baca ini sebelum memanggil `atur_pemain`: cara memilih tokoh, mengganti nama, me
 | Yang tahu rahasia | tua, ramah, jeli, atau pendiam |
 | Yang bercerita di awal | tokoh bertanda `hanya_suara` |
 
-Dua tokoh dengan sifat yang sama membuat dialog datar. Pilih yang berlawanan.
+Dua tokoh dengan sifat yang sama membuat dialog datar. Pilih yang berlawanan. Jangan selalu memakai Bimo, Raka, dan Nek Ipah: baca seluruh daftar, lalu pilih yang cocok dengan ceritanya.
 
 ## Panggilan lengkap
 
@@ -51,6 +51,14 @@ Menyimpan pemain, panggil `atur_pemain`:
 **Benar:** nama diganti menjadi "Joko", naskah tetap menulis `"karakter": "bimo"`, dan dialog menyebut "Joko".
 
 **Salah:** naskah menulis `"karakter": "joko"`. Id itu tidak ada, jadi naskah ditolak.
+
+**Salah:** Raka tetap memanggil "Bim". Nama lama dan panggilan pendeknya harus hilang dari dialog, `tekanan`, judul, dan `akhir.teks`. Naskah yang masih memakainya ditolak.
+
+### Mengganti pemain belakangan
+
+- Tokoh atau suara berubah: persetujuan `pemain` gugur. Minta lagi.
+- Nama berubah: ganti juga di naskah yang sudah tersimpan. Naskahnya berubah, jadi persetujuan `naskah` gugur juga.
+- Tidak menulis `pemain_khusus` berarti tokoh tambahan yang lama **tetap ada**. Untuk menghapus semuanya, kirim `"pemain_khusus": []`.
 
 ## Tokoh tambahan
 
@@ -82,6 +90,7 @@ Panggil `atur_pemain`:
 - [ ] Semua id diambil dari `daftar_pustaka`.
 - [ ] Ada 2-4 tokoh dengan sifat berbeda.
 - [ ] Pemilik melihat gambarnya dan ditanya soal nama.
+- [ ] Nama lama tidak dipakai lagi di dialog mana pun.
 - [ ] Daftar yang dikirim lengkap, termasuk narator bila dipakai.
 - [ ] Persetujuan dicatat dengan kata-kata pemilik.
 

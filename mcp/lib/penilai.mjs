@@ -102,11 +102,11 @@ export function nilaiNaskah(sb, catalog, nama = {}) {
   const lama = Math.round(detik);
   if (bicara.length < 11) lapor(bicara.length < 8 ? FATAL : 10, 'adegan', `Hanya ada ${bicara.length} baris dialog, perlu 11-16.`, `Tambah ${11 - bicara.length} shot berdialog: tokoh lain membantah, bertanya, atau menemukan hal baru. Jangan mengulang isi yang sama.`);
   else if (bicara.length > 18) lapor(bicara.length > 22 ? 26 : 10, 'adegan', `Ada ${bicara.length} baris dialog, sebaiknya 11-16.`, 'Hapus baris yang tidak mengubah keadaan, atau pindahkan ke episode berikutnya.');
-  if (detik <= 52) lapor(26, 'adegan', `Perkiraan durasi ${lama} detik. Video 50 detik atau kurang ditolak, padahal suaranya sudah dibayar.`, `Tambah sekitar ${Math.ceil((62 - detik) / 4)} shot berdialog 40-55 huruf. Sasaran 62-75 detik.`);
-  else if (detik < 57) lapor(5, 'adegan', `Perkiraan durasi ${lama} detik, sasaran 62-75.`, 'Tambah satu atau dua shot berdialog 40-55 huruf.');
+  if (detik <= 52) lapor(26, 'adegan', `Perkiraan durasi ${lama} detik. Video 50 detik atau kurang ditolak, padahal suaranya sudah dibayar.`, `Tambah sekitar ${Math.ceil((62 - detik) / 4)} shot berdialog 40-50 huruf. Sasaran 62-75 detik.`);
+  else if (detik < 57) lapor(5, 'adegan', `Perkiraan durasi ${lama} detik, sasaran 62-75.`, 'Tambah satu atau dua shot berdialog 40-50 huruf.');
   else if (detik > 82) lapor(detik > 95 ? 26 : 8, 'adegan', `Perkiraan durasi ${lama} detik, sasaran 62-75.`, 'Pendekkan dialog yang panjang atau hapus shot yang tidak mengubah keadaan.');
   const panjang = bicara.filter((s) => s.dialog.teks.length > 90);
-  if (panjang.length) lapor(Math.min(15, 4 * panjang.length), `${panjang[0].lok}.dialog.teks`, `${panjang.length} dialog lebih dari 90 huruf. Yang pertama ${panjang[0].dialog.teks.length} huruf.`, 'Bagi menjadi dua shot dengan kamera berbeda, masing-masing 30-60 huruf.');
+  if (panjang.length) lapor(Math.min(15, 4 * panjang.length), `${panjang[0].lok}.dialog.teks`, `${panjang.length} dialog lebih dari 90 huruf. Yang pertama ${panjang[0].dialog.teks.length} huruf.`, 'Bagi menjadi dua shot dengan kamera berbeda, masing-masing 25-50 huruf.');
   const sudah = new Set(), kembar = bicara.filter((s) => {
     const isi = s.dialog.teks.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(), ada = sudah.has(isi);
     sudah.add(isi);
@@ -192,15 +192,18 @@ export function nilaiNaskah(sb, catalog, nama = {}) {
 
   let patung = 0;
   sb.adegan.forEach((adegan, a) => {
+    const titik = catalog.latar.get(adegan.latar ?? sb.latar_default)?.titik ?? {};
     const isi = shots.filter((s) => s.adegan === adegan), mulai = isi[0].dari, habis = isi.at(-1).dari + isi.at(-1).lama;
-    adegan.pemain.forEach(({ karakter }, i) => {
-      const waktu = [mulai, ...isi.filter((s) => s.dialog?.karakter === karakter || s.aksi.some((x) => x.karakter === karakter)).map((s) => s.dari), habis];
+    adegan.pemain.forEach(({ karakter, posisi }, i) => {
+      const tampil = isi.filter((s) => s.dialog?.karakter === karakter || s.aksi.some((x) => x.karakter === karakter)).map((s) => s.dari);
+      // yang menunggu di balik pintu belum terlihat, jadi boleh masuk belakangan
+      const waktu = [...(titik[posisi]?.lewat && tampil.length ? [] : [mulai]), ...tampil, habis];
       const diam = Math.max(...waktu.slice(1).map((w, j) => w - waktu[j]));
       if (diam > 18 && patung++ < 3) lapor(5, `adegan[${a}].pemain[${i}]`, `"${karakter}" sekitar ${Math.round(diam)} detik tidak bicara dan tidak bergerak.`, `Beri "aksi" di tengah adegan, misalnya {"karakter": "${karakter}", "gerakan": "lipat-tangan", "ekspresi": "datar"}, atau hapus dari "pemain".`);
     });
 
     // posisi dilacak karena duduk dan mengintip hanya masuk akal di titik tertentu
-    const titik = catalog.latar.get(adegan.latar ?? sb.latar_default)?.titik ?? {}, di = new Map(adegan.pemain.map((p) => [p.karakter, p.posisi]));
+    const di = new Map(adegan.pemain.map((p) => [p.karakter, p.posisi]));
     const sembunyi = Object.keys(titik).filter((k) => titik[k].lapisan === 'belakang-benda');
     for (const s of isi) {
       s.aksi.forEach((x, i) => {

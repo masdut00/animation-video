@@ -2,6 +2,18 @@
 
 Baca ini saat mengisi `kamera` dan `gerak_kamera`: shot mana untuk tujuan apa, dan kapan menggantinya.
 
+## Bentuk yang benar
+
+| `kamera` | Pakai sasaran? | Tulis persis begini |
+|---|---|---|
+| `lebar`, `rendah`, `atas` | Tidak | `"kamera": "rendah"` |
+| `berdua` | Tidak. Butuh minimal 2 pemain | `"kamera": "berdua"` |
+| `dekat`, `sangat-dekat` | Ya, id tokoh yang wajahnya dilihat | `"kamera": "dekat:bimo"` |
+| `bahu` | Ya, id **pendengar** | `"kamera": "bahu:raka"` |
+| `detail` | Ya, id benda | `"kamera": "detail:surat"` |
+
+**Salah:** `"rendah:bimo"`, `"berdua:raka"`, `"detail"` tanpa benda.
+
 ## Jika adegan begini, pakai ini
 
 | Yang ingin dirasakan penonton | `kamera` |
@@ -26,8 +38,9 @@ Baca ini saat mengisi `kamera` dan `gerak_kamera`: shot mana untuk tujuan apa, d
 3. Satu jenis paling banyak separuh dari semua shot.
 4. `sangat-dekat` hanya 1-3 kali per episode. Simpan untuk momen terkuat.
 5. `detail` dipakai saat benda **pertama kali** penting. Beri benda itu ke tangan tokoh lewat `"properti"` di shot yang sama.
-6. `bahu:<tokoh>` menampilkan punggung tokoh itu. Isi dengan **pendengar**, bukan pembicara.
-7. `berdua` dan `bahu` butuh minimal 2 pemain.
+6. `bahu` menampilkan punggung pendengar, dan wajah orang yang **paling dekat** dengannya. Pakai hanya bila pembicara dan pendengar bersebelahan.
+7. Tiga tokoh atau lebih: ragu siapa yang terlihat? Pakai `dekat` pembicara, atau `lebar`.
+8. Reaksi hanya berarti bila tokohnya ada di gambar. `dekat:bimo` tidak memperlihatkan Raka.
 
 **Benar:** Bimo bicara, kamera dari balik bahu Raka:
 
@@ -36,6 +49,14 @@ Baca ini saat mengisi `kamera` dan `gerak_kamera`: shot mana untuk tujuan apa, d
 ```
 
 **Salah:** `"kamera": "bahu:bimo"` saat Bimo yang bicara. Wajahnya tidak terlihat.
+
+Tiga tokoh, dari kiri ke kanan Bimo, Nek Ipah, Raka:
+
+| Yang bicara | Pendengar | Kamera |
+|---|---|---|
+| Nek Ipah | Raka | `bahu:raka` boleh, karena bersebelahan |
+| Bimo | Raka | `dekat:bimo`. Dengan `bahu:raka` yang terlihat adalah Nek Ipah |
+| Bimo | semua | `lebar` |
 
 ## Urutan yang selalu berhasil
 
@@ -75,7 +96,8 @@ Periksa shot yang memakai 3 tokoh atau lebih.
 - [ ] Tidak ada kamera sama persis berturut-turut.
 - [ ] Ada minimal 4 jenis kamera.
 - [ ] Wajah pembicara terlihat di setiap kalimat penting.
-- [ ] `bahu` diisi nama pendengar.
+- [ ] `bahu` diisi nama pendengar yang bersebelahan dengan pembicara.
+- [ ] `lebar`, `rendah`, `atas`, dan `berdua` tanpa sasaran.
 - [ ] `sangat-dekat` paling banyak 3 kali.
 
 Berikutnya: panduan `gerak`.

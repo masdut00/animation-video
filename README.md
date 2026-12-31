@@ -73,7 +73,7 @@ Episode 2 ada di `EP002`, dan seterusnya. Folder `cerita/` **tidak ikut diunggah
 
 ## Biaya
 
-Suara dihitung per huruf: 1 huruf = 1 kredit ElevenLabs. Satu episode memakai sekitar **900 sampai 1.200 kredit** (tanda emosi untuk suara ikut dihitung). Paket Creator berisi 121.000 kredit per bulan. Baris yang tidak berubah tidak dibuat ulang. Sebelum membuat suara, AI memberi tahu jumlah hurufnya dan menunggu izin Anda. Setiap rekam ulang juga memakai kredit dan ditanyakan lagi.
+Suara dihitung per huruf: 1 huruf = 1 kredit ElevenLabs. Satu episode memakai sekitar **900 sampai 1.200 kredit** (tanda emosi untuk suara ikut dihitung). Paket Creator berisi 121.000 kredit per bulan. Rekaman mengikuti dialognya: memindah, menyisipkan, atau menghapus shot tidak memakai kredit. Yang direkam lagi hanya baris yang teks, emosi, gaya, atau suaranya berubah. Sebelum membuat suara, AI memberi tahu jumlah hurufnya dan menunggu izin Anda. Setiap rekam ulang juga memakai kredit dan ditanyakan lagi.
 
 Gambar dan video dibuat di komputer Anda sendiri, tanpa biaya API.
 

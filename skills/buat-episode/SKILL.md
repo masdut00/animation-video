@@ -17,9 +17,10 @@ Pemilik harus menyetujui **naskah**, **biaya suara**, dan **preview**. Setiap ka
 { "topik": "penulis-cerita" }
 ```
 
-4. Tulis dialognya: masalah muncul dalam 3 detik pertama, satu konflik, 13-15 baris pendek (paling banyak 90 huruf), akhir yang menggantung.
-5. Baca panduan `sutradara`, lalu ubah dialog menjadi shot. Kamera berganti setiap 2-5 detik.
+4. Isi **tabel rencana** dari panduan itu lebih dulu: satu kejadian yang terlihat (bukan tanya jawab), 62 detik atau lebih, 4 emosi, 4 kamera. Baru tulis 13-15 baris pendek.
+5. Baca panduan `sutradara`, lalu ubah dialog menjadi shot. Gambar berganti setiap 2-4 detik.
 6. Baca panduan `periksa-naskah`, periksa, lalu kirim dengan `simpan_naskah`. Ditolak? Perbaiki semua isi `kesalahan`, kirim lagi naskah lengkap.
+   Mengubah naskah yang sudah tersimpan: baca dulu dengan `ingat_cerita` isi `{"naskah": 1}`, lalu ubah hanya yang diminta. Persetujuan naskah gugur.
 7. Tunjukkan dialognya sebagai daftar biasa. **Berhenti dan tunggu.**
 8. Hanya setelah pemilik setuju di chat: `catat_persetujuan` jenis `naskah`, dengan kata-kata pemilik.
 
@@ -41,7 +42,8 @@ Pemilik harus menyetujui **naskah**, **biaya suara**, dan **preview**. Setiap ka
 2. Beri pemilik letak `preview.mp4`. Tanyakan pendapatnya. **Berhenti dan tunggu.**
 3. Ada yang diubah? Baca panduan `persetujuan`, bagian "Bila pemilik menolak".
 4. Setuju? `catat_persetujuan` jenis `preview`, lalu `render_episode`, lalu pantau dengan `cek_tugas`.
-5. Beri pemilik letak videonya. Baca panduan `tutup-episode`, lalu catat kejadiannya dengan `tutup_episode`.
+5. Beri pemilik letak videonya. Tanyakan sekali: "Sudah pas untuk ditutup? Sesudah itu tidak bisa diubah lagi." **Berhenti dan tunggu.**
+6. Pemilik menjawab boleh? Baca panduan `tutup-episode`, lalu catat kejadiannya dengan `tutup_episode`. Jawaban itu tidak perlu `catat_persetujuan`.
 
 Jangan pernah meminta kunci API lewat chat.
 
