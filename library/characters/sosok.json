@@ -6,9 +6,9 @@
   "gaya_bicara": "Sangat jarang bicara. Satu sampai tiga kata, berbisik, dan tidak pernah menjelaskan diri.",
   "contoh_dialog": ["Kembalikan...", "Kamu... melihatku?"],
   "badan": {
-    "tinggi": 1.16,
+    "tinggi": 1.12,
     "lebar": 0.9,
-    "kepala": 0.93,
+    "kepala": 0.9,
     "muka": 0.95
   },
   "tanganLepas": true,

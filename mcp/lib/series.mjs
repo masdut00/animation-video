@@ -174,7 +174,9 @@ function tokohKhusus({ id, dasar, nama, ubah: { baju, rambut, tinggi, warna = {}
   for (const k of ['baju', 'kulit']) if (warna[k] && !warna[`${k}2`]) w[`${k}2`] = gelapkan(warna[k]);
   const gaya = rambut ?? asal.rambut;
   if (gaya.startsWith('kerudung')) w.kerudung ??= w.penutup ?? w.baju2;
-  return { ...tokoh, warna: w, rambut: gaya, baju: baju ?? asal.baju, badan: { ...asal.badan, tinggi: tinggi ?? asal.badan.tinggi } };
+  // kepala orang dewasa terlalu besar untuk badan setinggi anak: tangannya tidak sampai
+  const badan = tinggi ? { ...asal.badan, tinggi, kepala: Math.min(asal.badan.kepala, 0.55 + 0.5 * tinggi) } : asal.badan;
+  return { ...tokoh, warna: w, rambut: gaya, baju: baju ?? asal.baju, badan };
 }
 
 // Katalog dengan tokoh cerita ini: nama mengikuti cerita, dan pemain_khusus menjadi tokoh biasa. Id tidak pernah berubah.

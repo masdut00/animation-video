@@ -6,10 +6,9 @@
   "gaya_bicara": "Bahasa anak SD yang semangat: ayo, dong, nih, asyik. Suka melebih-lebihkan.",
   "contoh_dialog": ["Ayo dong, sebentar lagi golnya jadi seratus!", "Aku nggak takut, kok. Kamu duluan, tapi."],
   "badan": {
-    "tinggi": 0.6,
-    "lebar": 0.88,
-    "kepala": 0.87,
-    "muka": 0.98
+    "tinggi": 0.63,
+    "lebar": 0.86,
+    "kepala": 0.82
   },
   "warna": {
     "kulit": "#e0a978",

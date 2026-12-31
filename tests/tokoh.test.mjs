@@ -118,7 +118,7 @@ test('anak ketiga dari pemain_khusus bisa dipakai di storyboard', () => {
   assert.equal(look.warna.kulit, dasar.warna.kulit);
   assert.notEqual(look.warna.baju2, dasar.warna.baju2, 'sisi teduh mengikuti warna baju yang baru');
   assert.deepEqual(look.suara_bawaan, dasar.suara_bawaan);
-  assert.equal(dasar.badan.tinggi, 0.6);
+  assert.equal(dasar.badan.tinggi, 0.63);
   for (const g of katalog.gerakan.keys()) periksaGambar(look, g, 'senang', 1, false);
   // timeline tanpa tokoh khusus tidak berubah bentuknya
   assert.ok(!('looks' in susun(cerita([{ id: 'bimo' }]), ganti(() => {}))));
