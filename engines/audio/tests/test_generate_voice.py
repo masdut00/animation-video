@@ -1,5 +1,6 @@
 """Argumen generate_voice.py yang dipakai server MCP. SDK selalu dipalsukan."""
 
+import hashlib
 import json
 import os
 import shutil
@@ -48,7 +49,8 @@ def test_mcp_arguments(akar, monkeypatch, panggilan, capsys):  # noqa: F811
     shutil.copy(ROOT / "engines/audio/voice_profiles/characters/raka.json", profil / "cerita__raka.json")
     naskah = akar / "dialog.json"
     naskah.write_text(json.dumps({"scene_id": "s", "dialogues": [
-        {"turn_id": t, "character_id": "raka", "text": "Halo."} for t in ("a01-s01", "a01-s02")]}), encoding="utf-8")
+        {"turn_id": t, "character_id": "raka", "text": "Halo.", "catatan": {"teks": "Halo é.", "n": 0.35}}
+        for t in ("a01-s01", "a01-s02")]}), encoding="utf-8")
     keluar = akar / "hasil"
     monkeypatch.setattr(sys, "argv", [
         "generate_voice.py", "--provider", "elevenlabs", "--model", "eleven_v4", "--no-qc",
@@ -60,7 +62,10 @@ def test_mcp_arguments(akar, monkeypatch, panggilan, capsys):  # noqa: F811
     baris = capsys.readouterr().out.splitlines()
     assert [b for b in baris if b.startswith("@@")] == [
         "@@MODEL_ENV eleven_v3", "@@SELESAI a01-s01", "@@SELESAI a01-s02"]
-    assert (keluar / "s_a01-s02_raka.wav").exists()
+    # nama pendek: path Windows dibatasi 260 huruf
+    meta = json.loads((keluar / "a01-s02_raka.meta.json").read_text(encoding="utf-8"))
+    assert meta["catatan"] == {"teks": "Halo é.", "n": 0.35}
+    assert meta["audio_sha256"] == hashlib.sha256((keluar / "a01-s02_raka.wav").read_bytes()).hexdigest()
 
 
 def test_finished_turns_are_announced_before_a_later_failure(akar, monkeypatch, panggilan, capsys):  # noqa: F811
