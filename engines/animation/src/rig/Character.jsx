@@ -1,6 +1,7 @@
 import React, { useId } from 'react';
 import { clamp, lerp } from '../motion.js';
 import { rangka, tinggiPinggul } from './pose.js';
+import { lambai, lentur } from './susulan.js';
 
 const INK = '#1d1a2b';
 const GELAP = '#0a0e1e';
@@ -19,13 +20,14 @@ export const warnai = (hex, cahaya) => {
   return campur(hex, kena, cahaya.kuat);
 };
 
-const lengan = (sx, sy, [ex, ey], sisi, l) => {
+// tekuk = arah siku (-1 kiri, 1 kanan); duluan = siku mendahului tangan; kain = ayunan bukaan lengan baju
+const lengan = (sx, sy, [ex, ey], tekuk, l, duluan, kain) => {
   const dx = ex - sx, dy = ey - sy, d = Math.hypot(dx, dy) || 1;
   const h = Math.sqrt(Math.max(0, l * l - (d * d) / 4)), px = -dy / d, py = dx / d;
-  const k = clamp((px * sisi + py * 0.55) * 3, -1, 1);
-  const cx = sx + dx / 2 + px * h * k * 1.35, cy = sy + dy / 2 + py * h * k * 1.35, q = 0.42;
+  const k = clamp((px * tekuk + py * 0.55) * 3, -1, 1);
+  const cx = sx + dx / 2 + px * h * k * 1.35 + duluan[0], cy = sy + dy / 2 + py * h * k * 1.35 + duluan[1], q = 0.42;
   const ax = lerp(sx, cx, q), ay = lerp(sy, cy, q), bx = lerp(cx, ex, q), by = lerp(cy, ey, q);
-  return { penuh: `M${sx} ${sy}Q${cx} ${cy} ${ex} ${ey}`, kain: `M${sx} ${sy}Q${ax} ${ay} ${lerp(ax, bx, q)} ${lerp(ay, by, q)}` };
+  return { penuh: `M${sx} ${sy}Q${cx} ${cy} ${ex} ${ey}`, kain: `M${sx} ${sy}Q${ax} ${ay} ${lerp(ax, bx, q) + clamp(kain * 0.3, -5, 5)} ${lerp(ay, by, q)}` };
 };
 
 const Mata = ({ x, p, kulit, putih, r }) => {
@@ -61,25 +63,26 @@ const Mulut = ({ p, w }) => {
   );
 };
 
+// Bagian baru cukup melewatkan path-nya ke lentur(d, lambai(yPangkal, yUjung, p.rambut atau p.kain, p.kembang)).
 const RAMBUT = {
   jabrik: ({ p, c }) => (
     <g>
-      <path d={`M-150 -48C-160 -104 -118 -150 -84 -152L-92 -192L-44 -164L-28 -${214 + p.rambut}L14 -166L54 -${204 - p.rambut}L64 -156L112 -170L108 -128C142 -108 156 -76 150 -44C120 -84 84 -100 56 -88L40 -104L10 -84L-18 -106L-44 -82L-74 -96C-108 -92 -134 -74 -150 -48Z`} fill={c.rambut} stroke={INK} strokeWidth="11" />
+      <path d={lentur('M-150 -48C-160 -104 -118 -150 -84 -152L-92 -192L-44 -164L-28 -214L14 -166L54 -204L64 -156L112 -170L108 -128C142 -108 156 -76 150 -44C120 -84 84 -100 56 -88L40 -104L10 -84L-18 -106L-44 -82L-74 -96C-108 -92 -134 -74 -150 -48Z', lambai(-120, -214, p.rambut * 1.8, p.kembang))} fill={c.rambut} stroke={INK} strokeWidth="11" />
       <path d="M-104 -122Q-84 -140 -58 -142" fill="none" stroke="#fff" strokeWidth="8" opacity=".3" />
     </g>
   ),
-  'belah-samping': ({ c }) => (
+  'belah-samping': ({ p, c }) => (
     <g>
-      <path d="M-156 -26C-172 -122 -92 -178 0 -174C96 -176 170 -118 156 -26C140 -58 126 -78 104 -92C50 -74 -34 -78 -78 -112C-104 -92 -140 -64 -156 -26Z" fill={c.rambut} stroke={INK} strokeWidth="11" />
+      <path d={lentur('M-156 -26C-172 -122 -92 -178 0 -174C96 -176 170 -118 156 -26C140 -58 126 -78 104 -92C50 -74 -34 -78 -78 -112C-104 -92 -140 -64 -156 -26Z', lambai(-112, -26, p.rambut, p.kembang))} fill={c.rambut} stroke={INK} strokeWidth="11" />
       <path d="M-104 -126Q-62 -156 -6 -154" fill="none" stroke="#fff" strokeWidth="8" opacity=".3" />
     </g>
   ),
-  kerudung: ({ c, fx }) => {
+  kerudung: ({ p, c, fx }) => {
     const x = fx * 0.6;
     return (
       <g>
         <path d={`M${x - 104} -70C${x - 84} -128 ${x + 84} -128 ${x + 104} -70C${x + 72} -96 ${x + 26} -100 ${x} -88C${x - 26} -100 ${x - 72} -96 ${x - 104} -70Z`} fill={c.rambut} stroke={INK} strokeWidth="6" />
-        <path fillRule="evenodd" d={`M-170 14C-184 -112 -100 -176 0 -176S184 -112 170 14C162 104 98 170 0 172C-98 170 -162 104 -170 14ZM${x - 122} 6a122 113 0 1 0 244 0a122 113 0 1 0 -244 0Z`} fill={c.kerudung} stroke={INK} strokeWidth="11" />
+        <path fillRule="evenodd" d={`${lentur('M-170 14C-184 -112 -100 -176 0 -176S184 -112 170 14C162 104 98 170 0 172C-98 170 -162 104 -170 14Z', lambai(14, 172, p.rambut * 0.7, p.kembang))}M${x - 122} 6a122 113 0 1 0 244 0a122 113 0 1 0 -244 0Z`} fill={c.kerudung} stroke={INK} strokeWidth="11" />
         <path d={`M${x - 138} -34Q${x - 118} -118 ${x - 30} -138M${x - 134} 62Q${x - 104} 118 ${x - 44} 138`} fill="none" stroke="#fff" strokeWidth="8" opacity=".28" />
         <path d={`M${x + 40} 134Q${x + 104} 110 ${x + 132} 50`} fill="none" stroke={INK} strokeWidth="6" opacity=".35" />
       </g>
@@ -90,39 +93,42 @@ const RAMBUT = {
 const badanBiasa = ({ lebar: l, tinggi: h }) =>
   `M${-82 * l} ${-60 * h}C${-100 * l} ${-160 * h} ${-72 * l} ${-232 * h} 0 ${-232 * h}S${100 * l} ${-160 * h} ${82 * l} ${-60 * h}C${76 * l} ${6 * h} ${-76 * l} ${6 * h} ${-82 * l} ${-60 * h}Z`;
 
-const Celana = ({ c }) => <path d="M-120 -40Q0 -14 120 -40V20H-120Z" fill={c.celana} stroke={INK} strokeWidth="7" />;
+// Tepi atas celana = ujung baju, jadi baju mengayun tanpa mengubah siluet badan.
+const Celana = ({ p, c }) => <path d={lentur('M-120 -40Q0 -14 120 -40L120 20L-120 20Z', (x, y) => (y > 0 ? [x, y] : lambai(-150, -40, p.kain * 0.8, p.kembang)(x, y)))} fill={c.celana} stroke={INK} strokeWidth="7" />;
 
 const BAJU = {
   'kaus-garis': {
     bentuk: badanBiasa,
-    Isi: ({ c }) => (
+    Isi: ({ p, c }) => (
       <g>
         <g fill={c.motif} opacity=".92"><path d="M-120 -128Q0 -104 120 -128V-104Q0 -80 -120 -104Z" /><path d="M-120 -88Q0 -64 120 -88V-76Q0 -52 -120 -76Z" /></g>
-        <Celana c={c} />
+        <Celana p={p} c={c} />
       </g>
     ),
   },
   kemeja: {
     bentuk: badanBiasa,
-    Isi: ({ c, fx }) => (
+    Isi: ({ p, c, fx }) => (
       <g>
         <path d={`M${fx * 0.5} -232V10`} stroke={campur(c.baju2, INK, 0.45)} strokeWidth="5" />
         {[-150, -110, -70].map((y) => <circle key={y} cx={fx * 0.5 + 11} cy={y} r="5" fill={c.motif} />)}
         <path d={`M${fx * 0.5 - 44} -226L${fx * 0.5} -178L${fx * 0.5 + 44} -226`} fill={campur(c.baju, '#ffffff', 0.22)} stroke={INK} strokeWidth="6" />
-        <Celana c={c} />
+        <Celana p={p} c={c} />
       </g>
     ),
   },
   daster: {
     rok: true,
     bentuk: ({ lebar: l, tinggi: h, kaki }, p) => {
-      const y = lerp(0.42 * kaki, 62, p.duduk), x = lerp(112, 122, p.duduk) * l;
-      return `M${-x} ${y}C${-88 * l} ${-20 * h} ${-104 * l} ${-232 * h} 0 ${-232 * h}S${88 * l} ${-20 * h} ${x} ${y}Q0 ${y + 24} ${-x} ${y}Z`;
+      // duduk di lantai: ujung rok berhenti di lantai
+      const y = lerp(0.42 * kaki, Math.min(62, p.dudukan * 100 - 22), p.duduk), x = lerp(112, 122, p.duduk) * l;
+      const d = `M${-x} ${y}C${-88 * l} ${-20 * h} ${-104 * l} ${-232 * h} 0 ${-232 * h}S${88 * l} ${-20 * h} ${x} ${y}Q0 ${y + 24} ${-x} ${y}Z`;
+      return lentur(d, lambai(-70 * h, y, p.kain * (1 - 0.6 * p.duduk), p.kembang));
     },
-    Isi: ({ c }) => (
+    Isi: ({ p, c }) => (
       <g fill={c.motif}>
         {[-150, -96, -42, 12, 66, 120].flatMap((y, i) => [-105, -63, -21, 21, 63, 105].map((x) => (
-          <circle key={`${x} ${y}`} cx={x + (i % 2) * 21} cy={y} r="6.5" opacity=".75" />
+          <circle key={`${x} ${y}`} cx={lambai(-70, 120, p.kain * (1 - 0.6 * p.duduk))(x + (i % 2) * 21, y)[0]} cy={y} r="6.5" opacity=".75" />
         )))}
       </g>
     ),
@@ -162,11 +168,11 @@ export const Character = ({ look, pose: p, skala = 1, mataSaja = false, punggung
   const Rambut = pilih(RAMBUT, 'Rambut', look.rambut);
   const { bentuk, Isi, rok } = pilih(BAJU, 'Baju', look.baju);
 
-  const fx = p.toleh * 40, hx = p.pinggulX, hy = -tinggiPinggul(b, p), sq = p.tekan;
+  const fx = p.toleh * 40, fy = p.angguk * 22, hx = p.pinggulX, hy = -tinggiPinggul(b, p), sq = p.tekan;
   const keBadan = `translate(${hx} ${hy}) rotate(${p.miring}) scale(${1 + sq * 0.7} ${1 - sq})`;
-  const keKepala = `translate(0 ${b.leherY}) rotate(${p.kepala}) translate(0 ${b.kepalaY - b.leherY}) scale(${b.kepala})`;
+  const keKepala = `translate(0 ${b.leherY}) rotate(${p.kepala}) translate(0 ${b.kepalaY - b.leherY + 9 * p.angguk}) scale(${b.kepala})`;
   const mata = (
-    <g transform={`translate(${fx} 0)`}>
+    <g transform={`translate(${fx} ${fy})`}>
       {[-47, 47].map((x) => (
         <Mata key={x} x={x + p.toleh * 5} p={p} kulit={mataSaja ? GELAP : c.kulit} putih={mataSaja ? '#ffffff' : w('#ffffff')}
           r={look.aksesori.some((a) => a.startsWith('kacamata')) ? 28 : 33} />
@@ -175,15 +181,19 @@ export const Character = ({ look, pose: p, skala = 1, mataSaja = false, punggung
   );
   if (mataSaja) return <g transform={`scale(${skala})`} strokeLinecap="round"><g transform={keBadan}><g transform={keKepala}>{mata}</g></g></g>;
 
-  const kaki = [[-1, p.kakiL], [1, p.kakiR]].map(([s, [x, y, arah]]) => {
-    const px = hx + s * 34 * b.lebar, py = hy - 6, tx = x, ty = y - p.udara - 14;
+  // 0 = menghadap kamera, 1 atau -1 = badan menyamping: pangkal kaki merapat dan kedua siku mengarah ke belakang
+  const sisi = (p.kakiL[2] + p.kakiR[2]) / 2;
+  const kaki = [[-1, p.kakiL], [1, p.kakiR]].map(([s, [x, y, arah, putar]]) => {
+    // telapak berputar di ujung jari saat tumit terangkat, di tumit saat ujung jari terangkat
+    const poros = putar > 0 ? 28 : -12, r0 = (putar * Math.PI) / 180, ax = poros + (Math.cos(r0) * -poros - Math.sin(r0) * -14), ay = Math.sin(r0) * -poros + Math.cos(r0) * -14;
+    const px = hx + s * lerp(34, 13, Math.abs(sisi)) * b.lebar, py = hy - 6 - 5 * s * p.berat, tx = x + ax * arah, ty = y - p.udara + ay;
     // tekukan sebanding dengan pemendekan kaki; saat duduk lutut maju ke arah penonton
     const tekuk = Math.max(0, 1 - (ty - py) / (b.kaki - 8)) * 230 * (1 - p.duduk);
-    const lx = lerp((px + tx) / 2 + (arah || s) * tekuk, hx + s * 80 * b.lebar, p.duduk);
+    const lx = lerp((px + tx) / 2 + (arah || s) * tekuk, hx + (arah * 80 + s * 8 * Math.abs(sisi)) * b.lebar, p.duduk);
     const ly = lerp((py + ty) / 2, hy + 14, p.duduk);
     const r = 0.9 * p.duduk;
     return {
-      s, x, y: y - p.udara, arah, lx, ly,
+      s, x, y: y - p.udara, arah, poros, putar, lx, ly,
       d: `M${px} ${py}C${lerp((px + 2 * lx) / 3, lx, r)} ${lerp((py + 2 * ly) / 3, ly, r)} ${lerp((tx + 2 * lx) / 3, lx, r)} ${lerp((ty + 2 * ly) / 3, ly, r)} ${tx} ${ty}`,
     };
   });
@@ -196,7 +206,8 @@ export const Character = ({ look, pose: p, skala = 1, mataSaja = false, punggung
           {kakiDepan && <circle cx={k.lx - k.s * 5} cy={k.ly + 5} r={lutut * p.duduk} fill={cat} />}
         </g>
       ))}
-      <path d="M-18 -4q2 -24 24 -22q28 2 34 22z" transform={`translate(${k.x} ${k.y}) scale(${k.arah} 1)`} fill={c.sepatu} stroke={INK} strokeWidth="9" />
+      {/* telapak yang berbalik tetap terlihat dari depan */}
+      <path d="M-18 -4q2 -24 24 -22q28 2 34 22z" transform={`translate(${k.x} ${k.y}) scale(${(k.arah < 0 ? -1 : 1) * Math.max(0.5, Math.abs(k.arah))} 1) rotate(${k.putar} ${k.poros} 0)`} fill={c.sepatu} stroke={INK} strokeWidth="9" />
     </g>
   ));
   const siluet = bentuk(b, p);
@@ -216,13 +227,13 @@ export const Character = ({ look, pose: p, skala = 1, mataSaja = false, punggung
         <g clipPath={`url(#${u}c)`}>
           <rect x={-200 * b.lebar} y={-240 * b.tinggi} width={400 * b.lebar} height={240 * b.tinggi + 200} fill={`url(#${u}b)`} />
           <g transform={`scale(${b.lebar} ${b.tinggi})`}>
-            <Isi c={c} fx={fx} />
+            <Isi p={p} c={c} fx={fx} />
             <path d="M96 -220Q46 -100 78 10V200H200V-220Z" fill="#141031" opacity=".2" />
           </g>
         </g>
         <path d={siluet} fill="none" stroke={INK} strokeWidth="12" />
         {c.kerudung && look.rambut === 'kerudung' && (
-          <path d={`M${-70 * b.lebar} ${-222 * b.tinggi}C${-104 * b.lebar} ${-150 * b.tinggi} ${-62 * b.lebar} ${-84 * b.tinggi} 0 ${-74 * b.tinggi}C${62 * b.lebar} ${-84 * b.tinggi} ${104 * b.lebar} ${-150 * b.tinggi} ${70 * b.lebar} ${-222 * b.tinggi}Z`} fill={c.kerudung} stroke={INK} strokeWidth="10" />
+          <path d={lentur(`M${-70 * b.lebar} ${-222 * b.tinggi}C${-104 * b.lebar} ${-150 * b.tinggi} ${-62 * b.lebar} ${-84 * b.tinggi} 0 ${-74 * b.tinggi}C${62 * b.lebar} ${-84 * b.tinggi} ${104 * b.lebar} ${-150 * b.tinggi} ${70 * b.lebar} ${-222 * b.tinggi}Z`, lambai(-200 * b.tinggi, -74 * b.tinggi, p.kain, p.kembang))} fill={c.kerudung} stroke={INK} strokeWidth="10" />
         )}
       </g>
       {kakiDepan && Kaki}
@@ -232,18 +243,22 @@ export const Character = ({ look, pose: p, skala = 1, mataSaja = false, punggung
           {!punggung && (
             <g>
               <path d="M-128 -40Q-112 -104 -50 -122" fill="none" stroke="#fff" strokeWidth="9" opacity=".55" />
-              {[-96, 96].map((x) => <ellipse key={x} cx={x + fx * 0.8} cy="42" rx={24 + 6 * p.pipi} ry={14 + 5 * p.pipi} fill={w('#ff6f5e')} opacity={0.32 + 0.38 * p.pipi} />)}
+              {[-96, 96].map((x) => <ellipse key={x} cx={x + fx * 0.8} cy={42 + fy} rx={24 + 6 * p.pipi} ry={14 + 5 * p.pipi} fill={w('#ff6f5e')} opacity={0.32 + 0.38 * p.pipi} />)}
               {mata}
-              <g transform={`translate(${fx} 0)`}>
+              <g transform={`translate(${fx} ${fy})`}>
                 {look.aksesori.map((a) => { const A = pilih(AKSESORI, 'Aksesori', a); return <A key={a} p={p} w={w} />; })}
               </g>
-              <g transform={`translate(${fx * 1.12 + 8 * p.serong} 62) rotate(${-11 * p.serong})`}><Mulut p={p} w={w} /></g>
+              <g transform={`translate(${fx * 1.12 + 8 * p.serong} ${62 + fy}) rotate(${-11 * p.serong})`}><Mulut p={p} w={w} /></g>
             </g>
           )}
-          <g transform={`translate(0 -96) rotate(${look.rambut === 'kerudung' ? 0 : p.rambut}) translate(0 96)`}><Rambut p={p} c={c} fx={fx} /></g>
+          <g transform={`translate(0 ${look.rambut === 'kerudung' ? 0 : 6 * p.angguk})`}><Rambut p={p} c={c} fx={fx} /></g>
           {punggung ? <ellipse cy="6" rx="148" ry="138" fill={c[look.rambut] ?? c.rambut} /> : (
             <g>
-              {[-1, 1].map((s) => <path key={s} d="M-26 0Q0 -9 26 0" transform={`translate(${s * 48 + fx * 1.08} ${-60 - p.alis - 8 * Math.max(0, p.serong * s)}) rotate(${-s * p.alisMiring})`} fill="none" stroke={INK} strokeWidth="11" />)}
+              {[-1, 1].map((s) => <path key={s} d="M-26 0Q0 -9 26 0" transform={`translate(${s * 48 + fx * 1.08} ${fy - 60 - p.alis - 8 * Math.max(0, p.serong * s)}) rotate(${-s * p.alisMiring})`} fill="none" stroke={INK} strokeWidth="11" />)}
+              {p.airmata > 0.05 && [-1, 1].flatMap((k) => [0, 1, 2].map((i) => {
+                const v = (p.t * 0.9 + i / 3 + (k > 0 ? 0.17 : 0)) % 1;
+                return <path key={`${k} ${i}`} d="M0 -17Q13 4 0 11Q-13 4 0 -17Z" transform={`translate(${fx + k * (58 + 16 * v)} ${fy + 12 + 92 * v * v}) scale(${0.7 + 0.5 * v})`} fill={w('#8fdcff')} stroke={INK} strokeWidth="5" opacity={p.airmata * Math.min(1, 8 * v, 6 * (1 - v))} />;
+              }))}
               {p.keringat > 0.05 && [0, 1].map((k) => {
                 const v = (p.t * 1.5 + k * 0.5) % 1;
                 return <path key={k} d="M0 -20Q15 4 0 12Q-15 4 0 -20Z" transform={`translate(${(k ? 1 : -1) * (150 + v * 34)} ${-86 + v * 110}) rotate(${k ? -22 : 22}) scale(1.25)`} fill={w('#8fdcff')} stroke={INK} strokeWidth="5" opacity={p.keringat * Math.sin(v * Math.PI)} />;
@@ -252,7 +267,7 @@ export const Character = ({ look, pose: p, skala = 1, mataSaja = false, punggung
           )}
         </g>
         {[['tanganL', -1, c.baju], ['tanganR', 1, c.baju2]].map(([k, s, warna]) => {
-          const [ex, ey] = p[k], a = lengan(s * b.bahuX, b.bahuY, p[k], s, b.lengan);
+          const [ex, ey] = p[k], a = lengan(s * b.bahuX, b.bahuY + 6 * s * p.berat, p[k], s * (1 - Math.abs(sisi)) - sisi, b.lengan, s < 0 ? p.siku.slice(0, 2) : p.siku.slice(2), p.kain);
           return (
             <g key={k}>
               <path d={a.penuh} fill="none" stroke={INK} strokeWidth="30" /><path d={a.penuh} fill="none" stroke={c.kulit} strokeWidth="13" />
