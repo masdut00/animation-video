@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { z } from 'zod';
+import { bertabrakan, susunBenda, taruh, tempatTokoh, terlintas } from './benda.mjs';
 
 const py = readFileSync(new URL('../../engines/audio/voice_engine/emotion_controller.py', import.meta.url), 'utf8');
 const daftarPy = (nama) => {
@@ -125,6 +126,7 @@ export function validateStoryboard(json, catalog, { episodeTerakhir }) {
       if (latar?.titik?.[posisi]?.lapisan === 'belakang-benda') {
         salah(`${lok}.posisi`, `Posisi "${posisi}" bukan tempat menaruh benda. Pilihan: ${Object.keys(latar.titik).filter((n) => latar.titik[n].lapisan !== 'belakang-benda').join(', ')}.`);
       }
+      else if (p?.posisi && latar?.titik?.[posisi] && !p.posisi.includes(posisi)) salah(`${lok}.posisi`, `"${properti}" tidak muat di posisi "${posisi}". Pilihan: ${p.posisi.join(', ')}.`);
       if (terpakai.has(posisi)) salah(`${lok}.posisi`, `Posisi "${posisi}" sudah dipakai "${terpakai.get(posisi)}".`);
       if (!p) return void kenal(`${lok}.properti`, 'Properti', properti, ditaruh);
       if (!p.besar) salah(`${lok}.properti`, `"${properti}" benda kecil, berikan ke tokoh lewat "properti" di aksi. Yang bisa ditaruh: ${ditaruh.join(', ')}.`);
@@ -133,12 +135,56 @@ export function validateStoryboard(json, catalog, { episodeTerakhir }) {
       terpakai.set(posisi, properti);
     });
 
+    // benda besar di adegan ini, termasuk barang tetap latarnya
+    const sah = (adegan.benda ?? []).filter((b) => latar?.titik?.[b.posisi] && besar(b.properti));
+    const padat = latar?.titik ? susunBenda(sah, idLatar, catalog).filter((b) => b.ukuran) : [];
+    const sebut = (b) => `"${b.properti}" ${b.posisi ? `di posisi "${b.posisi}"` : 'yang selalu ada di latar ini'}`;
+    padat.forEach((b, i) => {
+      const lain = padat.filter((c) => c !== b), kena = padat.slice(0, i).find((c) => c.posisi !== b.posisi && bertabrakan(b, c));
+      if (!kena) return;
+      const { posisi: boleh } = catalog.properti.get(b.properti);
+      const muat = Object.keys(latar.titik).filter((n) => latar.titik[n].lapisan !== 'belakang-benda' && (boleh?.includes(n) ?? true) && !lain.some((c) => c.posisi === n || bertabrakan(taruh({ ...b, posisi: n }, latar, catalog.properti), c)));
+      salah(`${di}.benda[${adegan.benda.findIndex((c) => c.properti === b.properti)}].posisi`, `${sebut(b)} menabrak ${sebut(kena)}. ${muat.length ? `Pilihan: ${muat.join(', ')}.` : 'Tidak ada posisi yang muat, hapus salah satunya.'}`);
+    });
+    // benda yang menempati titik itu, atau yang menutupinya dari depan
+    const didalam = (n) => padat.find((b) => terlintas(b, latar.titik[n]));
+    const penutup = (n) => padat.find((b) => b.posisi && latar.titik[b.posisi].menutupi?.includes(n) && terlintas(b, latar.titik[b.posisi]));
+
     const pemain = new Set();
     const tempat = new Map(); // karakter -> posisi saat ini
+    const menutupi = (p, q) => latar.titik[p]?.menutupi?.includes(q);
+    const bebas = (lain) => Object.keys(latar.titik).filter((n) => !didalam(n) && !penutup(n) && lain.every(([, r]) => r !== n && !menutupi(n, r) && !menutupi(r, n)));
+    const saran = (siapa, pilihan = bebas([...tempat].filter(([k]) => k !== siapa))) => (pilihan.length ? `pindahkan "${siapa}" ke posisi yang kosong: ${pilihan.join(', ')}.` : 'taruh bendanya di posisi lain.');
+    const sikap = new Map(); // karakter -> 'duduk' atau 'naik-motor'
+    const sudahDisebut = new Set();
+    // di akhir tiap shot: yang berada di tempat benda harus menaikinya, dan tidak ada yang tersembunyi di baliknya
+    const cekBenda = (lokasi) => {
+      for (const [siapa, p] of tempat) {
+        if (!latar?.titik?.[p] || sudahDisebut.has(`${siapa} ${p}`)) continue;
+        const b = didalam(p), tutup = penutup(p), { duduk, menyamping } = b ? catalog.properti.get(b.properti) : {};
+        const cara = menyamping ? 'naik-motor' : 'duduk';
+        if (tutup) salah(lokasi(siapa), `${sebut(tutup)} menutupi "${siapa}" di posisi "${p}". Sebaiknya ${saran(siapa)}`);
+        else if (b && !(duduk && b.posisi === p)) salah(lokasi(siapa), `"${siapa}" di posisi "${p}" menembus ${sebut(b)}. Sebaiknya ${saran(siapa)}`);
+        else if (b && sikap.get(siapa) !== cara) salah(lokasi(siapa), `"${siapa}" berdiri menembus ${sebut(b)}. Beri gerakan "${cara}" di shot ini, atau ${saran(siapa)}`);
+        else continue;
+        sudahDisebut.add(`${siapa} ${p}`);
+      }
+    };
+    const cekJalan = (lokasi, siapa, asal, tujuan) => {
+      if (!latar?.titik?.[asal] || !latar.titik[tujuan] || asal === tujuan) return;
+      const letak = (n) => tempatTokoh(n, latar, padat, catalog.properti);
+      const tembus = (n) => {
+        const [a, b] = [letak(asal), letak(n)], rute = [a, a.lewat, b.lewat, b].filter(Boolean);
+        return padat.find((c) => (!c.posisi || ![asal, n].includes(c.posisi)) && rute.slice(1).some((q, i) => terlintas(c, rute[i], q)));
+      };
+      const kena = tembus(tujuan);
+      if (!kena) return;
+      const lain = bebas([...tempat].filter(([k]) => k !== siapa)).filter((n) => n !== asal && !tembus(n));
+      salah(lokasi, `"${siapa}" berjalan menembus ${sebut(kena)}. ${lain.length ? `Pilih tujuan lain: ${lain.join(', ')}, atau taruh` : 'Taruh'} bendanya di posisi lain.`);
+    };
     // datang = karakter -> lokasi kesalahan, untuk yang baru menempati posisinya
     const cekTertutup = (datang) => {
       if (!latar?.titik) return;
-      const menutupi = (p, q) => latar.titik[p]?.menutupi?.includes(q);
       const sudah = new Set();
       for (const [siapa, lokasi] of datang) {
         sudah.add(siapa);
@@ -146,7 +192,7 @@ export function validateStoryboard(json, catalog, { episodeTerakhir }) {
         for (const [k, q] of lain) {
           if ((datang.has(k) && !sudah.has(k)) || !(p === q || menutupi(p, q) || menutupi(q, p))) continue;
           const [depan, belakang] = menutupi(p, q) ? [siapa, k] : [k, siapa];
-          const kosong = Object.keys(latar.titik).filter((n) => lain.every(([, r]) => r !== n && !menutupi(n, r) && !menutupi(r, n)));
+          const kosong = bebas(lain);
           const bentrok = p === q ? `"${k}" dan "${siapa}" sama-sama di posisi "${p}".` : `"${depan}" di posisi "${tempat.get(depan)}" menutupi "${belakang}" di posisi "${tempat.get(belakang)}".`;
           salah(lokasi, `${bentrok} ${kosong.length ? `Pindahkan "${siapa}" ke posisi yang kosong: ${kosong.join(', ')}.` : 'Tidak ada posisi kosong, kurangi pemain di adegan ini.'}`);
         }
@@ -217,6 +263,7 @@ export function validateStoryboard(json, catalog, { episodeTerakhir }) {
           if (pindah && aksi.ke === undefined) salah(`${la}.ke`, `Gerakan "${aksi.gerakan}" butuh "ke" (posisi tujuan).`);
           if (!pindah && aksi.ke !== undefined) salah(`${la}.ke`, '"ke" hanya untuk gerakan yang berpindah, misalnya "jalan".');
           if (pindah && aksi.ke !== undefined && tempat.has(aksi.karakter)) {
+            cekJalan(`${la}.ke`, aksi.karakter, tempat.get(aksi.karakter), aksi.ke);
             tempat.set(aksi.karakter, aksi.ke);
             datang.set(aksi.karakter, `${la}.ke`);
           }
@@ -224,6 +271,12 @@ export function validateStoryboard(json, catalog, { episodeTerakhir }) {
         cekPada(`${la}.pada`, aksi.pada, dialog?.teks);
       });
       cekTertutup(datang);
+      const urutan = { awal: 0, akhir: 2 };
+      for (const { karakter, gerakan } of (shot.aksi ?? []).toSorted((p, q) => (urutan[p.pada ?? 'awal'] ?? 1) - (urutan[q.pada ?? 'awal'] ?? 1))) {
+        if (['duduk', 'naik-motor'].includes(gerakan)) sikap.set(karakter, gerakan);
+        else if (['berdiri', 'jatuh'].includes(gerakan) || catalog.gerakan.get(gerakan)?.butuhPosisi) sikap.delete(karakter);
+      }
+      cekBenda((siapa) => datang.get(siapa) ?? (s ? `${lok}.aksi` : `${di}.pemain[${adegan.pemain.findIndex((p) => p.karakter === siapa)}].posisi`));
       shot.efek?.forEach((efek, i) => kenal(`${lok}.efek[${i}]`, 'Efek', efek, EFEK));
       shot.sfx?.forEach((sfx, i) => {
         const bunyi = typeof sfx === 'string' ? { id: sfx } : sfx;

@@ -7,8 +7,10 @@ import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { poseAt } from '../engines/animation/src/rig/pose.js';
+import { keRangka, poseAt } from '../engines/animation/src/rig/pose.js';
+import { kendarai, pemainPada, project, shotCamera, tapak } from '../engines/animation/src/stage/camera.js';
 import { loadCatalog } from '../library/catalog.mjs';
+import { tempatTokoh, terlintas } from '../mcp/lib/benda.mjs';
 import { renderEpisode } from '../mcp/lib/render.mjs';
 import { validateStoryboard } from '../mcp/lib/storyboard.mjs';
 import { buildTimeline } from '../mcp/lib/timeline.mjs';
@@ -16,6 +18,7 @@ import { buildTimeline } from '../mcp/lib/timeline.mjs';
 const AKAR = fileURLToPath(new URL('../', import.meta.url));
 const baca = (path) => JSON.parse(readFileSync(join(AKAR, path), 'utf8'));
 const contoh = baca('tests/fixtures/episode-contoh.json'), RUMAH = baca('library/sets/rumah.json');
+const looks = Object.fromEntries(['bimo', 'raka', 'nek-ipah'].map((k) => [k, baca(`library/characters/${k}.json`)]));
 const katalog = loadCatalog(), { latar, dunia, properti } = katalog;
 mkdirSync(join(AKAR, 'build'), { recursive: true });
 const sementara = mkdtempSync(join(AKAR, 'build', 'uji-dunia-')), hasil = mkdtempSync(join(tmpdir(), 'dunia-'));
@@ -46,6 +49,7 @@ test('setiap tempat menunjuk latar yang ada', () => {
 // Menjalankan komponen latar tanpa peramban dan mencatat semua elemen yang dibuatnya.
 const { build } = createRequire(import.meta.resolve('@remotion/bundler'))('esbuild');
 await build({ entryPoints: [join(AKAR, 'library/sets/index.js')], outfile: join(sementara, 'latar.mjs'), bundle: true, format: 'esm', packages: 'external', jsx: 'transform', logLevel: 'error' });
+await build({ entryPoints: [join(AKAR, 'engines/animation/src/rig/Character.jsx')], outfile: join(sementara, 'tokoh.mjs'), bundle: true, format: 'esm', packages: 'external', jsx: 'transform', logLevel: 'error' });
 const kosong = () => new Proxy(() => {}, { get: (_, k) => (k === Symbol.toPrimitive ? () => 0 : kosong()), set: () => true, apply: () => kosong() });
 globalThis.document = { createElement: () => ({ getContext: kosong }), createElementNS: kosong };
 const { default: LATAR } = await import(pathToFileURL(join(sementara, 'latar.mjs')).href);
@@ -126,6 +130,81 @@ test('tokoh duduk tepat di kursi dan motor yang ditaruh, dan menghadap arah moto
     // sudah setinggi dudukan itu di shot kedatangannya, dan masih 1.4 selagi berjalan
     assert.deepEqual([0.1, 5.9, 8.5].map((t) => poseAt(tl, 'bimo', t, look).dudukan), [benda === 'motor' && posisi === 'tengah' ? duduk.y : 1.4, duduk.y, duduk.y], `${benda} ${posisi}`);
     if (menyamping) for (const t of [5.9, 8.5]) assert.equal(poseAt(tl, 'bimo', t, look).hadap, posisi === 'kanan' ? -1 : 1, `${benda} ${posisi} ${t}`);
+  }
+});
+
+// kamera dan pemain dari detik ke-3 satu adegan dengan pemain di posisi itu
+function gambar(id, posisi, { benda, kamera = 'lebar', gerakan } = {}) {
+  const pemain = posisi.map((p, i) => ({ karakter: Object.keys(looks)[i], posisi: p }));
+  const tl = susun(id, { benda, pemain, shot: [{ kamera, durasi: 6, aksi: pemain.map((p) => ({ karakter: p.karakter, gerakan: gerakan ?? (latar.get(id).titik[p.posisi].dudukan ? 'duduk' : 'diam') })) }] });
+  const orang = pemainPada(tl, 3, looks);
+  return { orang, benda: tl.shots[0].benda ?? [], cam: shotCamera(tl.shots[0], 0.5, orang, latar.get(id)) };
+}
+
+test('motor, sepeda, dan tas milik rumah itu terlihat di kamera lebar dan tidak menghalangi jalan', () => {
+  for (const [id, barang, susunan] of [
+    ['teras-rumah', 'sepeda', [['kiri'], ['tengah'], ['kanan'], ['kiri', 'kanan'], ['kursi-kiri', 'kursi-kanan'], ['kursi-kiri', 'kursi-kanan', 'kanan']]],
+    ['teras-keluarga', 'motor', [['kiri'], ['tengah'], ['kanan'], ['kiri', 'kanan'], ['kursi-kiri', 'kursi-kanan'], ['kursi-kiri', 'kursi-kanan', 'kanan']]],
+    ['kamar-keluarga', 'tas', [['tengah'], ['kanan'], ['kiri', 'kanan'], ['kasur-kiri', 'kasur-kanan'], ['kasur-kiri', 'kasur-kanan', 'kanan']]],
+  ]) for (const posisi of susunan) {
+    const { orang, benda, cam } = gambar(id, posisi), b = benda.find((q) => q.properti === barang);
+    const xs = tapak({ ...b, ukuran: b.ukuran ?? { panjang: 1.3, lebar: 0.8 } }).map((q) => project(cam, q.x, q.z).x), [a, z] = [Math.min(...xs), Math.max(...xs)];
+    const badan = orang.filter((p) => p.pose.z > b.z).map((p) => { const o = project(cam, p.pose.x, p.pose.z); return [o.x - 75 * o.s, o.x + 75 * o.s]; });
+    const terlihat = Array.from({ length: 100 }, (_, i) => a + ((z - a) * (i + 0.5)) / 100).filter((x) => x > 0 && x < 1080 && !badan.some(([m, n]) => x > m && x < n)).length;
+    assert.ok(terlihat >= 35, `${barang} di ${id} hanya terlihat ${terlihat}% saat pemain di ${posisi}`);
+  }
+  for (const d of dunia.values()) {
+    const set = latar.get(d.latar), nama = Object.keys(set.titik);
+    for (const b of bendaDi(d.latar).filter((q) => q.ukuran)) for (const m of nama) for (const n of nama) {
+      const [p, q] = [m, n].map((i) => tempatTokoh(i, set, [], properti)), rute = [p, p.lewat, q.lewat, q].filter(Boolean);
+      assert.ok(!rute.slice(1).some((v, i) => terlintas(b, rute[i], v)), `${d.id}: ${b.properti} menghalangi ${m} ke ${n}`);
+    }
+  }
+});
+
+test('benda yang diminta storyboard termuat utuh di kamera lebar, rendah, dan atas', () => {
+  for (const id of ['gang-siang', 'jalan-kampung']) for (const properti of ['motor', 'sepeda', 'mobil', 'kursi']) for (const taruh of ['kiri', 'tengah', 'kanan']) {
+    if (!(katalog.properti.get(properti).posisi ?? [taruh]).includes(taruh)) continue;
+    for (const posisi of [['kiri'], ['kanan'], ['kiri', 'kanan']]) for (const kamera of ['lebar', 'rendah', 'atas']) {
+      const { benda, cam } = gambar(id, posisi, { benda: [{ properti, posisi: taruh }], kamera });
+      for (const q of tapak(benda.find((b) => b.posisi)).map((p) => project(cam, p.x, p.z))) assert.ok(q.x > 40 && q.x < 1040 && q.y < 1440, `${id} ${kamera}: ${properti} di ${taruh}, pemain ${posisi}: ${q.x.toFixed()}, ${q.y.toFixed()}`);
+    }
+  }
+});
+
+test('tokoh yang menutupi, menembus, atau berjalan menembus benda ditolak dengan saran posisi kosong', () => {
+  const adegan = (idLatar, pemain, shot) => (a) => { a.latar = idLatar; a.pemain = pemain.map(([karakter, posisi]) => ({ karakter, posisi })); a.shot = shot; };
+  const diam = [{ kamera: 'lebar', durasi: 3 }], jalan = (ke) => [{ kamera: 'lebar', durasi: 3, aksi: [{ karakter: 'bimo', gerakan: 'jalan', ke }] }];
+  const motor = [{ properti: 'motor', posisi: 'kiri' }];
+  tolak(motor, 'adegan[0].pemain[0].posisi', /"motor" di posisi "kiri" menutupi "bimo" di posisi "kursi-kiri"\. Sebaiknya pindahkan "bimo" ke posisi yang kosong: tengah/, adegan('teras-rumah', [['bimo', 'kursi-kiri']], diam));
+  tolak(motor, 'adegan[0].pemain[0].posisi', /"bimo" berdiri menembus "motor".*"naik-motor" di shot ini, atau pindahkan "bimo" ke posisi yang kosong: kanan, tengah/, adegan('gang-siang', [['bimo', 'kiri']], diam));
+  tolak([{ properti: 'motor', posisi: 'tengah' }], 'adegan[0].shot[0].aksi[0].ke', /"bimo" berjalan menembus "motor" di posisi "tengah"/, adegan('gang-siang', [['bimo', 'kiri']], jalan('kanan')));
+  tolak([{ properti: 'mobil', posisi: 'kanan' }], 'adegan[0].benda[0].posisi', /"mobil" tidak muat di posisi "kanan"\. Pilihan: tengah\./, adegan('gang-siang', [['bimo', 'kiri']], diam));
+  // turun dari motor tanpa pindah berarti berdiri di dalamnya
+  const naik = { karakter: 'bimo', gerakan: 'naik-motor' }, lolos = (benda, ubah) => {
+    const sb = structuredClone(contoh); sb.adegan[0].benda = benda; ubah(sb.adegan[0]);
+    return validateStoryboard(sb, katalog, { episodeTerakhir: false }).kesalahan.filter((k) => k.lokasi.startsWith('adegan[0]') && /menembus|menutupi|menabrak/.test(k.pesan));
+  };
+  assert.equal(lolos(motor, adegan('gang-siang', [['bimo', 'kiri']], [{ kamera: 'lebar', durasi: 3, aksi: [naik] }, { kamera: 'lebar', durasi: 3, aksi: [{ karakter: 'bimo', gerakan: 'berdiri' }] }])).length, 1);
+  assert.deepEqual(lolos(motor, adegan('gang-siang', [['bimo', 'kiri'], ['raka', 'kanan']], [{ kamera: 'lebar', durasi: 3, aksi: [naik] }, { kamera: 'lebar', durasi: 3 }])), []);
+  assert.deepEqual(lolos(motor, adegan('gang-siang', [['bimo', 'tengah']], [{ kamera: 'lebar', durasi: 3, aksi: [{ karakter: 'bimo', gerakan: 'jalan', ke: 'kiri' }, { ...naik, pada: 'akhir' }] }])), []);
+  // mobil diparkir di belakang titiknya, jadi berdiri dan lewat di depannya boleh
+  assert.deepEqual(lolos([{ properti: 'mobil', posisi: 'tengah' }], adegan('gang-siang', [['bimo', 'kiri']], jalan('kanan'))), []);
+  for (const id of latar.keys()) assert.deepEqual(lolos(undefined, adegan(id, [['bimo', 'kiri']], jalan('kanan'))), [], id);
+});
+
+test('penunggang memegang setang dan kaki dekatnya digambar di depan kendaraan, untuk semua badan dan arah', async () => {
+  const { Character } = await import(pathToFileURL(join(sementara, 'tokoh.mjs')).href), jalur = (html) => html.match(/<(path|circle|rect|ellipse|line|polyline)/g)?.length ?? 0;
+  for (const benda of ['motor', 'sepeda']) for (const posisi of ['kiri', 'kanan']) for (const [i, o] of Object.keys(looks).entries()) {
+    const { orang, benda: ada, cam } = gambar('gang-siang', [...Array(i).fill('tengah'), posisi], { benda: [{ properti: benda, posisi }], gerakan: 'naik-motor' });
+    const p = orang[i], b = ada.find((q) => q.properti === benda), { pegangan, pijakan } = properti.get(benda), pose = kendarai(cam, p, b, pegangan, pijakan);
+    const kaki = project(cam, p.pose.x, p.pose.z), dekat = p.pose.hadap > 0 ? 'R' : 'L', [s, c] = [Math.sin(b.putar), Math.cos(b.putar)];
+    const setang = pegangan.map(([x, y, z]) => ({ z: b.z + z * c - x * s, q: project(cam, b.x + x * c + z * s, b.z + z * c - x * s, y) })).sort((m, n) => n.z - m.z)[0].q;
+    const t = keRangka(p.look, pose, pose[`tangan${dekat}`]);
+    assert.ok(Math.hypot(kaki.x + t.x * kaki.s - setang.x, kaki.y + t.y * kaki.s - setang.y) < 5 * kaki.s, `${o} ${benda} ${posisi}`);
+    assert.equal(p.pose.hadap, posisi === 'kanan' ? -1 : 1);
+    const [utuh, jauh, sisanya] = [undefined, 'jauh', 'dekat'].map((bagian) => jalur(renderToStaticMarkup(React.createElement('svg', null, React.createElement(Character, { look: p.look, pose, bagian })))));
+    assert.ok(jauh > 0 && jauh < sisanya && Math.abs(utuh - jauh - sisanya) <= 2, `${o} ${utuh} ${jauh} ${sisanya}`);
   }
 });
 

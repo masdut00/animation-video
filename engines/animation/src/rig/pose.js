@@ -82,6 +82,12 @@ export function keRangka(look, p, [x, y]) {
   };
 }
 
+// Kebalikan keRangka
+export function dariRangka(look, p, { x, y }) {
+  const r = (p.miring * Math.PI) / 180, dx = x - p.pinggulX, dy = y + tinggiPinggul(rangka(look), p);
+  return [(dx * Math.cos(r) + dy * Math.sin(r)) / (1 + p.tekan * 0.7), (dy * Math.cos(r) - dx * Math.sin(r)) / (1 - p.tekan)];
+}
+
 // Tangan depan (sisi arah hadap) adalah tangan yang memegang properti.
 export const posisiTangan = (look, p, sisi = p.hadap > 0 ? 'R' : 'L') => keRangka(look, p, p[`tangan${sisi}`]);
 

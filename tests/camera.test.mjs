@@ -90,7 +90,7 @@ test('kaki semua pemain di atas area subtitle pada kamera lebar', () => {
 });
 
 test('setiap latar punya titik kiri, kanan, tengah, dan minimal satu titik di balik benda', () => {
-  assert.equal(katalog.latar.size, 12);
+  assert.equal(katalog.latar.size, 13);
   for (const [id, { titik, permukaan }] of katalog.latar) {
     for (const n of ['kiri', 'kanan', 'tengah']) assert.ok(titik[n], `${id} ${n}`);
     assert.ok(titik.kiri.x < titik.tengah.x && titik.tengah.x < titik.kanan.x, id);

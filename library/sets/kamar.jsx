@@ -97,7 +97,7 @@ const Isi = memo(({ rumah, suasana }) => {
           <Gambar s={[1.6, 2.1]} peta={roket()} bingkai="#fff8ea" position={[2.6, 9.3, D + 0.06]} rotation={[0, 0, 0.03]} /><Gambar s={[1.5, 2]} peta={bola()} bingkai="#fff8ea" position={[4.6, 9.5, D + 0.06]} rotation={[0, 0, -0.04]} />
           <Kotak s={[2.7, 0.14, 0.8]} c={KAYU} r={0.05} position={[-5.6, 6.9, D + 0.45]} />{BUKU.map(([c, h], i) => <Kotak key={c} s={[0.26, h, 0.6]} c={c} r={0.03} position={[-6.6 + i * 0.3, 6.97 + h / 2, D + 0.45]} rotation={[0, 0, i === 5 ? -0.16 : 0]} />)}
           <Bola r={0.36} c="#c9925e" position={[-4.75, 7.3, D + 0.45]} /><Bola r={0.26} c="#c9925e" position={[-4.75, 7.82, D + 0.5]} />{[-0.18, 0.18].map((x) => <Bola key={x} r={0.1} c="#a8743f" position={[-4.75 + x, 8.03, D + 0.5]} />)}
-          <Bola r={0.5} c="#ff8a3c" position={[2.75, 0.5, -0.9]} /><Cincin r={0.5} tebal={0.035} c="#fff1dc" position={[2.75, 0.5, -0.9]} rotation={[0.5, 0.6, 0]} />
+          <Bola r={0.5} c="#ff8a3c" position={[-6.5, 0.5, 0.1]} /><Cincin r={0.5} tebal={0.035} c="#fff1dc" position={[-6.5, 0.5, 0.1]} rotation={[0.5, 0.6, 0]} />
           {[['#d8433a', 6.2, 0.35, -1.9], ['#4f8fc0', 6.95, 0.35, -1.7], ['#f0b545', 6.55, 1.02, -1.8]].map(([c, x, y, z]) => <Kotak key={c} s={[0.68, 0.68, 0.68]} c={c} r={0.08} position={[x, y, z]} rotation={[0, x, 0]} />)}
         </>
       )}

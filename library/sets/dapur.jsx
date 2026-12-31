@@ -12,6 +12,7 @@ const GAYA = {
 const D = -4.2, J = { x: -4.6, y: 8.1, w: 4.4, h: 3.6 }, LOGAM = { c: '#c3c8d2', kasar: 0.3, mat: { metalness: 0.55 } };
 const rebah = [Math.PI / 2, 0, 0];
 
+const CANGKIR = [[-0.35, '#4f8f9a'], [0.3, '#f0b545'], [0.95, '#e2604f']];
 const TOPLES = [-0.1, 0.55, 1.2, 1.85];
 const toples = TOPLES.map((x) => ({ p: [x, 0.42, 0] })), tutup = TOPLES.map((x) => ({ p: [x, 0.88, 0] }));
 const piringRak = Array.from({ length: 7 }, (_, i) => ({ p: [-0.95 + i * 0.3, 0.62, 0], r: [0, 0, Math.PI / 2 - 0.16] }));
@@ -73,11 +74,17 @@ const Isi = memo(({ rumah, suasana }) => {
       {/* rak dinding dan alat gantung */}
       <group position={[-0.2, 7.1, D + 0.5]}>
         <Kotak s={[3.5, 0.16, 0.95]} c={KAYU} r={0.05} position={[0.9, -0.05, 0]} />{[-0.6, 2.4].map((x) => <Batang key={x} a={[x, -0.1, 0.35]} b={[x, -0.75, -0.45]} r={0.06} c={KAYU} />)}
-        <Banyak daftar={toples} geo={sekali('toples bumbu', () => new THREE.CylinderGeometry(0.25, 0.25, 0.8, 16))} c={nek ? '#e39a3f' : '#7fb86a'} kasar={0.3} /><Banyak daftar={tutup} geo={sekali('tutup bumbu', () => new THREE.CylinderGeometry(0.28, 0.28, 0.16, 16))} c="#d8433a" kasar={0.4} />
+        {nek ? <><Banyak daftar={toples} geo={sekali('toples bumbu', () => new THREE.CylinderGeometry(0.25, 0.25, 0.8, 16))} c="#e39a3f" kasar={0.3} /><Banyak daftar={tutup} geo={sekali('tutup bumbu', () => new THREE.CylinderGeometry(0.28, 0.28, 0.16, 16))} c="#d8433a" kasar={0.4} /></> : (
+          <>
+            {CANGKIR.map(([x, c]) => <group key={x} position={[x, 0.03, 0.05]}><Tabung ra={0.24} rb={0.2} h={0.46} c={c} kasar={0.35} position={[0, 0.23, 0]} /><Cincin r={0.13} tebal={0.035} c={c} position={[0.27, 0.24, 0]} /></group>)}
+            {[['#d8433a', 0.95], ['#ffcf5a', 0.8], ['#4f8f9a', 0.9]].map(([c, h], i) => <Kotak key={c} s={[0.22, h, 0.6]} c={c} r={0.03} position={[1.65 + i * 0.26, 0.03 + h / 2, 0]} />)}
+          </>
+        )}
       </group>
       <Batang a={[-2.0, 6.35, D + 0.2]} b={[0.4, 6.35, D + 0.2]} r={0.05} {...LOGAM} />
       {[-1.7, -1.2, -0.7, -0.2].map((x, i) => <group key={x} position={[x, 6.3, D + 0.24]}><Batang a={[0, 0, 0]} b={[0, -0.9, 0]} r={0.04} c={i % 2 ? KAYU : '#c3c8d2'} /><Bola r={0.2} c={i % 2 ? KAYU : '#c3c8d2'} position={[0, -1.02, 0]} scale={[1, 1.1, 0.35]} /></group>)}
-      <group position={[3.6, 9.6, D + 0.06]}><Kotak s={[1.7, 2.24, 0.06]} c="#e8d3b0" r={0.02} /><mesh position={[0, 0, 0.04]}><planeGeometry args={[1.6, 2.12]} /><meshStandardMaterial map={kalender()} roughness={0.9} /></mesh></group>
+      {nek ? <group position={[3.6, 9.6, D + 0.06]}><Kotak s={[1.7, 2.24, 0.06]} c="#e8d3b0" r={0.02} /><mesh position={[0, 0, 0.04]}><planeGeometry args={[1.6, 2.12]} /><meshStandardMaterial map={kalender()} roughness={0.9} /></mesh></group>
+        : <group position={[3.6, 9.4, D + 0.12]}><Tabung ra={0.95} h={0.2} sisi={32} c="#d8433a" rotation={rebah} /><Tabung ra={0.79} h={0.22} sisi={32} c="#fff8ea" rotation={rebah} />{[[0.36, 0.1, -0.9], [0.56, 0.07, 1.1]].map(([l, w, a]) => <group key={l} rotation={[0, 0, a]}><Kotak s={[w, l, 0.04]} c="#2b2740" r={0.02} position={[0, l / 2, 0.14]} /></group>)}</group>}
       {/* kulkas dan tabung gas */}
       <group position={[4.2, 0, D + 1.05]}>
         <Kotak s={[2.1, 6.9, 1.9]} c={g.kulkas} kasar={0.35} r={0.22} position={[0, 3.6, 0]} /><Kotak s={[2.06, 0.08, 1.92]} c="#8d93a3" r={0.02} position={[0, 4.9, 0]} />

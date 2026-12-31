@@ -9,8 +9,9 @@
     {"id":"ruang-tamu","nama":"Ruang tamu Nek Ipah","latar":"ruang-tamu","pemilik":"nek-ipah","tetangga":["teras-rumah","dapur","kamar-tidur"],"barangTetap":[]},
     {"id":"dapur","nama":"Dapur Nek Ipah","latar":"dapur","pemilik":"nek-ipah","tetangga":["ruang-tamu","kamar-tidur"],"barangTetap":["gelas","piring"]},
     {"id":"kamar-tidur","nama":"Kamar Nek Ipah","latar":"kamar-tidur","pemilik":"nek-ipah","tetangga":["ruang-tamu","dapur"],"barangTetap":["foto"]},
-    {"id":"teras-keluarga","nama":"Teras rumah keluarga","latar":"teras-keluarga","pemilik":"bapak","tetangga":["gang-siang","gang-malam","teras-rumah","dapur-keluarga"],"barangTetap":["motor"]},
-    {"id":"dapur-keluarga","nama":"Dapur dan ruang makan keluarga","latar":"dapur-keluarga","pemilik":"bapak","tetangga":["teras-keluarga","kamar-keluarga"],"barangTetap":["gelas","piring"]},
-    {"id":"kamar-keluarga","nama":"Kamar anak-anak","latar":"kamar-keluarga","pemilik":"bapak","tetangga":["dapur-keluarga"],"barangTetap":["tas"]}
+    {"id":"teras-keluarga","nama":"Teras rumah keluarga","latar":"teras-keluarga","pemilik":"bapak","tetangga":["gang-siang","gang-malam","teras-rumah","ruang-tamu-keluarga"],"barangTetap":["motor"]},
+    {"id":"ruang-tamu-keluarga","nama":"Ruang tamu keluarga","latar":"ruang-tamu-keluarga","pemilik":"bapak","tetangga":["teras-keluarga","dapur-keluarga","kamar-keluarga"],"barangTetap":["gelas"]},
+    {"id":"dapur-keluarga","nama":"Dapur dan ruang makan keluarga","latar":"dapur-keluarga","pemilik":"bapak","tetangga":["ruang-tamu-keluarga","kamar-keluarga"],"barangTetap":["gelas","piring"]},
+    {"id":"kamar-keluarga","nama":"Kamar anak-anak","latar":"kamar-keluarga","pemilik":"bapak","tetangga":["ruang-tamu-keluarga","dapur-keluarga"],"barangTetap":["tas"]}
   ]
 }

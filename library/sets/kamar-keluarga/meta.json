@@ -1,6 +1,6 @@
 {
   "id": "kamar-keluarga",
-  "keterangan": "Kamar tidur anak-anak: ranjang, kipas angin, meja belajar, dan mainan. Kiri menutupi kasur-kiri dan tengah menutupi kasur-kanan, jadi jangan dipakai bersamaan.",
+  "keterangan": "Kamar anak-anak di rumah keluarga: ranjang, kipas angin, meja belajar, dan mainan. Kiri menutupi kasur-kiri dan tengah menutupi kasur-kanan, jadi jangan dipakai bersamaan.",
   "suasana": ["siang","malam","mencekam"],
   "luar": false,
   "permukaan": {"x":3.9,"y":2.42,"z":-2.2},
@@ -13,7 +13,7 @@
     "balik-pintu": {"x":9.35,"z":-4.8,"lapisan":"belakang-benda","lewat":{"x":5.2,"z":0.4}}
   },
   "barang": {
-    "tas": {"x":-7.1,"y":0,"z":-0.4,"putar":0.3}
+    "tas": {"x":2.4,"y":0,"z":-0.5,"putar":-0.25}
   },
   "cuaca": {
     "jendela": [{"x":-1.6,"y":8.4,"z":-3.8,"lebar":4.4,"tinggi":4.6}]

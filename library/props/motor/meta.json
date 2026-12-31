@@ -13,6 +13,8 @@
   },
   "putar": -0.4,
   "menyamping": true,
+  "pegangan": [[0.9,3.3,0.95],[0.9,3.3,-0.95]],
+  "pijakan": [[0.1,0.67,0.6],[0.1,0.67,-0.6]],
   "latar": [
     "gang-siang",
     "gang-malam",

@@ -1,5 +1,5 @@
 import { ease, lerp } from '../motion.js';
-import { adeganPada, poseAt, rangka, shotPada } from '../rig/pose.js';
+import { adeganPada, dariRangka, poseAt, rangka, shotPada } from '../rig/pose.js';
 
 // Satu satuan dunia = 100 satuan rangka. Kamera melihat ke titik (x, y) di bidang z = 0; y = 1400 adalah tanah.
 export const FOV = 50;
@@ -33,6 +33,10 @@ function bidik([x, y, z], sx, sy, s, yaw, pitch) {
   return { x: 540 + 100 * f[0], y: 1400 - 100 * f[1], zoom: LAYAR / jarak, yaw, pitch };
 }
 
+// Titik (x, z) pada benda yang ditaruh -> lantai dunia
+const diLantai = (b, x, z) => ({ x: b.x + x * Math.cos(b.putar) + z * Math.sin(b.putar), z: b.z + z * Math.cos(b.putar) - x * Math.sin(b.putar) });
+export const tapak = (b) => [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([i, j]) => diLantai(b, (i * b.ukuran.panjang) / 2, (j * b.ukuran.lebar) / 2));
+
 // Ukuran tenang tanpa napas dan lompatan, supaya kamera tidak ikut bergoyang
 function ukur({ look, pose }) {
   const b = rangka(look), kepala = lerp(b.kaki, pose.dudukan * 100, pose.duduk) - b.kepalaY;
@@ -49,7 +53,9 @@ function muat(orang, { yaw, pitch, sMaks, lebar, jangkar: [bagian, yLayar], teng
     const q = orang.map((o) => ({ o, ...project(cam, o.x, o.z) }));
     const kiri = Math.min(...q.map((p) => p.x - p.o.sisi * p.s)), kanan = Math.max(...q.map((p) => p.x + p.o.sisi * p.s));
     const y = bagian === 'kaki' ? Math.max(...q.map((p) => p.y)) : Math.min(...q.map((p) => p.y - p.o.kepala * p.s));
-    s = Math.min(sMaks, (s * lebar) / (kanan - kiri));
+    // tokoh di depan tokoh yang jauh di belakang tampak besar; kepalanya tetap di dalam gambar
+    const tinggi = bagian === 'kaki' ? y - Math.min(...q.map((p) => p.y - (p.o.kepala + 1.3 * p.o.sisi) * p.s)) : 0;
+    s = Math.min(sMaks, (s * lebar) / (kanan - kiri), tinggi ? (s * (yLayar - 130)) / tinggi : Infinity);
     sx += tengah - (kiri + kanan) / 2;
     sy += yLayar - y;
   }
@@ -105,6 +111,21 @@ export function aturTempat(shot, pemain, genggam = [[-50, 0], [50, 0]]) {
   return pemain;
 }
 
+// Pose penunggang: tangan di setang dan kaki di pijakan seperti yang terlihat kamera ini, untuk semua ukuran badan dan kedua arah.
+export function kendarai(cam, { look, pose }, b, pegangan, pijakan) {
+  const o = project(cam, pose.x, pose.z), badan = rangka(look);
+  // [jauh, dekat] dari kamera
+  const pasang = (dua) => dua.map(([x, y, z]) => { const w = diLantai(b, x, z), q = project(cam, w.x, w.z, y); return { x: (q.x - o.x) / o.s, y: (q.y - o.y) / o.s, z: w.z }; }).sort((p, q) => p.z - q.z);
+  const [jauh, dekat] = pose.hadap > 0 ? ['L', 'R'] : ['R', 'L'], baru = { ...pose };
+  pasang(pegangan).forEach((q, i) => {
+    const k = `tangan${[jauh, dekat][i]}`, sx = k === 'tanganL' ? -badan.bahuX : badan.bahuX, [x, y] = dariRangka(look, pose, q);
+    const m = Math.min(1, (2 * badan.lengan) / Math.hypot(x - sx, y - badan.bahuY));
+    baru[k] = [lerp(pose[k][0], sx + (x - sx) * m, pose.duduk), lerp(pose[k][1], badan.bahuY + (y - badan.bahuY) * m, pose.duduk)];
+  });
+  pasang(pijakan).forEach((q, i) => { const k = `kaki${[jauh, dekat][i]}`, [x, y, ...arah] = pose[k]; baru[k] = [lerp(x, q.x, pose.duduk), lerp(y, q.y, pose.duduk), ...arah]; });
+  return baru;
+}
+
 // Titik benda pada kamera detail: di antara kedua tangan pemegang, di tempat tetapnya, atau di permukaan latar (meta.permukaan).
 export function tempatBenda(shot, pemain, meta) {
   const p = pemain.find((q) => q.properti === shot.sasaran);
@@ -152,6 +173,8 @@ export function shotCamera(shot, u, asli, meta) {
         return [s, s.posisiBerikut ?? s].map(({ x, z }) => ({ ...ukur(p), x, z }));
       });
       if (!orang.length) orang.push({ x: 0, z: 0, kepala: 593, sisi: 400 });
+      // benda yang diminta storyboard ikut termuat, sampai ke sudut tapaknya
+      orang.push(...(shot.benda ?? []).filter((b) => b.posisi).flatMap(tapak).map((p) => ({ ...p, kepala: 0, sisi: 10 })));
       const [yaw, pitch, s] = { lebar: [0.08, 0.05, 1.18], rendah: [0.18, -0.13, 1.3], atas: [0.22, 0.45, 1.05] }[shot.kamera];
       return bersama(orang, yaw, pitch, s, ['kaki', 1430]);
     }

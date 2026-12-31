@@ -17,12 +17,14 @@ import * as f7 from './pos-ronda/index.jsx';
 import meta7 from './pos-ronda/meta.json';
 import * as f8 from './ruang-tamu/index.jsx';
 import meta8 from './ruang-tamu/meta.json';
-import * as f9 from './teras-keluarga/index.jsx';
-import meta9 from './teras-keluarga/meta.json';
-import * as f10 from './teras-rumah/index.jsx';
-import meta10 from './teras-rumah/meta.json';
-import * as f11 from './warung/index.jsx';
-import meta11 from './warung/meta.json';
+import * as f9 from './ruang-tamu-keluarga/index.jsx';
+import meta9 from './ruang-tamu-keluarga/meta.json';
+import * as f10 from './teras-keluarga/index.jsx';
+import meta10 from './teras-keluarga/meta.json';
+import * as f11 from './teras-rumah/index.jsx';
+import meta11 from './teras-rumah/meta.json';
+import * as f12 from './warung/index.jsx';
+import meta12 from './warung/meta.json';
 
 export default {
   'dapur': { ...f0, meta: meta0 },
@@ -34,7 +36,8 @@ export default {
   'kamar-tidur': { ...f6, meta: meta6 },
   'pos-ronda': { ...f7, meta: meta7 },
   'ruang-tamu': { ...f8, meta: meta8 },
-  'teras-keluarga': { ...f9, meta: meta9 },
-  'teras-rumah': { ...f10, meta: meta10 },
-  'warung': { ...f11, meta: meta11 },
+  'ruang-tamu-keluarga': { ...f9, meta: meta9 },
+  'teras-keluarga': { ...f10, meta: meta10 },
+  'teras-rumah': { ...f11, meta: meta11 },
+  'warung': { ...f12, meta: meta12 },
 };

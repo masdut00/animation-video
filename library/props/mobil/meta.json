@@ -1,6 +1,6 @@
 {
   "id": "mobil",
-  "keterangan": "Mobil keluarga biru muda. Diparkir di belakang posisi yang dipilih, jadi tokoh bisa berdiri di depannya.",
+  "keterangan": "Mobil keluarga biru muda. Diparkir di belakang posisi tengah, jadi tokoh bisa berdiri di depannya.",
   "besar": true,
   "ukuran": {
     "panjang": 11,
@@ -8,6 +8,7 @@
   },
   "putar": -0.95,
   "mundur": 6.5,
+  "posisi": ["tengah"],
   "latar": [
     "gang-siang",
     "gang-malam",
