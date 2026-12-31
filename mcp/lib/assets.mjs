@@ -1,8 +1,9 @@
 // Penambahan aset: periksa draf, render gambar contoh, lalu pasang ke pustaka setelah pemilik setuju.
-import { execFileSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
+import { promisify } from 'node:util';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { crc32, deflateSync, inflateSync } from 'node:zlib';
 import { parse } from '@babel/parser';
@@ -98,6 +99,14 @@ function cekKode(teks, file, jenis, tujuan) {
   return kesalahan;
 }
 
+// Kunci objek SUASANA, atau null bila tidak ditulis langsung sebagai objek.
+function kunciSuasana(teks) {
+  const semua = urai(teks).program.body.flatMap((n) => (n.declaration ?? n).declarations ?? []);
+  const isi = semua.find((d) => d.id.name === 'SUASANA')?.init;
+  if (isi?.type !== 'ObjectExpression' || isi.properties.some((p) => p.type === 'SpreadElement' || p.computed)) return null;
+  return isi.properties.map((p) => p.key.name ?? String(p.key.value));
+}
+
 // ---------- meta.json ----------
 const teks = z.string().trim().min(1);
 const XZ = { x: z.number(), z: z.number() };
@@ -166,6 +175,13 @@ function cekDraf(jenis, id) {
   }
   const hasil = BENTUK[jenis](meta).safeParse(meta, { error: z.locales.id().localeError });
   for (const i of hasil.error?.issues ?? []) kesalahan.push({ lokasi: `meta.json: ${i.path.join('.') || '(seluruh isi)'}`, pesan: i.message });
+  // hanya bila kode dan meta sudah benar, supaya daftar kuncinya bisa dipercaya
+  if (jenis === 'latar' && !kesalahan.length) {
+    const kunci = kunciSuasana(readFileSync(join(dir, kode), 'utf8'));
+    const kurang = meta.suasana.filter((n) => !kunci?.includes(n));
+    if (!kunci) kesalahan.push({ lokasi: kode, pesan: 'SUASANA harus ditulis langsung sebagai objek: export const SUASANA = { siang: { cahaya, kabut, tebal } };' });
+    else if (kurang.length) kesalahan.push({ lokasi: kode, pesan: `SUASANA belum punya: ${kurang.join(', ')}. Tambahkan kunci itu di SUASANA, atau hapus dari "suasana" di meta.json.` });
+  }
   return kesalahan;
 }
 
@@ -238,37 +254,55 @@ function buatPanggung() {
 const UJI_GERAKAN = `
 import { readFileSync, readdirSync } from 'node:fs';
 const [akar, id, durasi] = process.argv.slice(1);
-const { RENTANG, rangka } = await import(akar + 'engines/animation/src/rig/pose.js');
+// registri panggung dibuat dulu, supaya poseAt mengenal gerakan baru ini
+(await import(akar + 'library/registri.mjs')).tulisRegistri();
+const { RENTANG, rangka, poseAt } = await import(akar + 'engines/animation/src/rig/pose.js');
+// panjang tiap kunci pose; 0 = satu angka
+const BENTUK = { tanganL: 2, tanganR: 2 };
+for (const [k, r] of Object.entries(RENTANG)) BENTUK[k] = Array.isArray(r[0]) ? r.length : 0;
+const angka = (v, n) => (n ? Array.isArray(v) && v.length === n && v.every(Number.isFinite) : Number.isFinite(v));
 const { default: g } = await import(akar + 'library/gestures/' + id + '.js');
 const salah = new Set();
 if (typeof g?.pose !== 'function') salah.add('export default harus { id, durasi, pose(u, ctx) }.');
 else {
   if (JSON.stringify(g.durasi) !== durasi) salah.add('"durasi" di index.js (' + g.durasi + ') harus sama dengan di meta.json (' + durasi + ').');
   const dir = new URL('library/characters/', akar);
+  const looks = [];
   for (const f of readdirSync(dir).filter((n) => n.endsWith('.json'))) {
     const look = JSON.parse(readFileSync(new URL(f, dir), 'utf8'));
     if (look.hanyaSuara) continue;
+    looks.push(look);
     const b = rangka(look);
     for (let i = 0; i <= Math.ceil(30 * Math.max(3, g.durasi ?? 3)); i++) {
       const u = i / 30, p = g.pose(u, { t: u, badan: b, posisi: { x: 0, z: 0 }, posisiBerikut: { x: 2, z: 0 }, energi: 1 });
       for (const [k, v] of Object.entries(p)) {
-        if (!(k in RENTANG || k === 'tanganL' || k === 'tanganR')) salah.add('Kunci pose "' + k + '" tidak dikenal. Pilihan: tanganL, tanganR, ' + Object.keys(RENTANG).join(', ') + '.');
-        else if (![v].flat().every(Number.isFinite)) salah.add('Kunci pose "' + k + '" menghasilkan bukan angka.');
+        if (!Object.hasOwn(BENTUK, k)) salah.add('Kunci pose "' + k + '" tidak dikenal. Pilihan: ' + Object.keys(BENTUK).join(', ') + '.');
+        else if (!angka(v, BENTUK[k])) salah.add('Kunci pose "' + k + '" harus ' + (BENTUK[k] ? BENTUK[k] + ' angka dalam kurung siku, misalnya [' + Array(BENTUK[k]).fill(0).join(', ') + ']' : 'satu angka, bukan teks atau daftar') + '.');
       }
       for (const [k, sx] of [['tanganL', -b.bahuX], ['tanganR', b.bahuX]]) {
         if (p[k] && Math.hypot(p[k][0] - sx, p[k][1] - b.bahuY) > 2 * b.lengan) salah.add(k + ' di luar jangkauan lengan ' + look.id + '. Dekatkan ke bahu: paling jauh 2 x badan.lengan dari [' + (k === 'tanganL' ? '-' : '') + 'badan.bahuX, badan.bahuY].');
       }
     }
   }
+  // hadap kiri mencerminkan pose di rangka, jadi kedua arah dijalankan lewat poseAt
+  if (!salah.size) for (const look of looks) for (const hadap of [1, -1]) {
+    const orang = { karakter: look.id, posisi: 'kiri', x: 0, z: 0, lapisan: 'tengah', hadap };
+    const tl = { shots: [{ dari: 0, sampai: 12, adegan: 'a', pemain: [orang] }], baris: [], aksi: [{ t: 0.5, karakter: look.id, gerakan: id }] };
+    for (let t = 0.5; t <= 0.5 + Math.max(3, g.durasi ?? 3); t += 0.1) {
+      const nilai = Object.values(poseAt(tl, look.id, t, look)).flat(2).filter((v) => typeof v !== 'string');
+      if (!nilai.every(Number.isFinite)) salah.add('Pose menghasilkan bukan angka saat menghadap ' + (hadap > 0 ? 'kanan' : 'kiri') + '.');
+    }
+  }
 }
 console.log(JSON.stringify([...salah]));
 `;
-function cekGerakan(akar, id, durasi) {
+async function cekGerakan(akar, id, durasi) {
   try {
-    const keluaran = execFileSync(process.execPath, ['--input-type=module', '-e', UJI_GERAKAN, pathToFileURL(join(akar, '/')).href, id, JSON.stringify(durasi)], { encoding: 'utf8', timeout: 20000, stdio: 'pipe' });
-    return JSON.parse(keluaran).map((pesan) => ({ lokasi: 'index.js', pesan }));
+    const { stdout } = await promisify(execFile)(process.execPath, ['--input-type=module', '-e', UJI_GERAKAN, pathToFileURL(join(akar, '/')).href, id, JSON.stringify(durasi)], { timeout: 20000, maxBuffer: 16 * 1024 * 1024 });
+    // draf boleh console.log; hasil pemeriksaan selalu baris terakhir
+    return JSON.parse(stdout.trim().split('\n').at(-1)).map((pesan) => ({ lokasi: 'index.js', pesan }));
   } catch (e) {
-    const sebab = e.code === 'ETIMEDOUT' ? 'pose() tidak selesai dalam 20 detik, mungkin ada loop tanpa akhir' : String(e.stderr || e.message).match(/^\w*Error.*$/m)?.[0] ?? e.message;
+    const sebab = e.killed ? 'pose() tidak selesai dalam 20 detik, mungkin ada loop tanpa akhir' : String(e.stderr || e.message).match(/^\w*Error.*$/m)?.[0] ?? e.message;
     return [{ lokasi: 'index.js', pesan: `Gerakan tidak bisa dijalankan: ${sebab}. Perbaiki index.js.` }];
   }
 }
@@ -399,7 +433,7 @@ export async function submitAsset({ jenis, id }) {
       akar = buatPanggung();
       const idJadi = idBaru(jenis, id);
       pasang(akar, jenis, folderDraf(jenis, id), idJadi);
-      const salah = jenis === 'gerakan' ? cekGerakan(akar, idJadi, meta.durasi) : [];
+      const salah = jenis === 'gerakan' ? await cekGerakan(akar, idJadi, meta.durasi) : [];
       if (!salah.length) salah.push(...await renderContoh(akar, jenis, idJadi, meta, png));
       if (salah.length) return gagal(salah);
       contoh = png;

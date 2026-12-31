@@ -114,6 +114,41 @@ test('latar tanpa titik wajib ditolak; jenis, id, dan isi draf yang salah dijela
   assert.match(k, /warna/);
 });
 
+const gerak = (pose) => `export default { id: 'lambai', durasi: 1.5, pose: (u, { badan: b }) => { ${pose} } };\n`;
+const META_LAMBAI = { durasi: 1.5, keterangan: 'Melambaikan tangan.' };
+const ajukanGerak = async (kode) => {
+  draf('gestures', 'lambai', { 'index.js': kode, 'meta.json': META_LAMBAI });
+  const hasil = await submitAsset({ jenis: 'gerakan', id: 'lambai' });
+  assert.equal(hasil.ok, false);
+  return pesan(hasil);
+};
+
+test('nilai pose yang bentuknya salah ditolak dengan bentuk yang diminta', async () => {
+  for (const [isi, harap] of [
+    ['return { tanganR: 5 };', /"tanganR" harus 2 angka/],
+    ['return { tanganL: [b.bahuX] };', /"tanganL" harus 2 angka/],
+    ['return { kakiL: [0, 0] };', /"kakiL" harus 3 angka/],
+    ['return { toleh: [1] };', /"toleh" harus satu angka/],
+    ['return { miring: "5" };', /"miring" harus satu angka/],
+  ]) assert.match(await ajukanGerak(gerak(isi)), harap);
+});
+
+test('gerakan dengan loop tanpa akhir ditolak tanpa membekukan server', async () => {
+  let detak = 0;
+  const jam = setInterval(() => detak++, 500);
+  try {
+    assert.match(await ajukanGerak(gerak('while (true) {}')), /loop tanpa akhir/);
+  } finally {
+    clearInterval(jam);
+  }
+  assert.ok(detak > 10, `detak ${detak}`);
+});
+
+test('suasana di meta.json yang tidak ada di SUASANA disebut namanya', async () => {
+  draf('sets', 'suasana-beda', { 'index.jsx': LATAR, 'meta.json': { ...META_LATAR, suasana: ['siang', 'malam', 'senja'] } });
+  assert.match(pesan(await submitAsset({ jenis: 'latar', id: 'suasana-beda' })), /SUASANA belum punya: malam, senja/);
+});
+
 test('draf rusak tidak mematikan katalog', async () => {
   draf('props', 'rusak', { 'index.jsx': BENDA, 'meta.json': '{' });
   assert.equal(loadCatalog({ includeDrafts: true }).properti.has('rusak'), false);
@@ -174,9 +209,21 @@ test('gerakan baru diuji, digambar beberapa saat, lalu masuk gerakan.json dan re
   draf('gestures', 'lambai', { 'index.js': LAMBAI.replace('0.9 * b.lengan', '9 * b.lengan'), 'meta.json': { durasi: 1.5, keterangan: 'Melambaikan tangan.' } });
   assert.match(pesan(await submitAsset({ jenis: 'gerakan', id: 'lambai' })), /di luar jangkauan/);
 
-  draf('gestures', 'lambai', { 'index.js': LAMBAI });
+  // console.log di draf tidak boleh mengacaukan pemeriksaan
+  draf('gestures', 'lambai', { 'index.js': LAMBAI.replace('pose: (u, { badan: b }) => (', 'pose: (u, { badan: b }) => console.log(u) || ('), 'meta.json': META_LAMBAI });
   const { contoh } = await lolos({ jenis: 'gerakan', id: 'lambai' });
   assert.deepEqual(ukuran(contoh), [2160, 960]);
+  // pemasangan gagal di tengah: gerakan.json dipulihkan
+  const sebelum = ['gestures/gerakan.json', 'gestures/index.js'].map(baca), registri = baca('sets/index.js');
+  rmSync(lib('sets/index.js'));
+  mkdirSync(lib('sets/index.js'));
+  assert.throws(() => approveAsset({ jenis: 'gerakan', id: 'lambai' }), /Pustaka lama tidak berubah/);
+  rmSync(lib('sets/index.js'), { recursive: true });
+  writeFileSync(lib('sets/index.js'), registri);
+  assert.deepEqual(['gestures/gerakan.json', 'gestures/index.js'].map(baca), sebelum);
+  assert.equal(existsSync(lib('gestures/lambai.js')), false);
+  assert.ok(existsSync(lib('drafts/gestures/lambai/index.js')));
+
   assert.equal(approveAsset({ jenis: 'gerakan', id: 'lambai' }), 'lambai');
   assert.equal(loadCatalog().gerakan.get('lambai').durasi, 1.5);
   assert.match(baca('gestures/index.js'), /'lambai'/);
