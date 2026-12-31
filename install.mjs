@@ -69,6 +69,7 @@ function salinSkill(sumber, tujuan, { dry, log }) {
   }
   if (lama === baru && tercatat === baru) return;
   if (dry) return void log(`(dry-run) akan menyalin skill ke ${tujuan}`);
+  if (tercatat === SEDANG) log(`Memperbaiki salinan skill yang terputus: ${tujuan}`);
   if (lama !== baru) {
     // ditandai lebih dulu: bila terputus, jalan berikutnya tahu folder ini boleh diperbaiki
     mkdirSync(tujuan, { recursive: true });
@@ -142,6 +143,7 @@ export function periksaServer(file, { cwd, batas = 60_000 }) {
           kirim({ method: 'notifications/initialized' });
           kirim({ id: 2, method: 'tools/list', params: {} });
         } else if (p.id === 2) {
+          if (!p.result?.tools) return tutup(gagal, new Error('Server tidak mengirim daftar alat.'));
           jumlah += p.result.tools.length;
           if (p.result.nextCursor) kirim({ id: 2, method: 'tools/list', params: { cursor: p.result.nextCursor } });
           else tutup(beres, jumlah);

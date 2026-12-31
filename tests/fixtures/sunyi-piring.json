@@ -1,0 +1,342 @@
+{
+  "episode": 1,
+  "judul": "Piring Ketiga",
+  "latar_default": "ruang-tamu",
+  "adegan": [
+    {
+      "id": "a01",
+      "latar": "ruang-tamu",
+      "suasana": "malam",
+      "musik": "tegang",
+      "pemain": [
+        {
+          "karakter": "nek-ipah",
+          "posisi": "sofa-kiri"
+        },
+        {
+          "karakter": "bimo",
+          "posisi": "kanan"
+        }
+      ],
+      "shot": [
+        {
+          "kamera": "berdua",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Nek, kok piringnya tiga? Kita kan cuma berdua.",
+            "emosi": "confused",
+            "tekanan": [
+              "tiga"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "menunjuk",
+              "ekspresi": "datar"
+            },
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "menunduk",
+              "ekspresi": "sedih",
+              "pada": "akhir"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:nek-ipah",
+          "dialog": {
+            "karakter": "nek-ipah",
+            "teks": "Itu punya Kakekmu. Biarkan saja di situ, Nak, jangan diangkat.",
+            "emosi": "sad",
+            "tekanan": [
+              "Kakekmu"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "duduk",
+              "ekspresi": "sedih"
+            }
+          ]
+        },
+        {
+          "kamera": "lebar",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Kakek sudah setahun tidak ada, Nek. Nasinya selalu terbuang.",
+            "emosi": "frustrated",
+            "tekanan": [
+              "terbuang"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "bicara",
+              "ekspresi": "marah"
+            },
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "menoleh",
+              "ekspresi": "marah",
+              "pada": "akhir"
+            }
+          ]
+        },
+        {
+          "kamera": "rendah",
+          "dialog": {
+            "karakter": "nek-ipah",
+            "teks": "Terbuang? Siapa yang bilang terbuang?",
+            "emosi": "angry",
+            "tekanan": [
+              "Siapa"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "lipat-tangan",
+              "ekspresi": "marah"
+            },
+            {
+              "karakter": "bimo",
+              "gerakan": "menunduk",
+              "ekspresi": "malu",
+              "pada": "akhir"
+            }
+          ]
+        },
+        {
+          "kamera": "sangat-dekat:bimo",
+          "durasi": 1.5,
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "garuk-kepala",
+              "ekspresi": "malu"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:bimo",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Maksudku... kan memang tidak ada yang makan.",
+            "emosi": "nervous",
+            "tekanan": [
+              "makan"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "bicara",
+              "ekspresi": "malu"
+            }
+          ]
+        },
+        {
+          "kamera": "bahu:bimo",
+          "dialog": {
+            "karakter": "nek-ipah",
+            "teks": "Coba ingat. Kapan terakhir kamu mencuci piring itu?",
+            "emosi": "curious",
+            "tekanan": [
+              "mencuci"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "bicara",
+              "ekspresi": "datar"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:bimo",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Belum pernah. Aku kira selalu Nenek yang mencuci.",
+            "emosi": "confused",
+            "tekanan": [
+              "Nenek"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "bicara",
+              "ekspresi": "datar"
+            }
+          ]
+        },
+        {
+          "kamera": "berdua",
+          "dialog": {
+            "karakter": "nek-ipah",
+            "teks": "Nenek kira kamu, Nak. Tiap subuh sudah mengilap.",
+            "emosi": "nervous",
+            "tekanan": [
+              "kamu"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "bicara",
+              "ekspresi": "takut"
+            },
+            {
+              "karakter": "bimo",
+              "gerakan": "kaget",
+              "ekspresi": "panik",
+              "pada": "akhir"
+            }
+          ],
+          "sfx": [
+            {
+              "id": "deg"
+            }
+          ]
+        },
+        {
+          "kamera": "lebar",
+          "durasi": 2,
+          "aksi": [
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "menoleh",
+              "ekspresi": "takut"
+            },
+            {
+              "karakter": "bimo",
+              "gerakan": "menoleh",
+              "ekspresi": "takut"
+            }
+          ]
+        },
+        {
+          "kamera": "sangat-dekat:bimo",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Terus... tiap pagi piring itu bersih. Siapa yang makan?",
+            "emosi": "scared",
+            "tekanan": [
+              "bersih"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "gemetar",
+              "ekspresi": "takut"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:nek-ipah",
+          "dialog": {
+            "karakter": "nek-ipah",
+            "teks": "Semalam Nenek dengar kursi itu digeser. Pelan sekali.",
+            "emosi": "scared",
+            "tekanan": [
+              "digeser"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "bicara",
+              "ekspresi": "takut"
+            }
+          ]
+        },
+        {
+          "kamera": "berdua",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Kenapa Nenek tidak membangunkan aku? Itu bahaya, Nek!",
+            "emosi": "angry",
+            "tekanan": [
+              "membangunkan"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "bicara",
+              "ekspresi": "panik"
+            },
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "menunduk",
+              "ekspresi": "malu",
+              "pada": "akhir"
+            }
+          ]
+        },
+        {
+          "kamera": "rendah",
+          "dialog": {
+            "karakter": "nek-ipah",
+            "teks": "Nenek malah senang. Nenek kira Kakekmu pulang sebentar.",
+            "emosi": "embarrassed",
+            "tekanan": [
+              "senang"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "bicara",
+              "ekspresi": "sedih"
+            },
+            {
+              "karakter": "bimo",
+              "gerakan": "menunduk",
+              "ekspresi": "sedih",
+              "pada": "akhir"
+            }
+          ]
+        },
+        {
+          "kamera": "bahu:nek-ipah",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Nek... kalau itu Kakek, kenapa jendela dapurnya dicongkel?",
+            "emosi": "scared",
+            "tekanan": [
+              "dicongkel"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "bicara",
+              "ekspresi": "takut"
+            }
+          ]
+        },
+        {
+          "kamera": "sangat-dekat:nek-ipah",
+          "durasi": 2,
+          "aksi": [
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "kaget",
+              "ekspresi": "takut"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "akhir": {
+    "jenis": "pertanyaan",
+    "teks": "BERSAMBUNG"
+  }
+}

@@ -1,0 +1,359 @@
+{
+  "episode": 2,
+  "judul": "Kunci di Kantong Raka",
+  "latar_default": "gang-siang",
+  "adegan": [
+    {
+      "id": "a01",
+      "latar": "gang-siang",
+      "suasana": "siang",
+      "cuaca": "cerah",
+      "musik": "tegang",
+      "pemain": [
+        {
+          "karakter": "bimo",
+          "posisi": "kiri"
+        },
+        {
+          "karakter": "raka",
+          "posisi": "kanan"
+        }
+      ],
+      "shot": [
+        {
+          "kamera": "lebar",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Rak, kamu yang lewat gang sore itu, kan?",
+            "emosi": "nervous",
+            "gaya": "energetic",
+            "tekanan": [
+              "kamu yang lewat"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "garuk-kepala",
+              "ekspresi": "panik"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:raka",
+          "dialog": {
+            "karakter": "raka",
+            "teks": "Nggak. Gue di rumah dari siang, Bim.",
+            "emosi": "confident",
+            "gaya": "serious",
+            "tekanan": [
+              "Nggak"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "raka",
+              "gerakan": "lipat-tangan",
+              "ekspresi": "datar"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:bimo",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Nenek bilang ada yang lewat! Siapa lagi kalau bukan lu?",
+            "emosi": "frustrated",
+            "gaya": "shouting",
+            "tekanan": [
+              "Siapa lagi"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "kaget",
+              "ekspresi": "marah"
+            }
+          ],
+          "sfx": [
+            {
+              "id": "deg",
+              "pada": "akhir"
+            }
+          ]
+        },
+        {
+          "kamera": "sangat-dekat:raka",
+          "durasi": 1.5,
+          "aksi": [
+            {
+              "karakter": "raka",
+              "gerakan": "diam",
+              "ekspresi": "datar"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:raka",
+          "dialog": {
+            "karakter": "raka",
+            "teks": "Lu nuduh gue sekarang? Keren banget.",
+            "emosi": "sarcastic",
+            "gaya": "relaxed",
+            "tekanan": [
+              "Keren banget"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "raka",
+              "gerakan": "menoleh",
+              "ekspresi": "sinis"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:bimo",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Bukan main-main, Rak. Nenek sampai nggak bisa tidur.",
+            "emosi": "sad",
+            "gaya": "serious",
+            "tekanan": [
+              "nggak bisa tidur"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "menunduk",
+              "ekspresi": "sedih"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a02",
+      "latar": "gang-siang",
+      "suasana": "siang",
+      "cuaca": "cerah",
+      "kilas_balik": {
+        "episode": 1,
+        "adegan": "a01"
+      },
+      "musik": "tegang",
+      "pemain": [
+        {
+          "karakter": "bimo",
+          "posisi": "kiri"
+        },
+        {
+          "karakter": "nek-ipah",
+          "posisi": "kanan"
+        },
+        {
+          "karakter": "raka",
+          "posisi": "tiang"
+        }
+      ],
+      "shot": [
+        {
+          "kamera": "lebar",
+          "dialog": {
+            "karakter": "narrator",
+            "teks": "Sore itu, Raka datang membawa tuduhan Pak Darmo ke gang.",
+            "emosi": "sad",
+            "gaya": "cinematic_narration",
+            "tekanan": [
+              "tuduhan Pak Darmo"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "menunduk",
+              "ekspresi": "sedih"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:raka",
+          "dialog": {
+            "karakter": "raka",
+            "teks": "Bim, Pak Darmo bilang Nenek yang ambil uangnya.",
+            "emosi": "disappointed",
+            "gaya": "serious",
+            "tekanan": [
+              "Nenek yang ambil"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "raka",
+              "gerakan": "bicara",
+              "ekspresi": "datar"
+            }
+          ],
+          "sfx": [
+            {
+              "id": "deg",
+              "pada": "akhir"
+            }
+          ]
+        },
+        {
+          "kamera": "sangat-dekat:bimo",
+          "durasi": 1.5,
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "gemetar",
+              "ekspresi": "takut"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a03",
+      "latar": "gang-siang",
+      "suasana": "siang",
+      "cuaca": "cerah",
+      "musik": "tegang",
+      "pemain": [
+        {
+          "karakter": "bimo",
+          "posisi": "kiri"
+        },
+        {
+          "karakter": "raka",
+          "posisi": "kanan"
+        }
+      ],
+      "shot": [
+        {
+          "kamera": "dekat:bimo",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Rak, waktu lu ngomong itu, kenapa tangan lu di kantong?",
+            "emosi": "curious",
+            "gaya": "whispering",
+            "tekanan": [
+              "tangan lu"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "diam",
+              "ekspresi": "takut"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:raka",
+          "dialog": {
+            "karakter": "raka",
+            "teks": "Itu... gue cuma pegang kunci gue, Bim.",
+            "emosi": "nervous",
+            "gaya": "serious",
+            "tekanan": [
+              "kunci gue"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "raka",
+              "gerakan": "diam",
+              "ekspresi": "takut"
+            }
+          ]
+        },
+        {
+          "kamera": "sangat-dekat:bimo",
+          "durasi": 2,
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "diam",
+              "ekspresi": "takut"
+            }
+          ]
+        },
+        {
+          "kamera": "bahu:bimo",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Kunci? Kunci laci Pak Darmo kenapa ada di kantong lu?",
+            "emosi": "scared",
+            "gaya": "shouting",
+            "tekanan": [
+              "kunci laci Pak Darmo"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "ekspresi": "takut"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:raka",
+          "dialog": {
+            "karakter": "raka",
+            "teks": "Gue cuma titip, Bim. Jangan tanya siapa.",
+            "emosi": "sad",
+            "gaya": "serious",
+            "tekanan": [
+              "Jangan tanya siapa"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "raka",
+              "gerakan": "bicara",
+              "ekspresi": "sedih"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:bimo",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Titip dari siapa? Kenapa lu nyimpen kunci laci itu?",
+            "emosi": "frustrated",
+            "gaya": "serious",
+            "tekanan": [
+              "Kenapa lu nyimpen"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "gemetar",
+              "ekspresi": "marah"
+            }
+          ]
+        },
+        {
+          "kamera": "sangat-dekat:raka",
+          "durasi": 2,
+          "aksi": [
+            {
+              "karakter": "raka",
+              "gerakan": "diam",
+              "ekspresi": "sedih"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "akhir": {
+    "jenis": "pertanyaan",
+    "teks": "BERSAMBUNG"
+  }
+}

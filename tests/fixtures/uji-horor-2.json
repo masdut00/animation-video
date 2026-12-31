@@ -1,0 +1,519 @@
+{
+  "episode": 2,
+  "judul": "Suara Raka",
+  "latar_default": "ruang-tamu",
+  "adegan": [
+    {
+      "id": "a01",
+      "latar": "ruang-tamu",
+      "suasana": "siang",
+      "cuaca": "berkabut",
+      "musik": "santai",
+      "pemain": [
+        {
+          "karakter": "bimo",
+          "posisi": "sofa-kiri"
+        },
+        {
+          "karakter": "raka",
+          "posisi": "sofa-kanan"
+        }
+      ],
+      "shot": [
+        {
+          "kamera": "sangat-dekat:bimo",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Rak... semalam lu ngetuk pintu rumahku, kan?",
+            "emosi": "scared",
+            "gaya": "whispering",
+            "tekanan": [
+              "ngetuk pintu"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "bicara",
+              "ekspresi": "takut"
+            },
+            {
+              "karakter": "raka",
+              "gerakan": "diam",
+              "ekspresi": "datar",
+              "pada": "akhir"
+            }
+          ],
+          "sfx": [
+            {
+              "id": "deg",
+              "pada": "akhir"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:raka",
+          "dialog": {
+            "karakter": "raka",
+            "teks": "Gue? Semalam gue tidur dari jam delapan, Bim.",
+            "emosi": "confused",
+            "gaya": "relaxed",
+            "tekanan": [
+              "tidur dari jam delapan"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "raka",
+              "gerakan": "bicara",
+              "ekspresi": "datar"
+            },
+            {
+              "karakter": "bimo",
+              "ekspresi": "takut"
+            }
+          ]
+        },
+        {
+          "kamera": "lebar",
+          "durasi": 1.5,
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "kaget",
+              "ekspresi": "panik"
+            },
+            {
+              "karakter": "raka",
+              "gerakan": "diam",
+              "ekspresi": "datar"
+            }
+          ]
+        },
+        {
+          "kamera": "rendah",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Tiga kali. Pelan, tapi jelas, kayak suara lu.",
+            "emosi": "nervous",
+            "gaya": "whispering",
+            "tekanan": [
+              "Tiga kali"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "ekspresi": "panik"
+            },
+            {
+              "karakter": "raka",
+              "ekspresi": "datar",
+              "pada": "akhir"
+            }
+          ]
+        },
+        {
+          "kamera": "bahu:bimo",
+          "dialog": {
+            "karakter": "raka",
+            "teks": "Gue kebangun jam dua, Bim. Ternyata di gang.",
+            "emosi": "surprised",
+            "gaya": "serious",
+            "tekanan": [
+              "di gang"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "raka",
+              "gerakan": "bicara",
+              "ekspresi": "takut"
+            },
+            {
+              "karakter": "bimo",
+              "ekspresi": "takut",
+              "pada": "akhir"
+            }
+          ],
+          "sfx": [
+            {
+              "id": "deg",
+              "pada": "akhir"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:bimo",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Pas lampu gang padam, lu di sana?",
+            "emosi": "scared",
+            "gaya": "whispering",
+            "tekanan": [
+              "lampu gang padam"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "menoleh",
+              "ekspresi": "takut"
+            },
+            {
+              "karakter": "raka",
+              "ekspresi": "takut"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:raka",
+          "dialog": {
+            "karakter": "raka",
+            "teks": "Gue nggak ingat jalan ke sana. Serius, Bim.",
+            "emosi": "scared",
+            "gaya": "whispering",
+            "tekanan": [
+              "nggak ingat"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "ekspresi": "takut",
+              "pada": "akhir"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a02",
+      "latar": "gang-siang",
+      "suasana": "siang",
+      "cuaca": "berkabut",
+      "musik": "tegang",
+      "pemain": [
+        {
+          "karakter": "bimo",
+          "posisi": "kiri"
+        },
+        {
+          "karakter": "raka",
+          "posisi": "kanan"
+        }
+      ],
+      "shot": [
+        {
+          "kamera": "lebar",
+          "durasi": 2,
+          "aksi": [
+            {
+              "karakter": "raka",
+              "gerakan": "menunjuk",
+              "ekspresi": "datar"
+            },
+            {
+              "karakter": "bimo",
+              "gerakan": "menoleh",
+              "ekspresi": "takut"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:bimo",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Di sini? Ini kan depan gang rumah Nek Ipah.",
+            "emosi": "confused",
+            "gaya": "relaxed",
+            "tekanan": [
+              "depan gang"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "ekspresi": "takut"
+            },
+            {
+              "karakter": "raka",
+              "ekspresi": "datar"
+            }
+          ]
+        },
+        {
+          "kamera": "atas",
+          "dialog": {
+            "karakter": "raka",
+            "teks": "Ada jejak kaki basah, dari gang ke pintu rumahmu.",
+            "emosi": "scared",
+            "gaya": "whispering",
+            "tekanan": [
+              "jejak kaki basah"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "raka",
+              "gerakan": "menunjuk",
+              "ekspresi": "takut"
+            },
+            {
+              "karakter": "bimo",
+              "ekspresi": "takut",
+              "pada": "akhir"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:bimo",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Itu jejak lu, Rak. Lu kan yang jalan ke sana.",
+            "emosi": "nervous",
+            "gaya": "nervous",
+            "tekanan": [
+              "jejak lu"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "raka",
+              "ekspresi": "datar"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:raka",
+          "dialog": {
+            "karakter": "raka",
+            "teks": "Ukurannya beda. Lebih kecil dari kaki gue.",
+            "emosi": "scared",
+            "gaya": "whispering",
+            "tekanan": [
+              "Lebih kecil"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "ekspresi": "takut"
+            }
+          ],
+          "sfx": [
+            {
+              "id": "wus"
+            }
+          ]
+        },
+        {
+          "kamera": "lebar",
+          "durasi": 1.5,
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "diam",
+              "ekspresi": "takut"
+            },
+            {
+              "karakter": "raka",
+              "gerakan": "diam",
+              "ekspresi": "datar"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a03",
+      "latar": "ruang-tamu",
+      "suasana": "mencekam",
+      "cuaca": "hujan",
+      "musik": "horor",
+      "pemain": [
+        {
+          "karakter": "bimo",
+          "posisi": "sofa-kiri"
+        },
+        {
+          "karakter": "raka",
+          "posisi": "sofa-kanan"
+        },
+        {
+          "karakter": "nek-ipah",
+          "posisi": "balik-pintu"
+        }
+      ],
+      "shot": [
+        {
+          "kamera": "lebar",
+          "durasi": 2,
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "duduk",
+              "ekspresi": "takut"
+            },
+            {
+              "karakter": "raka",
+              "gerakan": "duduk",
+              "ekspresi": "datar"
+            },
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "berdiri",
+              "ekspresi": "takut"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:nek-ipah",
+          "dialog": {
+            "karakter": "nek-ipah",
+            "teks": "Kalau yang ngetuk bisa bicara pakai suara temanmu, jangan percaya.",
+            "emosi": "scared",
+            "gaya": "whispering",
+            "tekanan": [
+              "jangan percaya"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "ekspresi": "takut"
+            },
+            {
+              "karakter": "raka",
+              "ekspresi": "datar",
+              "pada": "akhir"
+            }
+          ],
+          "sfx": [
+            {
+              "id": "plop"
+            }
+          ]
+        },
+        {
+          "kamera": "bahu:raka",
+          "dialog": {
+            "karakter": "raka",
+            "teks": "Nek, gue di sini, sumpah. Gue Raka.",
+            "emosi": "nervous",
+            "gaya": "shouting",
+            "tekanan": [
+              "Gue Raka"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "raka",
+              "gerakan": "bicara",
+              "ekspresi": "panik"
+            },
+            {
+              "karakter": "nek-ipah",
+              "ekspresi": "takut"
+            }
+          ]
+        },
+        {
+          "kamera": "sangat-dekat:nek-ipah",
+          "dialog": {
+            "karakter": "nek-ipah",
+            "teks": "Kalau kamu Raka, ceritakan apa yang Nenek taruh di laci depan.",
+            "emosi": "curious",
+            "gaya": "whispering",
+            "tekanan": [
+              "laci depan"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "raka",
+              "ekspresi": "takut",
+              "pada": "akhir"
+            }
+          ],
+          "sfx": [
+            {
+              "id": "wus"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:raka",
+          "dialog": {
+            "karakter": "raka",
+            "teks": "Gue... nggak ingat, Nek.",
+            "emosi": "frustrated",
+            "gaya": "whispering",
+            "tekanan": [
+              "nggak ingat"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "nek-ipah",
+              "ekspresi": "sedih"
+            },
+            {
+              "karakter": "bimo",
+              "ekspresi": "takut",
+              "pada": "akhir"
+            }
+          ]
+        },
+        {
+          "kamera": "sangat-dekat:bimo",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Kalau bukan Raka... terus siapa yang pakai suaranya tadi malam?",
+            "emosi": "scared",
+            "gaya": "whispering",
+            "tekanan": [
+              "siapa yang pakai suaranya"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "ekspresi": "takut"
+            },
+            {
+              "karakter": "nek-ipah",
+              "ekspresi": "takut",
+              "pada": "akhir"
+            }
+          ],
+          "sfx": [
+            {
+              "id": "deg"
+            }
+          ]
+        },
+        {
+          "kamera": "lebar",
+          "durasi": 2,
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "diam",
+              "ekspresi": "takut"
+            },
+            {
+              "karakter": "raka",
+              "gerakan": "diam",
+              "ekspresi": "datar"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "akhir": {
+    "jenis": "rahasia",
+    "teks": "BERSAMBUNG"
+  }
+}

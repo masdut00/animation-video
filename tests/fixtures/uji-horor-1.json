@@ -1,0 +1,421 @@
+{
+  "episode": 1,
+  "judul": "Ketukan Pertama",
+  "latar_default": "ruang-tamu",
+  "adegan": [
+    {
+      "id": "a01",
+      "latar": "ruang-tamu",
+      "suasana": "malam",
+      "cuaca": "hujan",
+      "musik": "santai",
+      "pemain": [
+        {
+          "karakter": "bimo",
+          "posisi": "sofa-kiri"
+        },
+        {
+          "karakter": "nek-ipah",
+          "posisi": "kanan"
+        }
+      ],
+      "shot": [
+        {
+          "kamera": "lebar",
+          "durasi": 1.5,
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "duduk",
+              "ekspresi": "datar"
+            },
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "berdiri",
+              "ekspresi": "takut"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:nek-ipah",
+          "dialog": {
+            "karakter": "nek-ipah",
+            "teks": "Kalau hujan turun, jangan buka pintu, Arga.",
+            "emosi": "nervous",
+            "gaya": "whispering",
+            "tekanan": [
+              "jangan buka pintu"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "ekspresi": "datar",
+              "pada": "akhir"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:bimo",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Nek, ini cuma hujan. Kenapa serius gitu?",
+            "emosi": "scared",
+            "gaya": "whispering",
+            "tekanan": [
+              "cuma hujan"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "bicara",
+              "ekspresi": "takut"
+            },
+            {
+              "karakter": "nek-ipah",
+              "ekspresi": "takut"
+            }
+          ]
+        },
+        {
+          "kamera": "sangat-dekat:nek-ipah",
+          "dialog": {
+            "karakter": "nek-ipah",
+            "teks": "Dengar baik-baik. Yang mengetuk saat hujan bukan tamu.",
+            "emosi": "scared",
+            "gaya": "whispering",
+            "tekanan": [
+              "bukan tamu"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "nek-ipah",
+              "ekspresi": "takut"
+            },
+            {
+              "karakter": "bimo",
+              "ekspresi": "panik",
+              "pada": "akhir"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:bimo",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Terus kalau ada yang ngetuk, aku harus gimana?",
+            "emosi": "nervous",
+            "gaya": "nervous",
+            "tekanan": [
+              "gimana"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "bicara",
+              "ekspresi": "panik"
+            },
+            {
+              "karakter": "nek-ipah",
+              "ekspresi": "sedih"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:nek-ipah",
+          "dialog": {
+            "karakter": "nek-ipah",
+            "teks": "Diam saja. Pura-pura tidur sampai ketukannya berhenti.",
+            "emosi": "scared",
+            "gaya": "whispering",
+            "tekanan": [
+              "Diam saja"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "ekspresi": "datar",
+              "pada": "akhir"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a02",
+      "latar": "gang-malam",
+      "suasana": "malam",
+      "cuaca": "hujan",
+      "musik": "tegang",
+      "pemain": [
+        {
+          "karakter": "nek-ipah",
+          "posisi": "tengah"
+        }
+      ],
+      "shot": [
+        {
+          "kamera": "lebar",
+          "gerak_kamera": "maju-pelan",
+          "dialog": {
+            "karakter": "nek-ipah",
+            "teks": "Aku pulang dulu. Sebentar lagi lampu gang padam.",
+            "emosi": "sad",
+            "gaya": "whispering",
+            "tekanan": [
+              "Sebentar lagi"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "jalan",
+              "ekspresi": "takut",
+              "ke": "tiang"
+            }
+          ]
+        },
+        {
+          "kamera": "atas",
+          "durasi": 2,
+          "aksi": [
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "jalan",
+              "ekspresi": "takut",
+              "ke": "tiang"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:nek-ipah",
+          "dialog": {
+            "karakter": "nek-ipah",
+            "teks": "Jangan dijawab kalau namamu dipanggil dari gang, paham?",
+            "emosi": "scared",
+            "gaya": "whispering",
+            "tekanan": [
+              "Jangan dijawab"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "nek-ipah",
+              "ekspresi": "takut"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a03",
+      "latar": "ruang-tamu",
+      "suasana": "mencekam",
+      "cuaca": "hujan",
+      "musik": "horor",
+      "pemain": [
+        {
+          "karakter": "bimo",
+          "posisi": "sofa-kiri"
+        }
+      ],
+      "shot": [
+        {
+          "kamera": "lebar",
+          "durasi": 2,
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "duduk",
+              "ekspresi": "takut"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:bimo",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Nek? Lampu gangnya kok sudah padam?",
+            "emosi": "surprised",
+            "gaya": "whispering",
+            "tekanan": [
+              "sudah padam"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "menoleh",
+              "ekspresi": "takut"
+            }
+          ]
+        },
+        {
+          "kamera": "lebar",
+          "durasi": 1.5,
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "kaget",
+              "ekspresi": "panik"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:bimo",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Nek, itu siapa? Kok ngetuknya pelan banget?",
+            "emosi": "curious",
+            "gaya": "nervous",
+            "tekanan": [
+              "siapa"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "ekspresi": "panik"
+            }
+          ]
+        },
+        {
+          "kamera": "sangat-dekat:bimo",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Satu.",
+            "emosi": "nervous",
+            "gaya": "whispering",
+            "tekanan": [
+              "Satu"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "ekspresi": "takut"
+            }
+          ],
+          "sfx": [
+            {
+              "id": "ketuk-pintu"
+            }
+          ]
+        },
+        {
+          "kamera": "bahu:bimo",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Dua.",
+            "emosi": "nervous",
+            "gaya": "whispering",
+            "tekanan": [
+              "Dua"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "menunduk",
+              "ekspresi": "takut"
+            }
+          ],
+          "sfx": [
+            {
+              "id": "ketuk-pintu"
+            }
+          ]
+        },
+        {
+          "kamera": "sangat-dekat:bimo",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Tiga.",
+            "emosi": "scared",
+            "gaya": "whispering",
+            "tekanan": [
+              "Tiga"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "menunduk",
+              "ekspresi": "takut"
+            }
+          ],
+          "sfx": [
+            {
+              "id": "ketuk-pintu"
+            }
+          ]
+        },
+        {
+          "kamera": "rendah",
+          "durasi": 1.5,
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "menoleh",
+              "ekspresi": "takut"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:bimo",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Di gang ada orang berdiri, membelakangi rumah.",
+            "emosi": "surprised",
+            "gaya": "whispering",
+            "tekanan": [
+              "membelakangi"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "ekspresi": "takut"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:bimo",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Lampunya padam, dan dia belum pergi juga.",
+            "emosi": "scared",
+            "gaya": "whispering",
+            "tekanan": [
+              "belum pergi"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "ekspresi": "takut"
+            }
+          ]
+        },
+        {
+          "kamera": "sangat-dekat:bimo",
+          "durasi": 2,
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "ekspresi": "takut"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "akhir": {
+    "jenis": "terpotong",
+    "teks": "BERSAMBUNG"
+  }
+}

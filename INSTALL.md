@@ -14,6 +14,8 @@ Belum ada? Windows: `winget install OpenJS.NodeJS.LTS`, `winget install Python.P
 
 ## 2. Pasang
 
+Sudah berada di dalam folder clone (ada `install.mjs` di sini)? Lewati `git clone` dan `cd`, langsung jalankan `node install.mjs`.
+
 ```
 git clone <alamat-repo> <nama-folder-cerita>
 cd <nama-folder-cerita>
@@ -43,6 +45,8 @@ Langkah berikutnya:
 Kode keluar 1 berarti belum lengkap: baca baris `GAGAL`.
 
 Setelah itu minta pemilik mengisi `ELEVENLABS_API_KEY` di `.env` sendiri (izin kunci: Text to Speech dan Voices: Read; Voices: Write hanya untuk menambah suara dari Voice Library). Lalu agy atau Claude Code dibuka **di folder clone**, folder itu dipercaya (trust), dan server `studio-animasi` disetujui bila ditanya.
+
+Jangan pernah menjalankan `npx remotion studio` atau server pratinjau Remotion lain: isi `.env` bisa dibaca dari jaringan. Preview hanya lewat alat `buka_preview`.
 
 ## 4. Memperbarui
 
