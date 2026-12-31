@@ -694,3 +694,63 @@ test('id contoh pertanyaan tidak bentrok, dan isi per tokoh dikirim sebagai daft
   // contoh "g2" sudah dipakai; panggil() membuktikan contoh yang baru diterima
   assert.deepEqual((await tunggu(k, (await berhasil(k, 'render_episode')).tugas)).l.contoh.gantungBaru.map((g) => g.id), ['g1']);
 });
+
+test('menyisipkan shot diam sesudah preview: persetujuan gugur, suara dipasang ulang tanpa biaya dan tanpa ditanyakan', async () => {
+  const f = folderBaru(), k = await sambung(f);
+  await siapNaskah(k);
+  const lama = await sampaiPreview(k, 1, 2);
+  await setuju(k, 'preview');
+  writeFileSync(join(f, 'kuota'), '0');
+  // naskah dibaca kembali, diubah, lalu disimpan
+  const { naskah: tersimpan } = await berhasil(k, 'ingat_cerita', { naskah: 1 });
+  tersimpan.adegan[0].shot.unshift({ kamera: 'lebar', durasi: 2 });
+  const simpan = await berhasil(k, 'simpan_naskah', { naskah: tersimpan });
+  assert.deepEqual([simpan.l.alat, simpan.l.contoh.jenis], ['catat_persetujuan', 'naskah']);
+  await ditolak(/belum disetujui/, k, 'buat_suara');
+  const { l } = await setuju(k, 'naskah');
+  assert.deepEqual([l.alat, l.tanya_pemilik], ['buat_suara', null]);
+  assert.match(l.pesan, /Tidak memakai kredit/);
+  const pasang = await berhasil(k, 'buat_suara', l.contoh);
+  assert.equal(pasang.kredit, 0);
+  assert.equal((await tunggu(k, pasang.tugas)).status, 'selesai');
+  await ditolak(/preview/, k, 'render_episode');
+  const baru = await tunggu(k, (await berhasil(k, 'buka_preview')).tugas);
+  assert.ok(Math.abs(baru.hasil.detik - lama.hasil.detik - 2) < 0.1, `${lama.hasil.detik} -> ${baru.hasil.detik}`);
+
+  // satu kalimat berubah dan shot diam dibuang lagi: hanya kalimat itu yang dibayar, dengan sebabnya
+  rmSync(join(f, 'kuota'));
+  tersimpan.adegan[0].shot.shift();
+  tersimpan.adegan[0].shot[1].dialog.teks += ' Aduh.';
+  await berhasil(k, 'simpan_naskah', { naskah: tersimpan });
+  await setuju(k, 'naskah');
+  const rencana = await berhasil(k, 'buat_suara');
+  assert.deepEqual([rencana.baris.length, rencana.baris[0].huruf, rencana.baris[0].id], [1, rencana.huruf, 'a01-s02']);
+  assert.match(rencana.baris[0].sebab, /teksnya berubah/);
+  assert.ok(rencana.tanpa_biaya.includes('a01-s01') && !rencana.tanpa_biaya.includes('a01-s02'));
+  assert.match(rencana.l.tanya_pemilik, /1 baris, .*tanpa biaya/);
+  assert.match(rencana.l.pesan, /ingat_cerita \{"naskah": 1\}/);
+  assert.equal((await tunggu(k, (await berhasil(k, 'buat_suara', rencana.l.contoh)).tugas)).status, 'selesai');
+});
+
+test('naskah tersimpan bisa dibaca lengkap, juga dari episode yang sudah ditutup, dan menutup episode ditanyakan dulu', async () => {
+  const f = folderBaru(), k = await sambung(f);
+  await siapNaskah(k);
+  await ditolak(/Naskah episode 1 belum ada/, k, 'ingat_cerita', { naskah: 1 });
+  const h = await berhasil(k, 'simpan_naskah', { naskah: naskah(1, 2) });
+  assert.match(h.l.pesan, /ingat_cerita \{"naskah": 1\}/);
+  await setuju(k, 'naskah');
+  const { naskah: isi } = await berhasil(k, 'ingat_cerita', { naskah: 1 });
+  assert.deepEqual(isi, JSON.parse(readFileSync(join(f, 'episodes', 'EP001', 'storyboard.json'), 'utf8')));
+  // dikirim kembali apa adanya: persetujuannya tidak gugur
+  assert.equal((await berhasil(k, 'simpan_naskah', { naskah: isi })).l.alat, 'buat_suara');
+  await sampaiPreview(k, 1, 2);
+  await setuju(k, 'preview');
+  const { l } = await tunggu(k, (await berhasil(k, 'render_episode')).tugas);
+  assert.equal(l.alat, 'tutup_episode');
+  assert.match(l.tanya_pemilik, /surat-di-tiang-gang\.mp4.*tidak bisa diubah lagi/);
+  assert.match(l.pesan, /Tunggu jawaban pemilik.*ingat_cerita \{"naskah": 1\}/);
+  await berhasil(k, 'tutup_episode', l.contoh);
+  // membaca naskah lama tidak dihitung membaca seluruh ingatan
+  const tutup = await berhasil(k, 'ingat_cerita', { naskah: 1 });
+  assert.deepEqual([tutup.naskah, tutup.l.alat, tutup.l.contoh], [isi, 'ingat_cerita', {}]);
+});

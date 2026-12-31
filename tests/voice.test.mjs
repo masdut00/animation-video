@@ -1,6 +1,6 @@
 import { test, mock, after } from 'node:test';
 import assert from 'node:assert/strict';
-import fs, { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import fs, { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -40,7 +40,10 @@ const opsi = (args, nama) => args[args.indexOf(nama) + 1];
 // meniru hasil generate_voice.py di folder keluaran: WAV lalu meta-nya
 const buat = (args, d, nilai = 0.2) => {
   const dasar = join(opsi(args, '--output-dir'), `${d.turn_id}_${d.character_id}`);
-  tulisWav(`${dasar}.wav`, new Float64Array(2400).fill(nilai), 24000);
+  // bunyi dan panjangnya mengikuti teks, supaya rekaman yang tertukar ketahuan
+  const isi = d.text ?? d.catatan.teks, bunyi = new Float64Array(2400 + 100 * isi.length).fill(nilai);
+  [...isi].forEach((h, i) => { bunyi[i] = h.charCodeAt(0) / 1000; });
+  tulisWav(`${dasar}.wav`, bunyi, 24000);
   const sha = createHash('sha256').update(readFileSync(`${dasar}.wav`)).digest('hex');
   writeFileSync(`${dasar}.meta.json`, JSON.stringify({ catatan: d.catatan, audio_sha256: sha }));
   return dasar;
@@ -293,7 +296,8 @@ const direkamLaluDiubah = async () => {
   ganti(f, baru);
   return { f, sb, lama };
 };
-const sisa = (f) => readdirSync(join(folderEpisode(f, 1), 'suara')).sort();
+// nama simpanan memuat sidik, jadi hanya jenisnya yang dibandingkan
+const sisa = (f) => readdirSync(join(folderEpisode(f, 1), 'suara')).map((x) => x.replace(/^(arsip|baru)-[0-9a-f]{12}/, '$1')).sort();
 
 test('rekaman.json gagal ditulis: audio baru tidak pernah dianggap cocok dengan catatan lama', async () => {
   for (const lolos of [0, 1]) {
@@ -318,10 +322,10 @@ test('gagal mengganti WAV lama: audio yang sudah dibayar dipakai di percobaan be
   assert.equal(jalan.length, 0);
   assert.deepEqual([ulang.selesai, ulang.kurang], [[id(1)], []]);
   assert.ok(!readFileSync(wav(f, id(1))).equals(lama));
-  assert.deepEqual(sisa(f), [`${id(1)}.wav`, 'rekaman.json']);
+  assert.deepEqual(sisa(f), [`${id(1)}.wav`, 'arsip.wav', 'rekaman.json']);
 });
 
-test('audio menunggu yang tidak cocok lagi tidak dipakai, lalu dibuang setelah barisnya direkam', async () => {
+test('audio menunggu yang tidak cocok lagi tidak dipakai, tetapi disimpan karena sudah dibayar', async () => {
   const { f, sb } = await direkamLaluDiubah();
   const pulih = gagalGanti(`${id(1)}.wav`);
   await makeVoice(f, 1, { jalankan: mesin().jalankan }).finally(pulih);
@@ -331,7 +335,7 @@ test('audio menunggu yang tidak cocok lagi tidak dipakai, lalu dibuang setelah b
   const { jalan, jalankan } = mesin();
   await makeVoice(f, 1, { jalankan });
   assert.deepEqual(jalan.flatMap((j) => j.id), [id(1)]);
-  assert.deepEqual(sisa(f), [`${id(1)}.wav`, 'rekaman.json']);
+  assert.deepEqual(sisa(f), [`${id(1)}.wav`, 'arsip.wav', 'baru.wav', 'rekaman.json']);
 });
 
 test('galat dari onProgress tidak menggagalkan apa pun', async () => {
@@ -399,7 +403,7 @@ test('sisa yang teksnya sudah diubah atau WAV-nya setengah tertulis dikirim ulan
   assert.deepEqual(jalan.flatMap((j) => j.id), [id(1), id(2), id(4), id(5)]);
 });
 
-test('berkas yang tidak bisa dipakai lagi tidak menumpuk', async () => {
+test('berkas sementara tidak menumpuk, dan rekaman baris yang dibuang disimpan', async () => {
   const sb = naskah(banyak(3));
   const f = siap(sb);
   await matiDiTengah(f, 3);
@@ -408,7 +412,7 @@ test('berkas yang tidak bisa dipakai lagi tidak menumpuk', async () => {
   baru.adegan[0].shot.pop();
   ganti(f, baru);
   await makeVoice(f, 1, { jalankan: mesin().jalankan });
-  assert.deepEqual(sisa(f), [`${id(1)}.wav`, `${id(2)}.wav`, 'rekaman.json']);
+  assert.deepEqual(sisa(f), [`${id(1)}.wav`, `${id(2)}.wav`, 'baru.wav', 'rekaman.json']);
 });
 
 test('gagal mengganti WAV lama lalu naskah dikembalikan: tidak membayar lagi', async () => {
@@ -454,4 +458,237 @@ test('ulang: sisa rekaman yang sama dengan yang terpasang tidak dianggap rekaman
   assert.ok(planVoice(f, 1, { ulang }).huruf > 0);
   const gagal = await makeVoice(f, 1, { ulang, jalankan: async () => ({ kode: 1, galat: 'quota' }) });
   assert.deepEqual([gagal.selesai, gagal.kurang], [[], ulang]);
+});
+
+// ---------- rekaman mengikuti isi ----------
+const susunShot = (f, ubah) => {
+  const sb = JSON.parse(readFileSync(join(folderEpisode(f, 1), 'storyboard.json'), 'utf8'));
+  ubah(sb.adegan[0].shot, sb);
+  ganti(f, sb);
+};
+const DIAM = { kamera: 'lebar', durasi: 2 };
+const bicara = (teks, karakter = 'bimo') => ({ kamera: 'lebar', dialog: { karakter, teks } });
+// isi WAV tiap baris menurut urutan naskah
+const isiWav = (f) => planVoice(f, 1).baris.map((b) => readFileSync(wav(f, b.id)));
+const direkam = async (...teks) => {
+  const f = siap(naskah(teks.map((t) => ['bimo', t])));
+  await makeVoice(f, 1, { jalankan: mesin().jalankan });
+  return { f, asal: isiWav(f) };
+};
+// rencananya gratis, mesin tidak dipanggil, dan tiap baris berbunyi seperti yang diharapkan
+const gratis = async (f, harap, pesan = '') => {
+  const rencana = planVoice(f, 1);
+  assert.deepEqual([rencana.huruf, rencana.perPenyedia], [0, {}], pesan);
+  const { jalan, jalankan } = mesin({ nilai: 0.9 });
+  const hasil = await makeVoice(f, 1, { jalankan });
+  assert.deepEqual([jalan.length, hasil.kurang, hasil.sebab, planVoice(f, 1).kurang], [0, [], undefined, []], pesan);
+  isiWav(f).forEach((w, i) => assert.ok(w.equals(harap[i]), `${pesan} baris ${i + 1} salah rekaman`));
+};
+const ulangi = (f, no, nilai) => makeVoice(f, 1, { ulang: [id(no)], jalankan: mesin({ nilai }).jalankan });
+
+test('menyisipkan satu shot diam: tidak ada baris yang dibayar lagi', async () => {
+  const { f, asal } = await direkam('Satu.', 'Dua dua.', 'Tiga tiga tiga.');
+  const lama = new Date(Date.now() - 100_000);
+  for (const i of [1, 2, 3]) utimesSync(wav(f, id(i)), lama, lama);
+  susunShot(f, (shot) => shot.splice(1, 0, DIAM));
+  const rencana = planVoice(f, 1);
+  assert.deepEqual([rencana.kurang, rencana.huruf], [[id(3), id(4)], 0]);
+  assert.ok(rencana.baris.slice(1).every((b) => b.gratis && /tanpa biaya/.test(b.sebab)));
+  await gratis(f, asal);
+  assert.ok(statSync(wav(f, id(3))).mtimeMs > lama.getTime() + 50_000, 'preview lama harus terlihat basi');
+  assert.deepEqual(sisa(f), [`${id(1)}.wav`, `${id(3)}.wav`, `${id(4)}.wav`, 'rekaman.json']);
+});
+
+test('membuang, menukar, menggeser berantai, dan memindahkan adegan tidak memakan biaya', async () => {
+  const { f, asal: [a, b, c] } = await direkam('Satu.', 'Dua dua.', 'Tiga tiga tiga.');
+  susunShot(f, (shot) => shot.shift());
+  await gratis(f, [b, c], 'buang');
+  susunShot(f, (shot) => shot.unshift(bicara('Satu.')));
+  await gratis(f, [a, b, c], 'kembalikan');
+  susunShot(f, (shot) => shot.reverse());
+  await gratis(f, [c, b, a], 'tukar');
+  susunShot(f, (shot) => shot.push(shot.shift()));
+  await gratis(f, [b, a, c], 'berantai');
+  susunShot(f, (shot, sb) => sb.adegan.unshift({ ...sb.adegan[0], id: 'a02', shot: shot.splice(1) }));
+  await gratis(f, [a, c, b], 'adegan');
+  susunShot(f, (shot, sb) => sb.adegan.reverse());
+  await gratis(f, [b, a, c], 'adegan ditukar');
+});
+
+test('hanya yang tidak dikirim ke mesin suara berubah: tidak ada yang perlu dibuat', async () => {
+  const { f } = await direkam('Satu satu.');
+  susunShot(f, ([shot], sb) => { shot.gerak_kamera = 'maju-pelan'; shot.dialog.tekanan = ['satu']; sb.judul = 'Lain'; });
+  assert.deepEqual(planVoice(f, 1).kurang, []);
+});
+
+test('hanya baris yang isinya berubah yang dibayar, dan rencana menyebut sebabnya', async () => {
+  const f = siap(naskah([['bimo', 'Satu.'], ['bimo', 'Dua dua.'], ['raka', 'Tiga.'], ['bimo', 'Empat.']]));
+  await makeVoice(f, 1, { jalankan: mesin().jalankan });
+  const [satu] = isiWav(f);
+  susunShot(f, (shot) => { shot.unshift(DIAM, bicara('Kalimat baru.')); shot[3].dialog.emosi = 'sad'; });
+  rmSync(wav(f, id(4)));
+  setCast(f, [{ id: 'bimo' }, { id: 'raka', suara: 'abcdefghij0123456789' }]);
+  approve(f, 'pemain');
+  const rencana = planVoice(f, 1), sebab = Object.fromEntries(rencana.baris.map((b) => [b.id, b.sebab]));
+  assert.match(sebab[id(2)], /teks/);
+  assert.match(sebab[id(3)], /tanpa biaya/);
+  assert.match(sebab[id(4)], /emosi/);
+  assert.match(sebab[id(5)], /suara tokoh/);
+  assert.match(sebab[id(6)], /hilang/);
+  assert.equal(rencana.huruf, rencana.baris.filter((b) => !b.gratis).reduce((jumlah, b) => jumlah + b.huruf, 0));
+  assert.match(planVoice(f, 1, { ulang: [id(3)] }).baris[1].sebab, /diminta/);
+  const { jalan, jalankan } = mesin({ nilai: 0.9 });
+  await makeVoice(f, 1, { jalankan });
+  assert.deepEqual(jalan.flatMap((j) => j.id), [2, 4, 5, 6].map(id));
+  assert.ok(readFileSync(wav(f, id(3))).equals(satu));
+});
+
+test('teks diubah lalu dikembalikan: rekaman pertama dipakai lagi', async () => {
+  const { f, asal } = await direkam('Satu.', 'Dua dua.');
+  susunShot(f, (shot) => { shot[0].dialog.teks = 'Lain.'; });
+  await makeVoice(f, 1, { jalankan: mesin({ nilai: 0.5 }).jalankan });
+  assert.ok(!isiWav(f)[0].equals(asal[0]));
+  susunShot(f, (shot) => { shot[0].dialog.teks = 'Satu.'; });
+  await gratis(f, asal);
+});
+
+test('kuota habis sesudah pergeseran: yang pindah tetap terpasang dan rencana berikutnya hanya berisi yang baru', async () => {
+  const { f, asal } = await direkam('Satu.', 'Dua dua.', 'Tiga tiga tiga.');
+  susunShot(f, (shot) => shot.unshift(bicara('Baru.')));
+  const hasil = await makeVoice(f, 1, { jalankan: mesin({ kuota: 0, galat: 'quota' }).jalankan });
+  assert.deepEqual([hasil.kurang, hasil.selesai], [[id(1)], [id(2), id(3), id(4)]]);
+  assert.deepEqual(planVoice(f, 1).kurang, [id(1)]);
+  await makeVoice(f, 1, { jalankan: mesin({ nilai: 0.9 }).jalankan });
+  isiWav(f).slice(1).forEach((w, i) => assert.ok(w.equals(asal[i])));
+});
+
+test('dua baris sama persis memakai satu rekaman, dan ulang hanya mengganti satu baris di mana pun ia pindah', async () => {
+  const { f, asal: [k, a] } = await direkam('Hah?', 'Ada apa.');
+  susunShot(f, (shot) => shot.push(bicara('Hah?')));
+  await gratis(f, [k, a, k], 'baris kembar baru');
+  await ulangi(f, 1, 0.5);
+  const [baru, , tetap] = isiWav(f);
+  assert.ok(tetap.equals(k) && !baru.equals(k));
+  susunShot(f, (shot) => shot.unshift(DIAM));
+  await gratis(f, [baru, a, k], 'sisip');
+  susunShot(f, (shot) => { shot.splice(0, 1); shot.splice(1, 1); });
+  await gratis(f, [baru, k], 'kembar bersebelahan');
+  // baris pertama pindah ke id yang tadinya milik kembarannya
+  susunShot(f, (shot) => shot.unshift(DIAM));
+  await gratis(f, [baru, k], 'kembar menimpa kembar');
+  susunShot(f, (shot) => shot.splice(2, 0, bicara('Ada apa.')));
+  await gratis(f, [baru, a, k], 'sisip kembali');
+  susunShot(f, (shot) => shot.splice(1, 1));
+  await gratis(f, [a, k], 'yang diulang dibuang');
+});
+
+test('rekaman yang diganti lewat ulang tidak muncul lagi sesudah pergeseran', async () => {
+  const { f, asal: [, b] } = await direkam('Satu.', 'Dua dua.');
+  await ulangi(f, 1, 0.5);
+  const [lima] = isiWav(f);
+  susunShot(f, (shot) => shot.unshift(DIAM));
+  await gratis(f, [lima, b]);
+  await ulangi(f, 2, 0.7);
+  const [tujuh] = isiWav(f);
+  assert.ok(!tujuh.equals(lima));
+  susunShot(f, (shot) => shot.shift());
+  await gratis(f, [tujuh, b]);
+  susunShot(f, (shot) => shot.push(bicara('Satu.')));
+  await gratis(f, [tujuh, b, tujuh]);
+});
+
+test('ulang bersama pergeseran: rekaman lama ikut pindah dan berlaku sampai yang baru jadi', async () => {
+  const { f, asal } = await direkam('Satu.', 'Dua dua.');
+  susunShot(f, (shot) => shot.unshift(DIAM));
+  const ulang = [id(2)], rencana = planVoice(f, 1, { ulang });
+  assert.equal(rencana.huruf, rencana.baris[0].huruf);
+  const gagal = await makeVoice(f, 1, { ulang, jalankan: mesin({ kuota: 0, galat: 'quota' }).jalankan });
+  assert.deepEqual([gagal.selesai, gagal.kurang], [[id(3)], ulang]);
+  await gratis(f, asal);
+});
+
+test('sudah dibayar tetapi belum terpasang, lalu id-nya bergeser: tidak dibayar lagi', async () => {
+  const f = siap(naskah(banyak(3)));
+  await matiDiTengah(f, 2);
+  susunShot(f, (shot) => shot.unshift(DIAM));
+  const { jalan, jalankan } = mesin({ nilai: 0.9 });
+  await makeVoice(f, 1, { jalankan });
+  assert.deepEqual(jalan.flatMap((j) => j.id), [id(4)]);
+  // hasil ulang yang belum terpasang juga tidak hilang
+  const awal = isiWav(f), pulih = gagalGanti(`${id(2)}.wav`);
+  await ulangi(f, 2, 0.5).finally(pulih);
+  susunShot(f, (shot) => shot.unshift(DIAM));
+  await gratis(f, awal, 'tanpa ulang, rekaman lama yang berlaku');
+  const ulang = [id(3)];
+  assert.equal(planVoice(f, 1, { ulang }).huruf, 0);
+  const lagi = mesin({ nilai: 0.9 });
+  assert.deepEqual((await makeVoice(f, 1, { ulang, jalankan: lagi.jalankan })).selesai, ulang);
+  assert.equal(lagi.jalan.length, 0);
+  assert.ok(!isiWav(f)[0].equals(awal[0]));
+  assert.ok(planVoice(f, 1, { ulang }).huruf > 0, 'permintaan berikutnya dibayar');
+});
+
+// menyalin seluruh cerita tepat sebelum setiap perubahan file: keadaan bila proses mati di titik itu
+const setiapTitik = async (f, jalan) => {
+  const titik = [];
+  let menyalin = false;
+  for (const nama of ['renameSync', 'rmSync', 'copyFileSync']) {
+    const asli = fs[nama];
+    mock.method(fs, nama, (...a) => {
+      if (!menyalin) {
+        menyalin = true;
+        titik.push(join(akar, `potret ${++n}`));
+        cpSync(f, titik.at(-1), { recursive: true });
+        menyalin = false;
+      }
+      return asli(...a);
+    });
+  }
+  syncBuiltinESMExports();
+  try { await jalan(); } finally { mock.restoreAll(); syncBuiltinESMExports(); }
+  return titik;
+};
+
+test('mati di titik mana pun selama pemindahan: tidak ada rekaman yang hilang, tertukar, atau dibayar lagi', async () => {
+  for (const [ubah, urutan] of [
+    [(shot) => shot.unshift(DIAM), [0, 1, 2, 3, 4]],
+    [(shot) => shot.splice(3, 2, shot[4], shot[3]), [0, 1, 2, 4, 3]],
+  ]) {
+    const { f } = await direkam('Hah?', 'Hah?', 'Hah?', 'Dua dua.', 'Tiga tiga tiga.');
+    await ulangi(f, 1, 0.5);
+    await ulangi(f, 3, 0.7);
+    const asal = isiWav(f), harap = urutan.map((i) => asal[i]);
+    susunShot(f, ubah);
+    const titik = await setiapTitik(f, () => gratis(f, harap));
+    assert.ok(titik.length > 10);
+    for (const [i, t] of titik.entries()) {
+      // naskah boleh bergeser lagi sebelum pekerjaan dilanjutkan
+      if (i % 2) susunShot(t, (shot) => shot.unshift(DIAM));
+      await gratis(t, harap, `titik ${i}:`);
+    }
+  }
+});
+
+test('file terkunci saat memindahkan: tidak ada yang dikirim, dan percobaan berikutnya selesai tanpa biaya', async () => {
+  const { f, asal } = await direkam('Satu.', 'Dua dua.');
+  susunShot(f, (shot) => { shot.reverse(); shot.push(bicara('Baru.')); });
+  const pulih = gagalGanti(`${id(2)}.wav`), { jalan, jalankan } = mesin();
+  const hasil = await makeVoice(f, 1, { jalankan }).finally(pulih);
+  assert.match(hasil.sebab, /tidak bisa disimpan.*Tutup program/);
+  assert.equal(jalan.length, 0);
+  susunShot(f, (shot) => shot.pop());
+  await gratis(f, asal.toReversed());
+});
+
+test('rekaman format lama: urutan catatan acak sesudah ulang, dan sisa baris yang sudah tidak ada', async () => {
+  const { f } = await direkam('Hah?', 'Hah?', 'Tiga tiga tiga.');
+  await ulangi(f, 1, 0.5);
+  const asal = isiWav(f), file = join(folderEpisode(f, 1), 'suara', 'rekaman.json');
+  const { [id(1)]: satu, ...lain } = JSON.parse(readFileSync(file, 'utf8'));
+  // versi lama menaruh baris yang direkam terakhir di urutan akhir
+  writeFileSync(file, JSON.stringify({ ...lain, [id(9)]: lain[id(3)], [id(1)]: satu }));
+  fs.copyFileSync(wav(f, id(3)), wav(f, id(9)));
+  assert.deepEqual(planVoice(f, 1).kurang, []);
+  susunShot(f, (shot) => shot.unshift(DIAM));
+  await gratis(f, asal);
 });
