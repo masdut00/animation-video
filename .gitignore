@@ -9,6 +9,7 @@ node_modules/
 output/
 config/usage_limits.json
 build/
+cerita/
 engines/audio/voice_profiles/characters/*__*.json
 library/drafts/*
 !library/drafts/.gitkeep

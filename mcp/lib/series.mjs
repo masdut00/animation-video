@@ -1,0 +1,331 @@
+// Ingatan serial di disk: satu folder = satu cerita.
+import { createHash, randomUUID } from 'node:crypto';
+import { mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { z } from 'zod';
+import { loadCatalog } from '../../library/catalog.mjs';
+import { validateStoryboard } from './storyboard.mjs';
+import { idBaris } from './timeline.mjs';
+
+const JENIS = ['konsep', 'gaya', 'pemain', 'naskah', 'preview'];
+
+// ---------- file ----------
+const sha = (...isi) => isi.reduce((h, x) => h.update(x).update('\0'), createHash('sha256')).digest('hex');
+const waktu = (path) => statSync(path, { throwIfNoEntry: false })?.mtimeMs;
+const slug = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 60).replace(/^-|-$/g, '');
+
+function bacaJson(path) {
+  let teks;
+  try { teks = readFileSync(path, 'utf8'); } catch (e) {
+    if (e.code === 'ENOENT') return null;
+    throw new Error(`File "${path}" tidak bisa dibaca: ${e.message}`, { cause: e });
+  }
+  try {
+    const isi = JSON.parse(teks.replace(/^\uFEFF/, ''));
+    if (isi && typeof isi === 'object') return isi;
+  } catch { /* dilaporkan di bawah */ }
+  throw new Error(`File "${path}" rusak (bukan JSON yang benar). Perbaiki atau pulihkan dari cadangan, file ini tidak akan ditimpa.`);
+}
+
+function tulisJson(path, data) {
+  const sementara = `${path}.${randomUUID()}.tmp`;
+  try {
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(sementara, `${JSON.stringify(data, null, 2)}\n`, { flush: true });
+    for (let coba = 1; ; coba++) {
+      try { renameSync(sementara, path); return; } catch (e) {
+        // Windows: antivirus atau pembaca lain memegang file sebentar
+        if (coba >= 8 || !['EPERM', 'EBUSY', 'EACCES'].includes(e.code)) throw e;
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 25 * coba);
+      }
+    }
+  } catch (e) {
+    throw new Error(`Gagal menyimpan "${path}" (${e.code ?? e.message}). Isi lama tidak berubah. Tutup program yang membuka file itu, lalu coba lagi.`, { cause: e });
+  } finally {
+    rmSync(sementara, { force: true });
+  }
+}
+
+export const folderEpisode = (folder, ep) => join(folder, 'episodes', `EP${String(ep).padStart(3, '0')}`);
+const fileNaskah = (folder, ep) => join(folderEpisode(folder, ep), 'storyboard.json');
+const bacaNaskah = (folder, ep) => bacaJson(fileNaskah(folder, ep));
+
+export function fileFinal(folder, ep) {
+  let nama = slug(bacaNaskah(folder, ep)?.judul ?? '');
+  // "preview" menimpa video preview; sisanya nama terlarang di Windows
+  if (/^(preview|con|prn|aux|nul|com\d|lpt\d)?$/.test(nama)) nama = `ep${String(ep).padStart(3, '0')}`;
+  return join(folderEpisode(folder, ep), `${nama}.mp4`);
+}
+
+const barisSuara = (folder, ep, sb) => sb.adegan.flatMap((a) => a.shot.flatMap((s, i) => (s.dialog ? [join(folderEpisode(folder, ep), 'suara', `${idBaris(a.id, i)}.wav`)] : [])));
+
+// preview hanya berlaku bila dibuat sesudah naskah dan semua suaranya
+function previewBaru(folder, ep, sb) {
+  const dibuat = waktu(join(folderEpisode(folder, ep), 'preview.mp4'));
+  return dibuat !== undefined && [fileNaskah(folder, ep), ...barisSuara(folder, ep, sb)].every((f) => waktu(f) <= dibuat);
+}
+const finalBaru = (folder, ep) => waktu(fileFinal(folder, ep)) >= waktu(join(folderEpisode(folder, ep), 'preview.mp4'));
+
+// ---------- serial.json ----------
+export function openSeries(folder) {
+  const path = join(folder, 'serial.json'), s = bacaJson(path);
+  if (s && !(s.versi === 1 && s.id && s.persetujuan && ['garisBesar', 'pemain', 'gantung', 'episode'].every((k) => Array.isArray(s[k])))) {
+    throw new Error(`File "${path}" rusak atau bukan serial versi 1. Pulihkan dari cadangan, file ini tidak akan ditimpa.`);
+  }
+  return s;
+}
+const simpan = (folder, s) => tulisJson(join(folder, 'serial.json'), s);
+
+function wajib(folder) {
+  const s = openSeries(folder);
+  if (!s) throw new Error('Cerita belum ada. Simpan konsepnya dulu dengan simpan_konsep.');
+  return s;
+}
+function cekEp(s, ep) {
+  if (!Number.isInteger(ep) || ep < 1 || ep > s.jumlahEpisode) throw new Error(`Nomor episode harus angka bulat dari 1 sampai ${s.jumlahEpisode}, bukan "${ep}".`);
+}
+const sudahTutup = (s, ep) => s.episode.some((e) => e.ep === ep);
+function cekGiliran(s, ep) {
+  cekEp(s, ep);
+  if (sudahTutup(s, ep)) throw new Error(`Episode ${ep} sudah ditutup dan tidak bisa diubah.`);
+  if (ep > 1 && !sudahTutup(s, ep - 1)) throw new Error(`Episode harus urut: episode ${ep - 1} belum ditutup.`);
+}
+
+const periksa = (bentuk, data, apa) => {
+  const h = bentuk.safeParse(data, { error: z.locales.id().localeError });
+  if (h.success) return h.data;
+  const rinci = h.error.issues.map((i) => (i.code === 'unrecognized_keys' ? `field tidak dikenal: ${i.keys.join(', ')}` : `${i.path.join('.') || apa}: ${i.message}`));
+  throw new Error(`${apa} tidak sah. ${rinci.join('; ')}`);
+};
+
+const teks = z.string().trim().min(1);
+const KONSEP = z.strictObject({
+  judul: teks, genre: z.string(), nada: z.string(), penonton: z.string(), pesanAkhir: z.string(), pertanyaanGenre: z.string(),
+  jumlahEpisode: z.int().positive(), jenisAkhir: z.string(), pembawa: z.string(), tempat: z.string(),
+  larangan: z.union([z.string(), z.array(z.string())]), garisBesar: z.array(z.unknown()), gaya: z.unknown(),
+}).partial();
+// field yang disetujui sebagai "konsep"; gaya punya persetujuan sendiri
+const ISI_KONSEP = Object.keys(KONSEP.shape).filter((k) => k !== 'gaya');
+
+export function saveConcept(folder, konsep) {
+  const data = periksa(KONSEP, konsep, 'Konsep');
+  const lama = openSeries(folder);
+  if (!lama && !(data.judul && data.jumlahEpisode)) throw new Error('Konsep pertama wajib berisi "judul" dan "jumlahEpisode".');
+  const s = {
+    ...(lama ?? {
+      versi: 1,
+      id: `${slug(data.judul) || 'cerita'}-${sha(resolve(folder)).slice(0, 6)}`,
+      genre: '', nada: '', penonton: '', jenisAkhir: '', larangan: [], garisBesar: [], gaya: null,
+      pemain: [], pemain_khusus: [], gantung: [], episode: [], persetujuan: {},
+    }),
+    ...data,
+  };
+  const ditutup = lama?.episode.length ?? 0;
+  if (s.jumlahEpisode < ditutup) throw new Error(`Jumlah episode tidak bisa ${s.jumlahEpisode}: ${ditutup} episode sudah ditutup.`);
+  simpan(folder, s);
+  return s;
+}
+
+const PEMAIN = z.array(z.object({ id: teks, nama: teks.optional(), suara: teks.optional() }));
+const KHUSUS = z.array(z.looseObject({ id: teks, dasar: teks, nama: teks }));
+
+export function setCast(folder, pemain, pemain_khusus) {
+  const s = wajib(folder);
+  s.pemain = periksa(PEMAIN, pemain, 'pemain');
+  if (pemain_khusus !== undefined) s.pemain_khusus = periksa(KHUSUS, pemain_khusus, 'pemain_khusus');
+  const id = [...s.pemain, ...s.pemain_khusus].map((p) => p.id);
+  const ganda = id.find((x, i) => id.indexOf(x) !== i);
+  if (ganda) throw new Error(`Id pemain "${ganda}" tercantum dua kali.`);
+  simpan(folder, s);
+  return s;
+}
+
+export const namaTokoh = (serial, id, catalog) => [...(serial?.pemain ?? []), ...(serial?.pemain_khusus ?? [])].find((p) => p.id === id && p.nama)?.nama
+  ?? catalog.karakter.get(id)?.nama ?? id;
+
+// ---------- naskah dan persetujuan ----------
+export function saveScript(folder, ep, storyboard) {
+  const s = wajib(folder);
+  cekGiliran(s, ep);
+  const ada = bacaNaskah(folder, ep);
+  requireApproved(folder, 'konsep');
+  if (ep === 1 && !ada) for (const jenis of ['gaya', 'pemain']) requireApproved(folder, jenis);
+  const hasil = validateStoryboard(storyboard, loadCatalog(), { episodeTerakhir: ep === s.jumlahEpisode });
+  if (hasil.ok && storyboard.episode !== ep) hasil.kesalahan.push({ lokasi: 'episode', pesan: `Naskah berisi episode ${storyboard.episode}, padahal disimpan sebagai episode ${ep}.` });
+  if (hasil.kesalahan.length) {
+    throw Object.assign(new Error(`Naskah ditolak:\n${hasil.kesalahan.map((k) => `- ${k.lokasi}: ${k.pesan}`).join('\n')}`), { kesalahan: hasil.kesalahan });
+  }
+  // tidak ditulis ulang bila sama, supaya preview yang sudah ada tidak dianggap basi
+  if (JSON.stringify(ada) !== JSON.stringify(storyboard)) tulisJson(fileNaskah(folder, ep), storyboard);
+  return { peringatan: hasil.peringatan };
+}
+
+const perEpisode = (jenis) => jenis === 'naskah' || jenis === 'preview';
+const kunci = (jenis, ep) => (perEpisode(jenis) ? `${jenis}:${ep}` : jenis);
+const tanpaNama = (list) => list.map(({ nama, ...p }) => p);
+
+// SHA-256 isi yang sedang berlaku, atau null bila belum ada yang bisa disetujui
+function sidik(folder, s, jenis, ep) {
+  if (!JENIS.includes(jenis)) throw new Error(`Jenis persetujuan "${jenis}" tidak dikenal. Pilihan: ${JENIS.join(', ')}.`);
+  if (jenis === 'konsep') return sha(JSON.stringify(ISI_KONSEP.map((k) => s[k] ?? null)));
+  if (jenis === 'gaya') return s.gaya ? sha(JSON.stringify(s.gaya)) : null;
+  if (jenis === 'pemain') return s.pemain.length ? sha(JSON.stringify([tanpaNama(s.pemain), tanpaNama(s.pemain_khusus)])) : null;
+  cekEp(s, ep);
+  const sb = bacaNaskah(folder, ep);
+  if (!sb) return null;
+  if (jenis === 'naskah') return sha(JSON.stringify(sb));
+  if (!previewBaru(folder, ep, sb)) return null;
+  return sha(JSON.stringify(sb), readFileSync(join(folderEpisode(folder, ep), 'preview.mp4')));
+}
+const disetujui = (folder, s, jenis, ep) => {
+  const h = sidik(folder, s, jenis, ep);
+  return h !== null && s.persetujuan[kunci(jenis, ep)] === h;
+};
+
+const sebutan = (jenis, ep) => (perEpisode(jenis) ? `${jenis} episode ${ep}` : jenis);
+
+export function approve(folder, jenis, ep) {
+  const s = wajib(folder);
+  if (jenis === 'preview') requireApproved(folder, 'naskah', ep);
+  const h = sidik(folder, s, jenis, ep);
+  if (h === null) {
+    throw new Error(`Belum ada ${sebutan(jenis, ep)} yang bisa disetujui.${jenis === 'preview' ? ' Preview belum dibuat atau lebih lama dari naskah/suara: buat lagi dengan buka_preview.' : ''}`);
+  }
+  s.persetujuan[kunci(jenis, ep)] = h;
+  simpan(folder, s);
+}
+
+export function requireApproved(folder, jenis, ep) {
+  if (!disetujui(folder, wajib(folder), jenis, ep)) {
+    throw new Error(`${sebutan(jenis, ep)} belum disetujui, atau isinya berubah sejak disetujui. Tunjukkan ke pemilik, lalu catat dengan catat_persetujuan.`);
+  }
+}
+
+// jumlah episode bisa berubah sesudah naskah disimpan
+const akhirCocok = (s, ep, sb) => (ep === s.jumlahEpisode) === (sb.akhir.jenis === 'tuntas');
+const pesanAkhir = (s, ep) => `Jenis akhir naskah tidak cocok lagi dengan jumlah episode (${s.jumlahEpisode}). Ubah "akhir.jenis" episode ${ep} ${ep === s.jumlahEpisode ? 'menjadi "tuntas"' : 'menjadi akhir menggantung'}, lalu simpan_naskah lagi.`;
+
+// ---------- menutup episode ----------
+const perTokoh = (isi) => z.record(z.string(), isi);
+const CATATAN = z.strictObject({
+  ringkasan: teks,
+  kejadian: z.array(z.strictObject({ adegan: teks, isi: teks, tokoh: z.array(teks).default([]), tempat: teks.optional(), barang: z.array(teks).default([]) })).min(1),
+  faktaTokoh: perTokoh(z.array(teks)).default({}),
+  keadaanTokoh: perTokoh(z.string()).default({}),
+  dijawab: z.array(teks).default([]),
+  memajukan: z.array(z.strictObject({ id: teks, kemajuan: teks })).default([]),
+  gantungBaru: z.array(z.strictObject({ id: teks, pertanyaan: teks, rencanaEpisode: z.int() })).default([]),
+});
+
+export function closeEpisode(folder, ep, data) {
+  const s = wajib(folder);
+  cekGiliran(s, ep);
+  const c = periksa(CATATAN, data, 'catatan episode');
+  requireApproved(folder, 'preview', ep);
+  const sb = bacaNaskah(folder, ep);
+  if (!akhirCocok(s, ep, sb)) throw new Error(pesanAkhir(s, ep));
+  if (!finalBaru(folder, ep)) throw new Error(`Video final episode ${ep} belum ada atau lebih lama dari preview. Jalankan render_episode dulu.`);
+
+  for (const k of c.kejadian) {
+    const adegan = sb.adegan.find((a) => a.id === k.adegan);
+    if (!adegan) throw new Error(`kejadian menunjuk adegan "${k.adegan}" yang tidak ada di naskah. Pilihan: ${sb.adegan.map((a) => a.id).join(', ')}.`);
+    k.tempat ??= adegan.latar ?? sb.latar_default;
+  }
+
+  const terakhir = ep === s.jumlahEpisode;
+  const terbuka = s.gantung.filter((g) => g.status === 'terbuka');
+  const lama = (id) => {
+    const g = terbuka.find((x) => x.id === id && x.dariEpisode < ep);
+    if (!g) throw new Error(`Tidak ada gantung terbuka dengan id "${id}". Yang terbuka: ${terbuka.map((x) => x.id).join(', ') || '(tidak ada)'}.`);
+    return g;
+  };
+  c.memajukan.forEach((m) => lama(m.id));
+  for (const g of c.dijawab.map(lama)) Object.assign(g, { status: 'dijawab', dijawabDi: ep });
+  if (terbuka.some((g) => g.dariEpisode < ep) && !c.dijawab.length && !c.memajukan.length) {
+    throw new Error(`Episode ${ep} wajib menjawab ("dijawab") atau memajukan ("memajukan") minimal satu gantung lama: ${terbuka.map((g) => g.id).join(', ')}.`);
+  }
+
+  if (terakhir) {
+    if (c.gantungBaru.length) throw new Error('Episode terakhir tidak boleh punya "gantungBaru".');
+    const sisa = s.gantung.filter((g) => g.status === 'terbuka');
+    if (sisa.length) throw new Error(`Episode terakhir harus menjawab semua pertanyaan. Masih terbuka: ${sisa.map((g) => `${g.id} (${g.pertanyaan})`).join(', ')}.`);
+  } else if (!c.gantungBaru.length) {
+    throw new Error('Episode ini berakhir menggantung, jadi "gantungBaru" wajib berisi minimal satu pertanyaan.');
+  }
+  for (const g of c.gantungBaru) {
+    if (s.gantung.some((x) => x.id === g.id)) throw new Error(`Id gantung "${g.id}" sudah dipakai.`);
+    if (g.rencanaEpisode <= ep || g.rencanaEpisode > s.jumlahEpisode) throw new Error(`rencanaEpisode gantung "${g.id}" harus dari ${ep + 1} sampai ${s.jumlahEpisode}.`);
+    s.gantung.push({ ...g, dariEpisode: ep, status: 'terbuka' });
+  }
+
+  // serial.json ditulis terakhir: episode baru dianggap tutup setelah catatannya aman
+  tulisJson(join(folderEpisode(folder, ep), 'catatan.json'), c);
+  s.episode.push({ ep, judul: sb.judul, ringkasan: c.ringkasan, keadaanTokoh: c.keadaanTokoh });
+  simpan(folder, s);
+}
+
+// ---------- ingatan ----------
+const catatanSemua = (folder, s) => (s?.episode ?? []).map((e) => {
+  const path = join(folderEpisode(folder, e.ep), 'catatan.json'), c = bacaJson(path);
+  if (!c) throw new Error(`File "${path}" hilang, padahal episode ${e.ep} sudah ditutup.`);
+  return { ...e, ...c };
+});
+
+export function ingatan(folder) {
+  const s = openSeries(folder);
+  const semua = catatanSemua(folder, s);
+  const faktaTokoh = {}, keadaanTokoh = {};
+  for (const c of semua) {
+    for (const [id, fakta] of Object.entries(c.faktaTokoh)) faktaTokoh[id] = [...new Set([...(faktaTokoh[id] ?? []), ...fakta])];
+    Object.assign(keadaanTokoh, c.keadaanTokoh);
+  }
+  return {
+    episode: semua.map(({ ep, judul, ringkasan, kejadian }) => ({ ep, judul, ringkasan, kejadian })),
+    faktaTokoh,
+    keadaanTokoh,
+    gantungTerbuka: (s?.gantung ?? []).filter((g) => g.status === 'terbuka')
+      .map((g) => ({ ...g, kemajuan: semua.flatMap((c) => c.memajukan.filter((m) => m.id === g.id).map((m) => m.kemajuan)) })),
+  };
+}
+
+export function cariIngatan(folder, kata) {
+  const q = String(kata ?? '').trim().toLowerCase();
+  if (!q) return [];
+  const s = openSeries(folder), catalog = loadCatalog();
+  const nama = (id) => [id, namaTokoh(s, id, catalog)];
+  const cocok = (...isi) => isi.some((t) => t.toLowerCase().includes(q));
+  const tanpaAdegan = (ep, isi, tokoh = []) => ({ ep, adegan: null, isi, tempat: null, tokoh, barang: [] });
+  return catatanSemua(folder, s).flatMap(({ ep, ringkasan, kejadian, faktaTokoh }) => [
+    ...(cocok(ringkasan) ? [tanpaAdegan(ep, ringkasan)] : []),
+    ...kejadian.filter((k) => cocok(k.isi, k.tempat, ...k.barang, ...k.tokoh.flatMap(nama))).map((k) => ({ ep, ...k })),
+    ...Object.entries(faktaTokoh).flatMap(([id, fakta]) => fakta.filter((f) => cocok(f, ...nama(id))).map((f) => tanpaAdegan(ep, f, [id]))),
+  ]);
+}
+
+// ---------- langkah berikutnya ----------
+export function nextStep(folder) {
+  const s = openSeries(folder);
+  const langkah = (nama, ep, pesan) => ({ langkah: nama, ep, pesan });
+  if (!s) return langkah('konsep', 1, 'Belum ada cerita. Wawancarai pemilik satu pertanyaan sekali tanya, lalu simpan jawabannya dengan simpan_konsep (minimal "judul" dan "jumlahEpisode").');
+  const ep = s.episode.length + 1;
+  if (ep > s.jumlahEpisode) return langkah('selesai', s.jumlahEpisode, 'Semua episode sudah ditutup. Tanyakan pemilik: mau menambah episode (simpan_konsep "jumlahEpisode") atau sudah cukup?');
+  const ok = (jenis) => disetujui(folder, s, jenis, ep);
+  const minta = (nama, apa, jenis = nama) => langkah(nama, ep, `Tunjukkan ${apa} ke pemilik dan tanyakan: "Apakah ${apa} ini sudah setuju?" Setelah pemilik menyatakan setuju di chat, panggil catat_persetujuan jenis "${jenis}"${perEpisode(jenis) ? ` episode ${ep}` : ''}.`);
+
+  if (!ok('konsep')) return minta('konsep', 'konsep dan garis besar semua episode');
+  const sb = bacaNaskah(folder, ep);
+  if (ep === 1 && !sb) {
+    if (!s.gaya) return langkah('gaya', ep, 'Tawarkan pilihan gaya (latar, palet warna, subtitle) dengan contoh_gambar, lalu simpan pilihan pemilik dengan simpan_konsep "gaya".');
+    if (!ok('gaya')) return minta('gaya', 'gaya');
+    if (!s.pemain.length) return langkah('pemain', ep, 'Tawarkan karakter dan suaranya (daftar_pustaka, contoh_gambar), lalu simpan pilihan pemilik dengan atur_pemain.');
+    if (!ok('pemain')) return minta('pemain', 'daftar pemain');
+  }
+  if (!sb) return langkah('naskah', ep, `Tulis naskah episode ${ep}${ep > 1 ? ', baca dulu ingatan episode sebelumnya dengan ingat_cerita,' : ''} lalu simpan dengan simpan_naskah.`);
+  if (!akhirCocok(s, ep, sb)) return langkah('naskah', ep, pesanAkhir(s, ep));
+  if (!ok('naskah')) return minta('naskah', `naskah episode ${ep}`, 'naskah');
+  if (!barisSuara(folder, ep, sb).every((f) => waktu(f) !== undefined)) return langkah('suara', ep, `Beri tahu pemilik jumlah huruf dialog, lalu buat suara episode ${ep} dengan buat_suara.`);
+  if (!previewBaru(folder, ep, sb)) return langkah('preview', ep, `Buat preview episode ${ep}: jalankan buat_suara dulu (hanya baris yang berubah yang dibuat ulang), lalu buka_preview.`);
+  if (!ok('preview')) return minta('preview', `preview episode ${ep}`, 'preview');
+  if (!finalBaru(folder, ep)) return langkah('render', ep, `Render video final episode ${ep} dengan render_episode, pantau dengan cek_tugas.`);
+  return langkah('tutup', ep, `Tutup episode ${ep} dengan tutup_episode: ringkasan, kejadian per adegan, fakta dan keadaan tokoh, serta pertanyaan yang dijawab, dimajukan, dan baru.`);
+}
