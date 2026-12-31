@@ -14,8 +14,8 @@
 
 - Video 1080x1920, 30 fps, durasi **di atas 50 detik**, target 60-75 detik.
 - Naskah, subtitle, pesan kesalahan, dan skill berbahasa Indonesia.
-- Mesin suara tidak diubah selain menambah Cartesia. Perilaku Gemini dan ElevenLabs tetap sama.
-- Urutan penyedia: Cartesia dan Gemini, lalu ElevenLabs. Satu karakter terkunci ke satu penyedia dan satu suara per serial. Pindah penyedia hanya atas persetujuan pemilik.
+- Mesin suara hanya diubah seperti di Task 15. Gemini tetap berfungsi, tetapi tidak dipakai karakter mana pun.
+- Semua karakter memakai ElevenLabs. Satu karakter terkunci ke satu suara per serial. Pindah penyedia hanya atas persetujuan pemilik.
 - Maksimal 10 permintaan suara per satu kali jalan `generate_voice.py`.
 - Semua gerak adalah fungsi murni dari waktu. Tidak ada `Math.random`, `Date`, jaringan, atau animasi CSS di `engines/animation/` dan `library/`.
 - Repo tidak memuat path komputer pemilik, isi `.env`, `config/usage_limits.json`, suara, atau video. Kunci API tidak pernah ditampilkan atau diminta lewat chat.
@@ -36,7 +36,6 @@
 
 ```
 package.json, INSTALL.md, install.mjs, README.md
-engines/audio/voice_engine/providers/cartesia_provider.py
 engines/animation/src/   index.jsx  Episode.jsx  Subtitle.jsx  motion.js
                          rig/pose.js  rig/Character.jsx
                          stage/camera.js  stage/Stage.jsx  stage/parts.jsx
@@ -66,7 +65,7 @@ tests/                   *.test.mjs  fixtures/
 - [ ] **Step 4:** Buat `package.json` (`"type": "module"`, `"private": true`, `engines.node >= 20`) dan pasang dependensi dengan `--save-exact`. Commit `package-lock.json`.
 - [ ] **Step 5:** `git add -A && git status --short`. Pastikan tidak ada `.env`, `usage_limits.json`, atau file `.wav` dari `output/`. Commit `chore: siapkan repo`.
 
-### Task 2: Penyedia suara Cartesia
+### Task 2: Penyedia suara Cartesia (DIBATALKAN, digantikan Task 15)
 
 **Files:** Create `engines/audio/voice_engine/providers/cartesia_provider.py`, `engines/audio/tests/test_cartesia_provider.py`. Modify `provider_factory.py:15`, `providers/__init__.py`, `character_registry.py` (`get_provider_voice_id`), schema profil (enum `provider`, `provider_overrides.cartesia.voice_id`), `config/voice_config.yaml`, `.env.example`, `scripts/compare_providers.py:63`, `scripts/inspect_provider.py:31`.
 
@@ -250,8 +249,8 @@ test('penulisan terputus tidak merusak serial.json', ...)        // tulis file s
 
 ```js
 test('ditolak jika naskah belum disetujui', ...)
-test('24 baris satu penyedia dipecah jadi 10 + 10 + 4', ...)
-test('adegan dengan dua penyedia dijalankan terpisah per penyedia', ...)
+test('24 baris dalam satu adegan dipecah jadi 10 + 10 + 4', ...)
+test('dua suara dari penyedia berbeda dijalankan terpisah', ...)   // mesin hanya bisa satu penyedia per jalan
 test('kuota habis di baris 7: 6 baris tersimpan, kurang berisi sisanya, percobaan ulang hanya meminta sisanya', ...)
 test('tidak pernah mengganti penyedia sendiri', ...)
 test('scene_id memuat id serial, episode, dan adegan', ...)   // 'kisah-eka-a1b2c3-ep001-a01'
@@ -259,7 +258,7 @@ test('scene_id memuat id serial, episode, dan adegan', ...)   // 'kisah-eka-a1b2
 
 - [ ] **Step 2:** `npm test`. Expected: FAIL.
 - [ ] **Step 3:** Implementasikan: tulis JSON dialog sementara per kelompok, lalu jalankan `generate_voice.py --provider X --input F`. Suara khusus serial ditulis sebagai profil `<idSerial>__<karakter>.json`. Pesan kuota dan kunci diterjemahkan ke bahasa Indonesia.
-- [ ] **Step 4:** `npm test`. Expected: PASS. Commit `feat: pembuatan suara campuran`.
+- [ ] **Step 4:** `npm test`. Expected: PASS. Commit `feat: pembuatan suara`.
 
 ### Task 10: Server MCP
 
@@ -293,7 +292,7 @@ test('scene_id memuat id serial, episode, dan adegan', ...)   // 'kisah-eka-a1b2
 - [ ] **Step 2:** Tulis skill:
   - `ide-cerita`: 9 pertanyaan dan aturan wawancara dari bagian 6 spec secara lengkap, lalu 3 premis, garis besar, `simpan_konsep`, dan persetujuan.
   - `pilih-gaya` dan `pilih-pemain`: tunjukkan `contoh_gambar`, tawarkan pilihan bernomor.
-  - `buat-episode`: pancingan di 3 detik pertama, satu konflik per episode, 11-16 baris dialog pendek (maksimal 90 huruf), ganti shot tiap 2-4 detik, penempatan ending menggantung per genre, serta dua titik persetujuan. Sebelum membuat suara, tampilkan jumlah huruf per penyedia.
+  - `buat-episode`: pancingan di 3 detik pertama, satu konflik per episode, 11-16 baris dialog pendek (maksimal 90 huruf), ganti shot tiap 2-4 detik, penempatan ending menggantung per genre, serta dua titik persetujuan. Sebelum membuat suara, tampilkan jumlah huruf (1 huruf = 1 kredit ElevenLabs).
   - `lanjut`: `status_serial`, ingatkan kejadian terakhir dalam 2 kalimat, lalu ikuti `buat-episode`.
   - `tambah-aset`: kontrak file aset dari Task 5 dan 6, `ajukan_aset`, tunjukkan contoh, tunggu persetujuan.
   - Semua skill: `catat_persetujuan` hanya setelah pemilik menyatakan setuju di chat. Jangan pernah meminta kunci API di chat.
@@ -311,10 +310,32 @@ Urutan: periksa Node >= 22.12 dan Python >= 3.10; `npm ci`; buat `.venv` dan pas
 - [ ] **Step 2:** `npm test`. Expected: FAIL. Implementasikan, lalu Expected: PASS.
 - [ ] **Step 3:** Tulis `INSTALL.md` untuk agent (perintah persis, hasil yang diharapkan, dan masalah umum) dan README baru untuk pemilik (pasang, pakai, perbarui, kunci API, batas paket gratis). Commit `feat: pemasang`.
 
+### Task 15: Suara penuh ElevenLabs (dikerjakan setelah Task 6)
+
+**Files:** Revert commit `15c378a` dan `7726656` (Cartesia). Modify `config/voice_config.yaml`, `.env.example`, `engines/audio/voice_engine/voice_director.py`, `providers/elevenlabs_provider.py`, `provider_factory.py`, `voice_profiles/characters/{bimo,raka,narrator}.json`, `library/characters/*.json`, test terkait. Create `voice_profiles/characters/nek-ipah.json`.
+
+**Interfaces:** Produces: `generate_voice.py` tanpa `--provider` memakai ElevenLabs; `suara_bawaan = { penyedia: "elevenlabs", profil }` di semua karakter; profil `nek-ipah`.
+
+- [ ] **Step 1:** `git revert` kedua commit Cartesia. Perbaikan test di Task 1 harus tetap ada.
+- [ ] **Step 2: Test gagal:**
+
+```python
+def test_default_provider_is_elevenlabs(): ...
+def test_every_emotion_and_delivery_has_an_audio_tag(): ...      # 16 emosi, 15 gaya; relaxed boleh tanpa tanda
+def test_tags_only_prefix_text_and_words_stay_verbatim(): ...
+def test_v4_and_v3_get_tags_and_multilingual_v2_does_not(): ...  # model lama membaca tanda dengan suara
+def test_missing_voice_id_is_rejected(): ...                     # ProviderError menyebut karakter, tidak memakai suara bawaan diam-diam
+def test_all_library_characters_use_elevenlabs(): ...
+```
+
+- [ ] **Step 3:** Implementasikan: `default_provider: elevenlabs`, `default_model: eleven_v4`, `free_tier_only: false`, `allow_paid_provider: true` (disetujui pemilik: "full pake elevenlabs"). Maksimal dua tanda per baris: satu gaya dan satu emosi. Batas 10 permintaan per jalan tetap berlaku.
+- [ ] **Step 4:** Jalankan pytest dan `npm test`. Expected: PASS. Commit `feat(audio): pakai ElevenLabs sepenuhnya`.
+
 ### Task 14: Uji akhir dari salinan bersih
 
 - [ ] **Step 1:** Cari kebocoran di file yang dilacak git: `git grep -nIE "C:[\\\\/]+Users|sk_|AIza|AQ\\."`. Expected: tidak ada hasil.
 - [ ] **Step 2:** `git clone` repo ke folder sementara, lalu `node install.mjs --dry-run`. Setelah itu minta izin pemilik sebelum pemasangan sungguhan, karena langkah ini mengubah pengaturan global agy dan Claude.
 - [ ] **Step 3:** Di folder kosong, periksa di agy bahwa enam skill dan 13 alat muncul.
+- [ ] **Step 4a (bersama pemilik):** Setelah pemilik mengganti `ELEVENLABS_API_KEY`, buat contoh suara tiap karakter, termasuk pilihan suara Nek Ipah. Pemilik mendengar dan memilih.
 - [ ] **Step 4 (bersama pemilik):** Lewat agy, buat serial 2 episode dengan suara asli. Expected: dua MP4 di atas 50 detik, dan episode 2 menjawab pertanyaan menggantung dari episode 1.
 - [ ] **Step 5:** Ulangi `/lanjut` atau `status_serial` dari Claude Code. Expected: membaca serial yang sama. Commit perbaikan. Pemilik yang melakukan push ke GitHub.

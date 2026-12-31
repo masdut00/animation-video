@@ -16,7 +16,7 @@ Pemilik ingin memproduksi serial animasi pendek untuk pemakaian pribadi, 1-2 epi
 - Genre: edukasi, storytelling, cerita hidup, horor. Komedi adalah nada yang bisa dipakai di semua genre **[usulan]**.
 - Gaya A: karakter 2D garis tebal di dalam latar 3D. Karakter, gerakan, dan latar contoh sudah disetujui. Acuannya ada di `docs/referensi-gaya-a/` (kode contoh dan `sheet.png`).
 - Karakter harus orisinal, bukan tiruan karakter dari video referensi.
-- Mesin suara di `engines/audio/` tidak diubah, kecuali menambah **Cartesia** sebagai penyedia ketiga. Perilaku Gemini dan ElevenLabs tetap sama.
+- Mesin suara di `engines/audio/` tidak diubah, kecuali untuk memakai ElevenLabs sepenuhnya: penyedia bawaan, model, dan tanda emosi yang lengkap. Gemini tetap ada di mesin, tetapi tidak dipakai karakter mana pun.
 - Seluruh project disimpan di folder ini, diunggah pemilik ke GitHub, lalu dipasang oleh agy dari sana.
 - Tidak memakai API berbayar tanpa persetujuan pemilik. Tidak memakai AI video.
 - Tidak memakai Blender. Render memakai Remotion dan Three.js di komputer pemilik (Windows 11, Node 24). Lisensi Remotion gratis untuk perorangan.
@@ -45,7 +45,7 @@ Pemilik ingin memproduksi serial animasi pendek untuk pemakaian pribadi, 1-2 epi
 AI-ANIMATION-STUDIO/            repo GitHub, dipasang satu kali
   INSTALL.md                    petunjuk pemasangan untuk agent
   install.mjs                   pemasang
-  engines/audio/                sudah ada, ditambah Cartesia
+  engines/audio/                sudah ada, memakai ElevenLabs
   engines/animation/            Remotion: rangka, latar, pemutar storyboard
   library/                      karakter, latar, gerakan, properti, musik, efek suara
   library/drafts/               aset baru yang belum disetujui
@@ -184,15 +184,15 @@ Pengetahuan bercerita ada di skill. Pekerjaan mesin dan aturan yang tidak boleh 
 
 ## 10. Suara
 
-- Tiga penyedia dipakai bersama. Urutan utama: **Cartesia dan Gemini**, lalu ElevenLabs sebagai cadangan.
-- **Satu karakter terkunci ke satu penyedia dan satu suara** selama serial berjalan, supaya suaranya tidak berubah. Campuran terjadi antar karakter.
-- Suara dibuat per penyedia per adegan, maksimal 10 baris sekali jalan, karena batas 10 permintaan di mesin suara berlaku per satu kali jalan.
+- **Semua karakter memakai ElevenLabs** (keputusan pemilik, paket Creator). Cartesia tidak dipakai. Gemini tetap ada di mesin, tetapi bukan suara bawaan karakter mana pun.
+- **Satu karakter terkunci ke satu suara** selama serial berjalan, supaya suaranya tidak berubah.
+- Suara dibuat per adegan, maksimal 10 baris sekali jalan, karena batas 10 permintaan di mesin suara berlaku per satu kali jalan.
 - `scene_id` memuat nama serial, nomor episode, dan adegan, supaya cache tidak tertukar antar serial.
 - Hanya baris yang berubah yang dibuat ulang, memakai cache yang sudah ada.
 - Jika kuota habis, MCP berhenti, menyimpan yang sudah jadi, dan menawarkan pilihan. Pindah penyedia hanya jika pemilik setuju.
-- **Pembagian awal [usulan]:** Gemini untuk tokoh yang emosional, karena menerima arahan emosi lengkap. Cartesia untuk narator dan tokoh tenang, karena tanda emosinya hanya mendukung bahasa Inggris dan untuk bahasa lain mengikuti isi kalimat. ElevenLabs di mesin yang ada hanya menerima enam tanda emosi.
-- **Batas Cartesia:** paket gratis 20.000 kredit per bulan, sekitar 1 kredit per huruf, dan tidak untuk pemakaian komersial. Paket komersial mulai $5 per bulan. MCP menampilkan perkiraan huruf sebelum membuat suara.
-- Kualitas bahasa Indonesia Cartesia dan Gemini didengar pemilik lewat dialog pembanding sebelum dipakai di episode.
+- **Emosi:** model `eleven_v4` diarahkan dengan tanda suara seperti `[whispers]` dan `[sighs]`. Semua 16 emosi dan 15 gaya di mesin suara dipetakan ke tanda ini.
+- **Kuota:** paket Creator berisi 121.000 kredit per bulan, 1 kredit per huruf. Satu episode sekitar 800-1.000 huruf, jadi 2 episode sehari memakai sekitar 60.000 kredit. MCP menampilkan jumlah huruf sebelum membuat suara.
+- Suara tiap karakter didengar dan dipilih pemilik sebelum dipakai di episode.
 
 ## 11. Bila terjadi masalah
 
@@ -203,7 +203,7 @@ Pengetahuan bercerita ada di skill. Pekerjaan mesin dan aturan yang tidak boleh 
 
 ## 12. Urutan pembangunan
 
-1. **Versi 1: MCP yang benar-benar bisa dipakai.** Mesin animasi, MCP, enam skill, pemasang, dan tiga penyedia suara, dengan pustaka kecil: Bimo, Raka, satu tokoh baru dengan bentuk tubuh berbeda, Narator, 3 latar (gang malam, gang siang, ruang tamu), sekitar 12 gerakan termasuk jalan dan duduk, 8 ekspresi, serta musik dan efek suara dasar. *Selesai jika* agy memasangnya dari salinan repo yang bersih, lalu membuat serial 2 episode yang menyambung sampai jadi MP4.
+1. **Versi 1: MCP yang benar-benar bisa dipakai.** Mesin animasi, MCP, enam skill, pemasang, dan suara ElevenLabs, dengan pustaka kecil: Bimo, Raka, satu tokoh baru dengan bentuk tubuh berbeda, Narator, 3 latar (gang malam, gang siang, ruang tamu), sekitar 12 gerakan termasuk jalan dan duduk, 8 ekspresi, serta musik dan efek suara dasar. *Selesai jika* agy memasangnya dari salinan repo yang bersih, lalu membuat serial 2 episode yang menyambung sampai jadi MP4.
 2. **Uji coba.** Pemilik membuat beberapa episode sungguhan lewat agy dan mencatat kekurangannya.
 3. **Perbaikan dan penambahan pustaka** sambil berjalan, menuju sasaran di bagian 8, lewat `/tambah-aset`.
 
