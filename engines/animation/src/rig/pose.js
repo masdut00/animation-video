@@ -57,9 +57,10 @@ export const benih = (id) => kali(id, 31);
 
 // Ukuran tubuh; koordinat lokal badan berpusat di pinggul, y negatif ke atas.
 // muka = lebar wajah: di atas 1 bulat melebar, di bawah 1 lonjong.
-export function rangka({ badan: { tinggi, lebar, kepala, muka = 1 } }) {
+// tanganLepas = saat diam tangan menggantung, bukan di pinggang.
+export function rangka({ tanganLepas = false, badan: { tinggi, lebar, kepala, muka = 1 } }) {
   return {
-    tinggi, lebar, kepala, muka,
+    tinggi, lebar, kepala, muka, tanganLepas,
     kaki: 250 * tinggi,
     lengan: 118 * Math.sqrt(tinggi),
     bahuX: 70 * lebar,
@@ -402,10 +403,12 @@ export function poseAt(timeline, karakter, t, look) {
 
   const seret = (pegas) => susulan((s) => inti(s).jejak, t, pegas).map((v, i) => v - jejak[i]);
   const kain = seret(SERET.kain), rambut = seret(SERET.rambut), tangan = seret(SERET.tangan);
+  // badan jangkung bergerak lebih jauh, jadi ayunannya tidak ikut membesar
+  const jangkung = Math.max(1, badan.tinggi);
   // ujung kain menggantung lurus ke bawah walau badan miring
-  p.kain = lunak(0.6 * kain[0] + 0.6 * (kain[2] + jejak[2]), 30);
-  p.rambut = lunak(0.09 * rambut[1] + 0.25 * rambut[3], 17);
-  p.kembang = lunak(-kain[4] / 105, 1);
+  p.kain = lunak((0.6 * kain[0]) / jangkung + 0.6 * (kain[2] + jejak[2]), 30);
+  p.rambut = lunak((0.09 * rambut[1]) / jangkung + 0.25 * rambut[3], 17);
+  p.kembang = lunak(-kain[4] / (105 * jangkung), 1);
   const lalu = inti(t - 0.1).p;
   p.siku = ['tanganL', 'tanganR'].flatMap((k) => p[k].map((v, i) => lunak(0.12 * (v - lalu[k][i]), 40)));
   for (const k of ['tanganL', 'tanganR']) p[k] = [p[k][0] + lunak(0.3 * tangan[0], 16), p[k][1] + lunak(0.18 * tangan[4], 16)];

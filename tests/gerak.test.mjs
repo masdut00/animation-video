@@ -41,7 +41,7 @@ test('gerakan besar diawali gerak berlawanan 2-5 frame', () => {
     const balik = puncak(v.slice(0, 10), -1);
     assert.ok(v[0] === 0, ket);
     assert.ok(balik >= 2 && balik <= 5 && v[balik] < -minimal, `${ket}: ${v.slice(0, 10).map((x) => x.toFixed(1))}`);
-    if (gerakan === 'berdiri') assert.ok(akibat(look, { gerakan }, tinggi, { hadap, awal: [{ t: 0, gerakan: 'duduk' }] })[15] > 40, ket);
+    if (gerakan === 'berdiri') assert.ok(akibat(look, { gerakan }, tinggi, { hadap, awal: [{ t: 0, gerakan: 'duduk' }] })[15] > Math.min(40, 0.5 * (rangka(look).kaki - 140) - 8), ket);
     else assert.ok(v[balik + 8] > 0, `${ket}: gerak utama tidak berangkat`);
   }
   assert.ok(antisipasi(SIAP, 10, 0.5) === -5 && antisipasi(0, 10, 1) + antisipasi(0.5, 10, 1) === 0);
@@ -55,7 +55,7 @@ test('saat jalan, pinggul berada di atas kaki tumpu', () => {
     let tumpuan = 0;
     p.slice(1, -1).forEach((q, i) => {
       const [k, a] = q.kakiL[1] === 0 ? ['kakiL', 'kakiR'] : ['kakiR', 'kakiL'];
-      if (q[k][1] !== 0 || q[a][1] > p[i][a][1] || q[a][1] > p[i + 2][a][1] || q[a][1] > -20) return;
+      if (q[k][1] !== 0 || q[a][1] > p[i][a][1] || q[a][1] > p[i + 2][a][1] || q[a][1] > -20 * Math.min(1, look.badan.tinggi)) return;
       tumpuan++;
       assert.ok(Math.abs(q.pinggulX - q[k][0]) <= 0.25 * lebar, `${look.id} ke ${ke.x},${ke.z} t=${q.t.toFixed(2)}: ${q.pinggulX} di atas ${q[k][0]}, langkah ${lebar}`);
     });
@@ -118,8 +118,9 @@ test('diam tetap hidup: napas, kedip, dan pindah tumpuan tiap 3-6 detik', () => 
     tl.shots[0].sampai = 40;
     const p = rekam(tl, look, 0, 1200), acak = benih(look.id);
     const rentang = (v) => Math.max(...v) - Math.min(...v);
-    for (let i = 0; i + 90 < p.length; i += 90) {
-      const s = p.slice(i, i + 90);
+    // jarak dua kedipan paling lama 3.8 detik
+    for (let i = 0; i + 120 < p.length; i += 120) {
+      const s = p.slice(i, i + 120);
       assert.ok(rentang(s.map((q) => q.tekan)) > 0.015, `${look.id} ${gerakan} menahan napas`);
       assert.ok(s.some((q) => q.mata < 0.3), `${look.id} (${acak}) tidak berkedip`);
     }

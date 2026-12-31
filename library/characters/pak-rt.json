@@ -8,8 +8,8 @@
   "badan": {
     "tinggi": 0.9,
     "lebar": 1.36,
-    "kepala": 1.02,
-    "muka": 1.06
+    "kepala": 1,
+    "muka": 1.02
   },
   "warna": {
     "kulit": "#cf9a6c",

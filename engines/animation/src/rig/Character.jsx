@@ -590,8 +590,8 @@ const pilih = (peta, jenis, nama) => {
 // Digambar dengan telapak kaki di (0,0). Pose sudah dicerminkan menurut hadap, jadi jangan dibalik lagi.
 export const Character = ({ look, pose: asli, skala = 1, mataSaja = false, punggung = false, cahaya, tangan }) => {
   const u = useId(), b = rangka(look), w = (hex) => warnai(hex, cahaya), menyala = look.warna.mata;
-  // sosok bermata menyala tidak pernah benar-benar diam
-  const p = menyala ? { ...asli, kain: asli.kain + 7 * Math.sin(asli.t * 0.9), rambut: asli.rambut + 8 * Math.sin(asli.t * 0.9 - 0.7) } : asli;
+  // sosok bermata menyala menatap tanpa mengantuk dan tidak pernah benar-benar diam
+  const p = menyala ? { ...asli, pupil: 0.55 * asli.pupil, mata: asli.mata > 0.6 ? Math.max(1, asli.mata) : asli.mata, kain: asli.kain + 7 * Math.sin(asli.t * 0.9), rambut: asli.rambut + 8 * Math.sin(asli.t * 0.9 - 0.7) } : asli;
   const motif = look.warna.motif ?? campur(look.warna.baju, '#ffffff', 0.85);
   const c = Object.fromEntries(Object.entries({ penutup: '#2b2838', celemek: '#4f8a5b', ...look.warna, motif }).map(([k, v]) => [k, w(v)]));
   const Rambut = pilih(RAMBUT, 'Rambut', look.rambut);
