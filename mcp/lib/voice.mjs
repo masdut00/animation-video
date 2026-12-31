@@ -6,8 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
-import { loadCatalog } from '../../library/catalog.mjs';
-import { bacaJson, folderEpisode, namaTokoh, openSeries, requireApproved, suaraTokoh, tulisJson } from './series.mjs';
+import { bacaJson, folderEpisode, katalogCerita, namaTokoh, openSeries, requireApproved, suaraTokoh, tulisJson } from './series.mjs';
 import { idBaris } from './timeline.mjs';
 import { readWav } from './wav.mjs';
 
@@ -85,7 +84,7 @@ function susun(folder, ep) {
   const dirEp = folderEpisode(folder, ep);
   const sb = serial && bacaJson(join(dirEp, 'storyboard.json'));
   if (!sb) throw new Error(`Naskah episode ${ep} belum ada. Simpan dulu dengan simpan_naskah.`);
-  const catalog = loadCatalog();
+  const catalog = katalogCerita(serial);
   const tandaGaya = tabelTanda('DELIVERY_TAGS'), tandaEmosi = tabelTanda('EMOTION_TAGS');
   const dirSuara = join(dirEp, 'suara');
   const rekaman = bacaJson(join(dirSuara, 'rekaman.json')) ?? {};
@@ -94,7 +93,7 @@ function susun(folder, ep) {
   const tokoh = new Map();
   const siapkan = (id) => {
     const suara = suaraTokoh(serial, id, catalog);
-    const dasar = catalog.karakter.get(id) ?? catalog.karakter.get(serial.pemain_khusus.find((p) => p.id === id)?.dasar);
+    const dasar = catalog.karakter.get(id);
     const penyedia = suara?.penyedia ?? 'elevenlabs';
     const namaProfil = suara?.profil ?? dasar?.suara_bawaan?.profil;
     const nama = namaTokoh(serial, id, catalog);

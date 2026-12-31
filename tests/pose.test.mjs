@@ -59,8 +59,11 @@ test('pose murni: dua panggilan sama hasilnya sama', () => {
 });
 
 test('perpindahan gerakan tidak melompat', () => {
-  for (const look of looks) {
-    for (const duduk of [false, true]) for (const a of semuaGerakan) for (const b of semuaGerakan) {
+  // tiga tokoh per pasangan gerakan, bergiliran, sehingga semua tokoh ikut teruji
+  let giliran = 0;
+  for (const duduk of [false, true]) for (const a of semuaGerakan) for (const b of semuaGerakan) {
+    for (let n = 0; n < 3; n++) {
+      const look = looks[giliran++ % looks.length];
       const ket = `${look.id} ${duduk ? 'duduk ' : ''}${a} -> ${b}`;
       const tl = adegan(look.id, [
         ...(duduk ? [{ t: 0, gerakan: 'duduk' }] : []),

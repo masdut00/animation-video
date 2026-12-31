@@ -4,6 +4,7 @@ import { mkdirSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writ
 import { dirname, join, resolve } from 'node:path';
 import { z } from 'zod';
 import { loadCatalog } from '../../library/catalog.mjs';
+import { bentukUbah } from './assets.mjs';
 import { validateStoryboard } from './storyboard.mjs';
 import { idBaris } from './timeline.mjs';
 
@@ -135,18 +136,25 @@ export function saveConcept(folder, konsep) {
 
 const SUARA = z.union([teks, z.strictObject({ penyedia: teks, profil: teks })], { error: 'isi dengan voice_id berupa teks, atau {"penyedia": "...", "profil": "..."}' });
 const PEMAIN = z.array(z.strictObject({ id: teks, nama: teks.optional(), suara: SUARA.optional() }));
-const KHUSUS = z.array(z.looseObject({ id: teks, dasar: teks, nama: teks, suara: SUARA.optional() }));
+const KHUSUS = () => z.array(z.strictObject({
+  id: teks.regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, { error: 'Id hanya boleh huruf kecil, angka, dan "-", misalnya "anak-3"' }),
+  dasar: teks, nama: teks, suara: SUARA.optional(), ubah: bentukUbah().optional(),
+}));
 
 export function setCast(folder, pemain, pemain_khusus) {
   const s = wajib(folder);
   s.pemain = periksa(PEMAIN, pemain, 'pemain');
-  if (pemain_khusus !== undefined) s.pemain_khusus = periksa(KHUSUS, pemain_khusus, 'pemain_khusus');
+  if (pemain_khusus !== undefined) s.pemain_khusus = periksa(KHUSUS(), pemain_khusus, 'pemain_khusus');
   const id = [...s.pemain, ...s.pemain_khusus].map((p) => p.id);
   const ganda = id.find((x, i) => id.indexOf(x) !== i);
   if (ganda) throw new Error(`Id pemain "${ganda}" tercantum dua kali.`);
   const { karakter } = loadCatalog();
   const asing = [...s.pemain.map((p) => p.id), ...s.pemain_khusus.map((p) => p.dasar)].find((x) => !karakter.has(x));
   if (asing) throw new Error(`Karakter "${asing}" tidak ada di pustaka. Pilihan: ${[...karakter.keys()].join(', ')}.`);
+  for (const p of s.pemain_khusus) {
+    if (karakter.has(p.id)) throw new Error(`Id "${p.id}" sudah dipakai tokoh pustaka. Pakai id lain, misalnya "${p.id}-2".`);
+    if (p.ubah && karakter.get(p.dasar).hanyaSuara) throw new Error(`"${p.dasar}" hanya suara, jadi "ubah" pada "${p.id}" tidak bisa dipakai.`);
+  }
   // yang belum terdengar belum terkunci, jadi catatan suaranya ikut berganti
   const terkunci = terdengar(folder, s);
   for (const x of new Set([...id, ...Object.keys(s.persetujuan.suaraPemain ?? {})])) {
@@ -156,6 +164,26 @@ export function setCast(folder, pemain, pemain_khusus) {
   return s;
 }
 
+const gelapkan = (hex) => `#${[1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.72).toString(16).padStart(2, '0')).join('')}`;
+
+function tokohKhusus({ id, dasar, nama, ubah: { baju, rambut, tinggi, warna = {} } = {} }, asal) {
+  const tokoh = { ...asal, id, dasar, nama };
+  if (asal.hanyaSuara) return tokoh;
+  const w = { ...asal.warna, ...warna };
+  // sisi teduh mengikuti warna yang diganti
+  for (const k of ['baju', 'kulit']) if (warna[k] && !warna[`${k}2`]) w[`${k}2`] = gelapkan(warna[k]);
+  const gaya = rambut ?? asal.rambut;
+  if (gaya.startsWith('kerudung')) w.kerudung ??= w.penutup ?? w.baju2;
+  return { ...tokoh, warna: w, rambut: gaya, baju: baju ?? asal.baju, badan: { ...asal.badan, tinggi: tinggi ?? asal.badan.tinggi } };
+}
+
+// Katalog dengan tokoh cerita ini: nama mengikuti cerita, dan pemain_khusus menjadi tokoh biasa. Id tidak pernah berubah.
+export function katalogCerita(serial) {
+  const katalog = loadCatalog(), { karakter } = katalog, asli = new Map(karakter);
+  for (const { id, nama } of serial?.pemain ?? []) if (nama && karakter.has(id)) karakter.set(id, { ...asli.get(id), nama, namaAsli: asli.get(id).nama });
+  for (const p of serial?.pemain_khusus ?? []) if (asli.has(p.dasar)) karakter.set(p.id, tokohKhusus(p, asli.get(p.dasar)));
+  return katalog;
+}
 export const namaTokoh = (serial, id, catalog) => [...(serial?.pemain ?? []), ...(serial?.pemain_khusus ?? [])].find((p) => p.id === id && p.nama)?.nama
   ?? catalog.karakter.get(id)?.nama ?? id;
 
@@ -195,7 +223,7 @@ export function saveScript(folder, ep, storyboard) {
   requireApproved(folder, 'konsep');
   cekSuara(folder, s);
   if (ep === 1 && !ada) for (const jenis of ['gaya', 'pemain']) requireApproved(folder, jenis);
-  const hasil = validateStoryboard(storyboard, loadCatalog(), { episodeTerakhir: ep === s.jumlahEpisode });
+  const hasil = validateStoryboard(storyboard, katalogCerita(s), { episodeTerakhir: ep === s.jumlahEpisode });
   if (hasil.ok && storyboard.episode !== ep) hasil.kesalahan.push({ lokasi: 'episode', pesan: `Naskah berisi episode ${storyboard.episode}, padahal disimpan sebagai episode ${ep}.` });
   if (hasil.kesalahan.length) {
     throw Object.assign(new Error(`Naskah ditolak:\n${hasil.kesalahan.map((k) => `- ${k.lokasi}: ${k.pesan}`).join('\n')}`), { kesalahan: hasil.kesalahan });
@@ -329,7 +357,7 @@ const catatanSemua = (folder, s) => (s?.episode ?? []).map((e) => {
 });
 
 export function ingatan(folder) {
-  const s = openSeries(folder);
+  const s = openSeries(folder), catalog = loadCatalog();
   const semua = catatanSemua(folder, s);
   const faktaTokoh = {}, keadaanTokoh = {};
   for (const c of semua) {
@@ -338,6 +366,7 @@ export function ingatan(folder) {
   }
   return {
     episode: semua.map(({ ep, judul, ringkasan, kejadian }) => ({ ep, judul, ringkasan, kejadian })),
+    nama: Object.fromEntries([...(s?.pemain ?? []), ...(s?.pemain_khusus ?? [])].map((p) => [p.id, namaTokoh(s, p.id, catalog)])),
     faktaTokoh,
     keadaanTokoh,
     gantungTerbuka: (s?.gantung ?? []).filter((g) => g.status === 'terbuka')

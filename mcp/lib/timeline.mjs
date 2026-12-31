@@ -200,6 +200,9 @@ export function buildTimeline(storyboard, suara, catalog) {
   if (frames <= 50 * FPS) throw new Error(`Durasi ${Number(total.toFixed(2))} detik, minimal di atas 50 detik`);
   if (total > 90) peringatan.push(`Durasi ${Number(total.toFixed(2))} detik, lebih dari 90 detik.`);
 
+  // tokoh khusus cerita ini tidak ada di pustaka, jadi bentuknya ikut dibawa
+  const khusus = [...new Set(storyboard.adegan.flatMap((a) => a.pemain.map((p) => p.karakter)))].map((id) => catalog.karakter.get(id)).filter((k) => k.dasar);
+
   const urut = (a, b) => a.t - b.t;
   return {
     fps: FPS,
@@ -214,5 +217,6 @@ export function buildTimeline(storyboard, suara, catalog) {
     musik,
     akhir,
     peringatan,
+    ...(khusus.length && { looks: Object.fromEntries(khusus.map((k) => [k.id, k])) }),
   };
 }

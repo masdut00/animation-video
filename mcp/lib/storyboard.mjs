@@ -100,6 +100,10 @@ export function validateStoryboard(json, catalog, { episodeTerakhir }) {
     if (!kata || !teks.split(/\s+/).some((k) => normalKata(k) === kata)) salah(lokasi, `Kata "${pada.slice(5)}" tidak ada di dialog shot ini.`);
   };
 
+  // nama asli tokoh yang diganti namanya di cerita ini (kata terakhir, tanpa "Pak" atau "Mbak")
+  const namaDipakai = new Set([...catalog.karakter.values()].flatMap((k) => k.nama.split(' ')));
+  const namaLama = [...catalog.karakter.values()].filter((k) => k.namaAsli).map((k) => [k.namaAsli.split(' ').at(-1), k.nama]).filter(([lama]) => !namaDipakai.has(lama));
+
   if (sb.latar_default !== undefined) kenal('latar_default', 'Latar', sb.latar_default, catalog.latar.keys());
 
   const idAdegan = new Set();
@@ -177,6 +181,9 @@ export function validateStoryboard(json, catalog, { episodeTerakhir }) {
         if (dialog.emosi !== undefined) kenal(`${lok}.dialog.emosi`, 'Emosi', dialog.emosi, EMOSI);
         if (dialog.gaya !== undefined) kenal(`${lok}.dialog.gaya`, 'Gaya', dialog.gaya, GAYA);
         if (dialog.teks.length > MAKS_HURUF) ingat(`${lok}.dialog.teks`, `Dialog ${dialog.teks.length} huruf, sebaiknya maksimal ${MAKS_HURUF}.`);
+        for (const [lama, baru] of namaLama) {
+          if (dialog.teks.split(/[^\p{L}\p{N}]+/u).includes(lama)) ingat(`${lok}.dialog.teks`, `Dialog menyebut "${lama}", padahal di cerita ini namanya "${baru}".`);
+        }
         const teks = dialog.teks.split(/\s+/).map(normalKata).join(' ');
         dialog.tekanan?.forEach((t, i) => {
           if (!` ${teks} `.includes(` ${t.split(/\s+/).map(normalKata).join(' ')} `)) ingat(`${lok}.dialog.tekanan[${i}]`, `"${t}" tidak ada di dialog.`);
