@@ -6,7 +6,15 @@ const isi = (dir) => {
   return existsSync(url) ? readdirSync(url, { withFileTypes: true }) : [];
 };
 const peta = (list) => new Map(list.map((m) => [m.id, m]));
-const folder = (dir) => peta(isi(dir).filter((d) => d.isDirectory()).map((d) => ({ ...baca(`${dir}${d.name}/meta.json`), id: d.name })));
+// draf yang rusak dilewati (submitAsset yang melaporkannya), supaya tidak mematikan katalog untuk semua
+const folder = (dir, lewatiRusak) => peta(isi(dir).filter((d) => d.isDirectory()).flatMap((d) => {
+  try {
+    return [{ ...baca(`${dir}${d.name}/meta.json`), id: d.name }];
+  } catch (e) {
+    if (lewatiRusak) return [];
+    throw e;
+  }
+}));
 
 export function loadCatalog({ includeDrafts = false } = {}) {
   const { kamera, gerak } = baca('cameras.json');
@@ -24,7 +32,7 @@ export function loadCatalog({ includeDrafts = false } = {}) {
   };
   if (includeDrafts) {
     for (const [jenis, map] of [['sets', katalog.latar], ['props', katalog.properti], ['gestures', katalog.gerakan], ['characters', katalog.karakter]]) {
-      for (const [id, meta] of folder(`drafts/${jenis}/`)) if (!map.has(id)) map.set(id, { ...meta, draft: true });
+      for (const [id, meta] of folder(`drafts/${jenis}/`, true)) if (!map.has(id)) map.set(id, { ...meta, draft: true });
     }
   }
   return katalog;
