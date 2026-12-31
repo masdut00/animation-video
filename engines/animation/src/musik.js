@@ -1,6 +1,7 @@
 import { ease } from './motion.js';
 
-const DIALOG = 0.22, TENANG = 0.55, TRANSISI = 0.3;
+const DIALOG = 0.22, TENANG = 0.55;
+export const TRANSISI = 0.3;
 
 // Volume musik `m` (isi timeline.musik) pada detik t.
 export function volumeMusik({ baris }, m, t) {

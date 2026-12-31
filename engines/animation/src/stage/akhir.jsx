@@ -32,7 +32,8 @@ export const WarnaAkhir = ({ grade, kilat, children }) => {
 // Berkas cahaya dari jendela: beberapa bidang miring yang memudar ke arah ruangan.
 const HELAI = 6;
 export const BerkasJendela = ({ jendela: { x, y, z, lebar, tinggi }, warna, kuat }) => {
-  const [dx, dy, dz] = [4.6, -y + tinggi * 0.2, 6];
+  // jendela di dinding belakang; berkasnya condong ke tengah ruangan
+  const [dx, dy, dz] = [-4.6 * Math.sign(x), -y + tinggi * 0.2, 6];
   const geo = sekali(`berkas ${x} ${y} ${z}`, () => new THREE.BufferGeometry()
     .setAttribute('position', new THREE.Float32BufferAttribute(Array.from({ length: HELAI }, (_, i) => {
       const a = x + lebar * ((i + 0.5) / HELAI - 0.5), b = [y - tinggi / 2, y + tinggi / 2];

@@ -1,3 +1,4 @@
+import { TRANSISI } from '../../engines/animation/src/musik.js';
 import { CUACA, jadwalPetir } from '../../engines/animation/src/stage/langit.js';
 import { normalKata } from './storyboard.mjs';
 
@@ -199,7 +200,11 @@ export function buildTimeline(storyboard, suara, catalog) {
       if (!kuat) continue;
       const { file } = catalog.sfx.get(id), volume = kuat * redam, lalu = alam.findLast((a) => a.file === file);
       if (lalu?.sampai === mulaiAdegan && lalu.volume === volume) lalu.sampai = t;
-      else alam.push({ dari: mulaiAdegan, sampai: t, file, volume });
+      else if (lalu?.sampai === mulaiAdegan) {
+        // volume berubah: keduanya bertumpuk selama satu transisi, supaya hujan tidak hilang sejenak di sambungan
+        lalu.sampai += TRANSISI / 2;
+        alam.push({ dari: mulaiAdegan - TRANSISI / 2, sampai: t, file, volume });
+      } else alam.push({ dari: mulaiAdegan, sampai: t, file, volume });
     }
 
     if (adegan.musik) {

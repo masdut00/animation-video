@@ -64,7 +64,10 @@ const AIR = {
       // tanah lembap memantul kabur dan memanjang ke arah penonton
       vec3 kabur = (textureLod(tDiffuse, uv, 3.0) + textureLod(tDiffuse, uv + vec2(0.004, 0.03), 4.0) + textureLod(tDiffuse, uv + vec2(-0.004, 0.075), 4.5)).rgb / 3.0;
       float fresnel = pow(1.0 - tegak, 3.0), bercak = 0.45 + 0.75 * halus(vDunia.xz * 0.9);
-      vec3 warna = mix(kabur, mix(jernih, langit, 0.2) + kilau * 0.012, air);
+      // di siang hari dinding terang membuat air tampak seperti susu, jadi pantulannya diredam ke biru langit; malam tidak berubah
+      float siang = smoothstep(0.06, 0.2, dot(langit, vec3(0.2126, 0.7152, 0.0722)));
+      vec3 permukaan = mix(mix(jernih, langit, 0.2), mix(jernih * vec3(0.36, 0.46, 0.62), langit * vec3(0.4, 0.55, 0.85), 0.35), siang);
+      vec3 warna = mix(kabur, permukaan + kilau * 0.012, air);
       float pantul = mix(basah * bercak * (0.1 + 0.32 * fresnel) * dekat, 0.42 + 0.5 * fresnel, air);
       float gelap = mix(basah * 0.36 * (0.75 + 0.35 * halus(vDunia.xz * 0.45 + 9.0)), 0.5, air);
       // bibir air menangkap cahaya, supaya genangan tampak sebagai air dan bukan lubang
@@ -79,13 +82,13 @@ const AIR = {
 };
 
 // Mencari tanah latar lewat namanya (lihat kontrak latar), jadi latar tidak perlu tahu apa-apa tentang hujan.
-export const TanahBasah = ({ t, cuaca, kilat, langit, kilau, genangan = [] }) => {
+export const TanahBasah = ({ t, cuaca, kilat, langit, kilau, genangan = [], onKering }) => {
   const tempat = useRef(), air = useRef();
   useLayoutEffect(() => {
     let akar = tempat.current;
     while (akar.parent) akar = akar.parent;
     const lantai = akar.getObjectByName('lantai');
-    if (!lantai) return undefined;
+    if (!lantai) { onKering(); return undefined; }
     lantai.updateWorldMatrix(true, false);
     const kotak = new THREE.Box3().setFromObject(lantai), s = kotak.getSize(new THREE.Vector3()), p = kotak.getCenter(new THREE.Vector3());
     const r = new Reflector(new THREE.PlaneGeometry(s.x, s.z), { textureWidth: 540, textureHeight: 960, multisample: 0, shader: AIR });

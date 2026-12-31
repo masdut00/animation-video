@@ -64,7 +64,7 @@ test('empat belas bunyi 44.1 kHz, puncak paling tinggi -3 dBFS, dan musik menyam
     const { puncak, durasi } = readWav(path);
     assert.ok(puncak > 0.05 && puncak <= 10 ** (-3 / 20), `${id}: puncak ${puncak}`);
     if (!katalog.musik.has(id) && !['hujan', 'angin'].includes(id)) continue;
-    assert.ok(durasi >= 8 && durasi <= 24 && Number.isInteger(durasi * 30), `${id}: ${durasi} detik`);
+    assert.ok(durasi >= (katalog.musik.has(id) ? 16 : 8) && durasi <= 24 && Number.isInteger(durasi * 30), `${id}: ${durasi} detik`);
     const s = Array.from({ length: (b.length - 44) / 2 }, (_, i) => b.readInt16LE(44 + i * 2));
     const langkah = s.slice(1).reduce((m, v, i) => Math.max(m, Math.abs(v - s[i])), 0);
     assert.ok(Math.abs(s[0] - s.at(-1)) <= langkah, `${id}: sambungan meloncat`);

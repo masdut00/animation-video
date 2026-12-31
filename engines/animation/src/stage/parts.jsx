@@ -19,7 +19,7 @@ const basahi = (kirim) => {
     roughnessFactor = mix(roughnessFactor, 0.3, 0.75 * kenaHujan);`);
 };
 
-const teksturPendar = () => tekstur('pendar', 128, 128, (g) => {
+export const teksturPendar = () => tekstur('pendar', 128, 128, (g) => {
   const r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
   [[0, 1], [0.3, 0.35], [1, 0]].forEach(([a, o]) => r.addColorStop(a, `rgba(255,255,255,${o})`));
   g.fillStyle = r;

@@ -64,6 +64,17 @@ test('suara hujan mengecil di dalam rumah', () => {
   assert.deepEqual(susun({}).alam, []);
 });
 
+test('hujan tidak hilang di sambungan luar-dalam, dan akhir video tidak terpotong', () => {
+  const adegan = (id, latar, durasi) => ({ id, latar, cuaca: 'hujan', pemain: [{ karakter: 'bimo', posisi: 'kiri' }], shot: [{ kamera: 'lebar', durasi, aksi: [] }] });
+  const sb = { ...naskah({}), adegan: [adegan('a01', 'gang-malam', 27), adegan('a02', 'ruang-tamu', 27)] };
+  const tl = buildTimeline(sb, new Map(), katalog), x = campurSuara({ ...tl, bunyi: [] }, dir), rms = (dari) => Math.sqrt(x.slice(dari * 48000, (dari + 0.1) * 48000).reduce((s, v) => s + v * v, 0) / 4800);
+  const [luar, dalam] = [rms(20), rms(40)], potong = tl.shots[1].dari;
+  assert.ok(dalam < 0.5 * luar);
+  for (let t = potong - 0.4; t < potong + 0.4; t += 0.05) assert.ok(rms(t) > 0.7 * dalam, `${t - potong}: ${rms(t)} < ${dalam}`);
+  const guntur = campurSuara({ ...tl, frames: 60, musik: [], alam: [], bunyi: [{ t: 0, file: file('guntur'), volume: 0.7 }] }, dir);
+  assert.ok(Math.max(...guntur.slice(-48).map(Math.abs)) < 0.01);
+});
+
 test('guntur dan hujan jelas di bawah suara tokoh', () => {
   const tl = susun({ cuaca: 'petir' }), guntur = tl.bunyi.filter((b) => b.file === file('guntur'));
   // potongan 0,4 detik yang paling keras

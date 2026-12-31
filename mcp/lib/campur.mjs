@@ -92,7 +92,8 @@ export function campurSuara(timeline, mediaDir) {
     const volume = Array.from({ length: Math.ceil((akhir - awal) / langkah) + 1 }, (_, k) => (m.volume ?? 1) * volumeMusik({ baris }, m, m.dari + k / 100));
     for (let i = awal; i < akhir; i++) {
       const k = (i - awal) / langkah, j = Math.floor(k);
-      x[i] += y[(i - awal) % y.length] * (volume[j] + (volume[j + 1] - volume[j]) * (k - j));
+      // hujan dan angin diputar menurut waktu episode, jadi dua bagian yang bertumpuk tetap sefase
+      x[i] += y[(m.volume ? i : i - awal) % y.length] * (volume[j] + (volume[j + 1] - volume[j]) * (k - j));
     }
   }
   let gain = 1, hasil = x;
@@ -101,5 +102,8 @@ export function campurSuara(timeline, mediaDir) {
     gain = Math.min(NAIK, gain * 10 ** ((SASARAN - k) / 20));
     hasil = batasi(x, gain);
   }
+  // bunyi yang masih berjalan di akhir video, misalnya guntur, tidak terpotong mendadak
+  const pudar = Math.min(hasil.length, LAJU / 2);
+  for (let i = 1; i <= pudar; i++) hasil[hasil.length - i] *= (i - 1) / pudar;
   return hasil;
 }

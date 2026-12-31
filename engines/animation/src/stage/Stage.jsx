@@ -1,4 +1,4 @@
-import React, { useId, useLayoutEffect, useMemo } from 'react';
+import React, { useId, useLayoutEffect, useMemo, useState } from 'react';
 import { AbsoluteFill } from 'remotion';
 import { ThreeCanvas } from '@remotion/three';
 import { useThree } from '@react-three/fiber';
@@ -147,6 +147,8 @@ export const Stage = ({ shot, cam: kamera, t, pemain: asli }) => {
   const luar = meta.luar !== false, { genangan, atap, jendela = [] } = meta.cuaca ?? {}, basah = luar ? cuaca.basah : 0, mendung = cuaca.mendung;
   const awan = warnaAwan(tebal), air = campurWarna(awan, '#eef4ff', 0.75);
   const cahaya = { ...cahayaLatar, warna: campurWarna(cahayaLatar.warna, '#dbe6ff', 0.7 * kilat) };
+  // latar tanpa tanah bernama lantai: tanahnya tidak basah, jadi tokoh juga tidak dicerminkan
+  const [kering, setKering] = useState(null);
   const s = t - shot.dari, ada = (id) => shot.efek.includes(id);
   const cam = ada('getar') ? getar(kamera, s) : kamera;
   const berkabut = ada('kabut') || (cuaca.kabut && luar), gelap = ada('gelap') ? redup(s) : 0;
@@ -227,9 +229,9 @@ export const Stage = ({ shot, cam: kamera, t, pemain: asli }) => {
             <Belakang t={t} suasana={shot.suasana} />
             {pemain.map((p) => <TubuhBayangan key={p.karakter} {...p} />)}
             {benda && !benda.dipegang && bendanya}
-            {luar && mendung > 0 && <Mendung warna={cuaca.kabut ? tebal : campurWarna(tebal, awan, 0.55 + 0.45 * mendung)} tebal={cuaca.kabut ? 0.88 : 1} kilat={kilat} t={t} />}
-            {luar && kilat > 0 && <Sambaran benih={daftarKilat.findLastIndex((k) => k <= t)} terang={kilat} />}
-            {basah > 0 && <TanahBasah t={t} cuaca={cuaca} kilat={kilat} langit={awan} kilau={air} genangan={genangan} />}
+            {luar && (berkabut || mendung > 0) && <Mendung warna={berkabut ? tebal : campurWarna(tebal, awan, 0.55 + 0.45 * mendung)} kabut={berkabut} kilat={kilat} t={t} />}
+            {luar && kilat > 0 && <Sambaran benih={daftarKilat.findLast((k) => k <= t)} terang={kilat} />}
+            {basah > 0 && <TanahBasah t={t} cuaca={cuaca} kilat={kilat} langit={awan} kilau={air} genangan={genangan} onKering={() => setKering(shot.latar)} />}
             {hujanLuar && <Hujan cam={cam} t={t} cuaca={cuaca} z={[zJauh - 30, zJauh - 0.4]} warna={air} />}
             {hujanLuar && <TetesAtap atap={atap} t={t} cuaca={cuaca} warna={air} />}
             {luar && cuaca.angin === 1 && <DaunTerbang cam={cam} t={t} />}
@@ -241,7 +243,7 @@ export const Stage = ({ shot, cam: kamera, t, pemain: asli }) => {
             ))}
           </Kanvas>
         </Lapis>
-        {basah > 0 && !benda && terbuka.filter((p) => !p.punggung).map((p) => (
+        {basah > 0 && !benda && kering !== shot.latar && terbuka.filter((p) => !p.punggung).map((p) => (
           <Lapis key={`pantul ${p.karakter}`} {...lapisan} kabut={jauh(p)}><PantulanTokoh cam={cam} x={p.pose.x} z={p.pose.z} basah={basah} genangan={genangan}>{gambarTokoh(p)}</PantulanTokoh></Lapis>
         ))}
         {tertutup.length > 0 && depan('semua')}

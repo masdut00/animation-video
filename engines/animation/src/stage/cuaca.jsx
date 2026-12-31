@@ -3,7 +3,7 @@ import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { LAYAR, letak, project } from './camera.js';
 import { hembus, percikan, tetes, tetesAtap } from './langit.js';
-import { Pendar, acak, sekali, tekstur } from './parts.jsx';
+import { acak, gradasi, sekali, tekstur, teksturPendar } from './parts.jsx';
 
 // ---------- langit dan cahaya ----------
 // Warna awan diambil dari warna kabut latar, jadi ikut siang, senja, atau malam tanpa data tambahan.
@@ -50,7 +50,7 @@ const awan = () => tekstur('awan mendung', 1024, 512, (g, w, h) => {
 
 // Sambaran di langit: garis patah dengan cabang, bentuknya ditentukan nomor kilat
 export const Sambaran = ({ benih, terang }) => {
-  const { geo, x } = useMemo(() => {
+  const { geo, x, tengah } = useMemo(() => {
     const r = (i) => acak(benih * 3.7 + i), x0 = -13 + 26 * r(0), sudut = [];
     const pita = (dari, n, lebar, condong, k) => {
       let [a, b] = dari;
@@ -66,19 +66,22 @@ export const Sambaran = ({ benih, terang }) => {
     const utama = pita([0, 76], 13, 0.34, 0, 1);
     pita(utama[3], 5, 0.18, 2.6, 120);
     pita(utama[6], 4, 0.15, -2.8, 160);
-    return { geo: new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(sudut, 3)), x: x0 };
+    return { geo: new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(sudut, 3)), x: x0, tengah: utama[4][0] };
   }, [benih]);
   return (
     <group position={[x, 0, -101]}>
       <mesh geometry={geo}><meshBasicMaterial color="#f4f7ff" transparent opacity={Math.min(1, terang * 1.3)} side={THREE.DoubleSide} depthWrite={false} fog={false} toneMapped={false} /></mesh>
-      <Pendar c="#9db8ff" s={1} scale={[52, 74, 1]} o={0.5 * terang} position={[0, 46, 0]} />
+      {/* bidang sejajar awan, bukan sprite: sprite menghadap kamera dan ujungnya menembus awan */}
+      <mesh position={[tengah, 46, -0.1]} scale={[52, 74, 1]}><planeGeometry /><meshBasicMaterial map={teksturPendar()} color="#9db8ff" transparent opacity={0.5 * terang} depthWrite={false} blending={THREE.AdditiveBlending} fog={false} toneMapped={false} /></mesh>
     </group>
   );
 };
 
 // Awan menutup langit latar yang lebih jauh dari z = -102, termasuk bulan dan bintangnya.
-export const Mendung = ({ warna, tebal, kilat, t }) => (
-  <mesh position={[t * 0.35, 42, -102]} renderOrder={-3}><planeGeometry args={[460, 190]} /><meshBasicMaterial map={awan()} color={new THREE.Color(warna).multiplyScalar(1.5).lerp(new THREE.Color('#d5e0ff'), 0.55 * kilat)} transparent opacity={tebal} fog={false} toneMapped={false} /></mesh>
+// Dalam kabut warnanya persis warna kabut di dekat cakrawala, supaya bukit jauh tenggelam dan tidak menyala di depan langit gelap.
+const kabutLangit = () => gradasi('kabut langit', [[0, 'rgba(255,255,255,.8)'], [0.35, 'rgba(255,255,255,.8)'], [0.57, '#fff'], [1, '#fff']]);
+export const Mendung = ({ warna, kabut, kilat, t }) => (
+  <mesh position={[kabut ? 0 : t * 0.35, 42, -102]} renderOrder={-3}><planeGeometry args={[460, 190]} /><meshBasicMaterial map={kabut ? kabutLangit() : awan()} color={new THREE.Color(warna).multiplyScalar(kabut ? 1 : 1.5).lerp(new THREE.Color('#d5e0ff'), 0.55 * kilat)} transparent fog={false} toneMapped={false} /></mesh>
 );
 
 // ---------- butiran di kanvas ----------
