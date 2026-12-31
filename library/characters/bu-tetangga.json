@@ -1,0 +1,34 @@
+{
+  "id": "bu-tetangga",
+  "nama": "Bu Yuyun",
+  "sifat": "Heboh, tahu semua kabar, suka menolong, dan tidak bisa menyimpan rahasia.",
+  "keterangan": "Tetangga berdaster jingga dengan rol rambut merah muda dan anting besar.",
+  "gaya_bicara": "Cepat dan heboh dengan logat Sunda ringan: ih, atuh, euy, tahu nggak. Suka berbisik keras.",
+  "contoh_dialog": ["Ih, tahu nggak? Tadi malam ada suara di gang, atuh!", "Saya mah nggak mau gosip. Tapi dengar dulu, ya."],
+  "badan": {
+    "tinggi": 0.87,
+    "lebar": 1.18,
+    "kepala": 1,
+    "muka": 1.05
+  },
+  "warna": {
+    "kulit": "#eec497",
+    "kulit2": "#c08858",
+    "rambut": "#6d3b2c",
+    "penutup": "#ff7ba6",
+    "motif": "#ffe7a3",
+    "baju": "#f18d3f",
+    "baju2": "#c25a2e",
+    "celana": "#eec497",
+    "sepatu": "#37a093"
+  },
+  "rambut": "rol",
+  "baju": "daster",
+  "aksesori": ["bulu-mata", "anting"],
+  "alis": 9,
+  "emosi": "mischievous",
+  "suara_bawaan": {
+    "penyedia": "elevenlabs",
+    "profil": "bu-tetangga"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "character_id": "hansip",
+  "display_name": "Pak Slamet",
+  "description": "Merasa paling siaga, sering ketiduran, penakut hantu, dan berhati baik. Hansip berperut buncit, berseragam hijau, bertopi, dan berkumis tebal.",
+  "character_role": "supporting",
+  "provider": "elevenlabs",
+  "provider_voice_id": "zb8waj9j5FkpmqwwbnTB",
+  "voice_name": "Yoko - Warm, clear, Javanese Indonesian",
+  "language": "id-ID",
+  "accent": "Strong Javanese-Indonesian (medok)",
+  "gender_presentation": "male-coded fictional cartoon character",
+  "age_presentation": "middle-aged cartoon",
+  "pitch_description": "Medium-low, booming then shaky",
+  "timbre": "warm, hearty",
+  "vocal_texture": "warm, hearty",
+  "speaking_style": "Mock-official reports that turn nervous",
+  "personality": ["alert", "sleepy", "superstitious"],
+  "default_emotion": "nervous",
+  "default_delivery": "funny",
+  "speech_rate": "medium",
+  "pitch_preference": "medium_low",
+  "pronunciation_notes": [],
+  "vocabulary_preferences": ["siap", "lapor", "lho", "to", "piye iki"],
+  "slang_preferences": [],
+  "sample_dialogue": "Siap, lapor! Gang aman. Cuma saya yang agak takut.",
+  "provider_overrides": {
+    "elevenlabs": {
+      "stability": 0.4,
+      "similarity_boost": 0.8,
+      "style": 0.45
+    }
+  }
+}

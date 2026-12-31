@@ -1,0 +1,33 @@
+{
+  "character_id": "pak-ustaz",
+  "display_name": "Ustaz Salim",
+  "description": "Teduh, humoris, sabar, dan menasihati tanpa menghakimi. Ustaz jangkung berkopiah putih, berjanggut, berbaju koko, bersorban di bahu, dan bersarung hijau.",
+  "character_role": "supporting",
+  "provider": "elevenlabs",
+  "provider_voice_id": "QajNpk7hJzyw1GBYltVa",
+  "voice_name": "Rony - Warm & Expressive",
+  "language": "id-ID",
+  "accent": "Natural Indonesian, polite",
+  "gender_presentation": "male-coded fictional cartoon character",
+  "age_presentation": "middle-aged cartoon",
+  "pitch_description": "Medium-low, calm",
+  "timbre": "warm, resonant",
+  "vocal_texture": "warm, resonant",
+  "speaking_style": "Unhurried, kind, light humour",
+  "personality": ["serene", "humorous", "patient"],
+  "default_emotion": "confident",
+  "default_delivery": "relaxed",
+  "speech_rate": "medium_slow",
+  "pitch_preference": "medium_low",
+  "pronunciation_notes": [],
+  "vocabulary_preferences": ["insyaallah", "alhamdulillah", "mari kita"],
+  "slang_preferences": [],
+  "sample_dialogue": "Insyaallah ketemu. Mari kita cari dengan kepala dingin.",
+  "provider_overrides": {
+    "elevenlabs": {
+      "stability": 0.75,
+      "similarity_boost": 0.85,
+      "style": 0.2
+    }
+  }
+}

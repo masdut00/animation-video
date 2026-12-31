@@ -1,0 +1,33 @@
+{
+  "character_id": "penjual-warung",
+  "display_name": "Mang Ujang",
+  "description": "Santai, murah senyum, hafal utang semua orang, dan pandai menenangkan. Penjual warung beriket Sunda, bercelemek hijau, dengan handuk di leher.",
+  "character_role": "supporting",
+  "provider": "elevenlabs",
+  "provider_voice_id": "La9OM6XUwkImmiDoC5Fk",
+  "voice_name": "Kang Dede - Warm, Casual, Relaxed",
+  "language": "id-ID",
+  "accent": "Sundanese-Indonesian, melodic",
+  "gender_presentation": "male-coded fictional cartoon character",
+  "age_presentation": "adult cartoon",
+  "pitch_description": "Medium pitch, sing-song",
+  "timbre": "warm, relaxed",
+  "vocal_texture": "warm, relaxed",
+  "speaking_style": "Easy-going, melodic, smiling",
+  "personality": ["relaxed", "kind", "witty"],
+  "default_emotion": "happy",
+  "default_delivery": "relaxed",
+  "speech_rate": "medium_slow",
+  "pitch_preference": "medium",
+  "pronunciation_notes": [],
+  "vocabulary_preferences": ["atuh", "mah", "teh", "euy", "sok", "mangga"],
+  "slang_preferences": [],
+  "sample_dialogue": "Sok atuh, duduk dulu. Kopinya sebentar lagi jadi.",
+  "provider_overrides": {
+    "elevenlabs": {
+      "stability": 0.45,
+      "similarity_boost": 0.8,
+      "style": 0.4
+    }
+  }
+}

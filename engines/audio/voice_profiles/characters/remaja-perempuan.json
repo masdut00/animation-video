@@ -1,0 +1,33 @@
+{
+  "character_id": "remaja-perempuan",
+  "display_name": "Laras",
+  "description": "Kreatif, gampang malu, sok cuek, dan peduli pada adik-adiknya. Remaja berambut panjang dengan bando merah muda dan hoodie ungu.",
+  "character_role": "supporting",
+  "provider": "elevenlabs",
+  "provider_voice_id": "oqYhZuLUylaRj6bAUBpK",
+  "voice_name": "Shamalia - Youth Expressive Indonesian",
+  "language": "id-ID",
+  "accent": "Natural Indonesian, urban teenager",
+  "gender_presentation": "female-coded fictional cartoon character",
+  "age_presentation": "teenage cartoon",
+  "pitch_description": "Medium-high pitch, trailing endings",
+  "timbre": "soft, youthful",
+  "vocal_texture": "soft, youthful",
+  "speaking_style": "Casual and half-shy, trails off",
+  "personality": ["creative", "shy", "caring"],
+  "default_emotion": "embarrassed",
+  "default_delivery": "relaxed",
+  "speech_rate": "medium",
+  "pitch_preference": "medium_high",
+  "pronunciation_notes": [],
+  "vocabulary_preferences": ["banget", "ih", "males", "serius"],
+  "slang_preferences": [],
+  "sample_dialogue": "Ih, males banget. Tapi ya udah, aku ikut.",
+  "provider_overrides": {
+    "elevenlabs": {
+      "stability": 0.5,
+      "similarity_boost": 0.75,
+      "style": 0.45
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "character_id": "mbak",
+  "display_name": "Mbak Wati",
+  "description": "Ramah, teliti, tenang, dan jadi tempat curhat satu gang. Perempuan muda berkerudung panjang merah muda dan bergamis biru.",
+  "character_role": "supporting",
+  "provider": "elevenlabs",
+  "provider_voice_id": "oqYhZuLUylaRj6bAUBpK",
+  "voice_name": "Shamalia - Youth Expressive Indonesian",
+  "voice_note": "Suara sementara. Saran: Syifa - Soft, Warm & Soothing (2x7LdXOmOZknKlBTgXXY). Setelah pemilik menambahkannya ke akun, ganti provider_voice_id saja.",
+  "language": "id-ID",
+  "accent": "Natural Indonesian with a soft Javanese touch",
+  "gender_presentation": "female-coded fictional cartoon character",
+  "age_presentation": "young adult cartoon",
+  "pitch_description": "Medium pitch, even",
+  "timbre": "soft, soothing",
+  "vocal_texture": "soft, soothing",
+  "speaking_style": "Calm and reassuring",
+  "personality": ["calm", "careful", "kind"],
+  "default_emotion": "happy",
+  "default_delivery": "relaxed",
+  "speech_rate": "medium_slow",
+  "pitch_preference": "medium",
+  "pronunciation_notes": [],
+  "vocabulary_preferences": ["nggih", "lho", "pelan-pelan"],
+  "slang_preferences": [],
+  "sample_dialogue": "Pelan-pelan saja ceritanya. Mbak dengarkan, kok.",
+  "provider_overrides": {
+    "elevenlabs": {
+      "stability": 0.8,
+      "similarity_boost": 0.85,
+      "style": 0.2
+    }
+  }
+}

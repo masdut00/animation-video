@@ -1,0 +1,34 @@
+{
+  "id": "pak-rt",
+  "nama": "Pak Joko",
+  "sifat": "Sibuk, suka rapat, ramah, dan ingin semua warga rukun.",
+  "keterangan": "Pak RT bertubuh gempal, berpeci hitam, dan berkemeja batik.",
+  "gaya_bicara": "Bahasa resmi yang akrab: Bapak-Ibu sekalian, mohon, demi kerukunan warga. Lalu lupa dan jadi santai.",
+  "contoh_dialog": ["Bapak-Ibu sekalian, mohon tenang. Rapatnya belum mulai.", "Demi kerukunan warga, kuenya kita bagi rata."],
+  "badan": {
+    "tinggi": 0.9,
+    "lebar": 1.36,
+    "kepala": 1.02,
+    "muka": 1.06
+  },
+  "warna": {
+    "kulit": "#cf9a6c",
+    "kulit2": "#965f3c",
+    "rambut": "#2b2730",
+    "penutup": "#24222f",
+    "motif": "#f6d891",
+    "baju": "#b7743a",
+    "baju2": "#7c4622",
+    "celana": "#33303f",
+    "sepatu": "#4a3226"
+  },
+  "rambut": "peci",
+  "baju": "batik",
+  "aksesori": ["kumis-tipis"],
+  "alis": 12,
+  "emosi": "confident",
+  "suara_bawaan": {
+    "penyedia": "elevenlabs",
+    "profil": "pak-rt"
+  }
+}

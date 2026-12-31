@@ -1,0 +1,35 @@
+{
+  "id": "kakek",
+  "nama": "Mbah Karto",
+  "sifat": "Sabar, bijak, suka bercerita masa lalu, dan diam-diam jahil.",
+  "keterangan": "Kakek kurus berblangkon, berkumis putih, dan bersarung kotak.",
+  "gaya_bicara": "Logat Jawa halus dan pelan: nggih, to, lho, le (anak laki-laki), nduk (anak perempuan). Banyak petuah pendek.",
+  "contoh_dialog": ["Sabar to, Le. Air yang tenang itu malah dalam, lho.", "Nggih, dulu Mbah juga pernah muda. Lebih nakal dari kamu."],
+  "badan": {
+    "tinggi": 0.88,
+    "lebar": 0.88,
+    "kepala": 0.95,
+    "muka": 0.96
+  },
+  "warna": {
+    "kulit": "#dda97e",
+    "kulit2": "#a8704a",
+    "rambut": "#f0eef2",
+    "alis": "#f0eef2",
+    "penutup": "#6b4330",
+    "motif": "#ecd093",
+    "baju": "#fbf6e8",
+    "baju2": "#cfc5ae",
+    "celana": "#7c3440",
+    "sepatu": "#5a4032"
+  },
+  "rambut": "blangkon",
+  "baju": "kaus-sarung",
+  "aksesori": ["keriput", "kumis-tebal"],
+  "alis": 13,
+  "emosi": "confident",
+  "suara_bawaan": {
+    "penyedia": "elevenlabs",
+    "profil": "kakek"
+  }
+}

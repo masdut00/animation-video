@@ -1,0 +1,33 @@
+{
+  "character_id": "narrator-horor",
+  "display_name": "Narator Horor",
+  "description": "Pencerita yang tenang, dingin, dan membuat merinding. Hanya suara, untuk cerita horor dan misteri. Tidak pernah tampil di layar.",
+  "character_role": "narrator",
+  "provider": "elevenlabs",
+  "provider_voice_id": "6BWsZPlOwUNEKixZ9nqm",
+  "voice_name": "Bella - Calm & Expressive Storyteller",
+  "language": "id-ID",
+  "accent": "Natural Indonesian storytelling, hushed",
+  "gender_presentation": "female-coded fictional cartoon character",
+  "age_presentation": "ageless cartoon",
+  "pitch_description": "Medium-low, level, long pauses",
+  "timbre": "cool, intimate",
+  "vocal_texture": "cool, intimate",
+  "speaking_style": "Calm and slow, leaves silence after the key word",
+  "personality": ["calm", "eerie", "restrained"],
+  "default_emotion": "curious",
+  "default_delivery": "serious",
+  "speech_rate": "slow",
+  "pitch_preference": "medium_low",
+  "pronunciation_notes": [],
+  "vocabulary_preferences": [],
+  "slang_preferences": [],
+  "sample_dialogue": "Malam itu, semua lampu di gang mati. Kecuali satu.",
+  "provider_overrides": {
+    "elevenlabs": {
+      "stability": 0.8,
+      "similarity_boost": 0.85,
+      "style": 0.2
+    }
+  }
+}

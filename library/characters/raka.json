@@ -3,6 +3,8 @@
   "nama": "Raka",
   "sifat": "Tenang, cerdas, dan sarkastik.",
   "keterangan": "Sahabat Bimo berkacamata dan berkemeja toska, komentator datar.",
+  "gaya_bicara": "Bahasa gaul Jakarta yang datar dan sarkastik: gue, lu, banget, udah, aja. Kalimat pendek dan kering.",
+  "contoh_dialog": ["Hebat banget, Bim. Baru juga keluar rumah.", "Gue cuma mau bilang, ini semua udah gue duga."],
   "badan": {
     "tinggi": 1,
     "lebar": 1,

@@ -1,0 +1,32 @@
+{
+  "id": "anak-laki",
+  "nama": "Dimas",
+  "sifat": "Lincah, nekat, gampang lapar, dan setia pada teman.",
+  "keterangan": "Anak SD berambut mangkok, berkaus bola biru, dan bercelana pendek.",
+  "gaya_bicara": "Bahasa anak SD yang semangat: ayo, dong, nih, asyik. Suka melebih-lebihkan.",
+  "contoh_dialog": ["Ayo dong, sebentar lagi golnya jadi seratus!", "Aku nggak takut, kok. Kamu duluan, tapi."],
+  "badan": {
+    "tinggi": 0.6,
+    "lebar": 0.88,
+    "kepala": 0.87,
+    "muka": 0.98
+  },
+  "warna": {
+    "kulit": "#e0a978",
+    "kulit2": "#ab7147",
+    "rambut": "#241f2c",
+    "motif": "#ffffff",
+    "baju": "#46a9e6",
+    "baju2": "#2473b8",
+    "celana": "#203f7d",
+    "sepatu": "#f4f1ea"
+  },
+  "rambut": "mangkok",
+  "baju": "kaus-bola",
+  "aksesori": ["plester"],
+  "emosi": "excited",
+  "suara_bawaan": {
+    "penyedia": "elevenlabs",
+    "profil": "anak-laki"
+  }
+}

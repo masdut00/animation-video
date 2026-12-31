@@ -1,0 +1,33 @@
+{
+  "id": "anak-kos",
+  "nama": "Bli Wayan",
+  "sifat": "Kalem, artistik, gampang berteman, dan jarang kelihatan tidur.",
+  "keterangan": "Mahasiswa kos berudeng putih emas dengan kemeja flanel merah terbuka.",
+  "gaya_bicara": "Logat Bali ringan: bli, nggih, ne, beh, suksma. Tenang dengan huruf t yang tebal.",
+  "contoh_dialog": ["Beh, tenang saja. Pelan-pelan pasti ketemu, ne.", "Suksma sudah dibantu. Nanti bli gambarkan kalian."],
+  "badan": {
+    "tinggi": 1.05,
+    "lebar": 0.94,
+    "kepala": 0.96,
+    "muka": 0.98
+  },
+  "warna": {
+    "kulit": "#c98f60",
+    "kulit2": "#8d5a38",
+    "rambut": "#2b1f2a",
+    "penutup": "#fbf5e4",
+    "motif": "#e2ad3c",
+    "baju": "#cf4b41",
+    "baju2": "#8f2a36",
+    "celana": "#3d5f92",
+    "sepatu": "#efe5d1"
+  },
+  "rambut": "udeng",
+  "baju": "flanel",
+  "aksesori": [],
+  "emosi": "confident",
+  "suara_bawaan": {
+    "penyedia": "elevenlabs",
+    "profil": "anak-kos"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "id": "mas-jawa",
+  "nama": "Mas Danu",
+  "sifat": "Sopan, pemalu, telaten, dan diam-diam puitis.",
+  "keterangan": "Pemuda jangkung berambut ikal dengan kemeja lurik cokelat.",
+  "gaya_bicara": "Logat Jawa yang sopan: nggih, monggo, to, lho, matur nuwun. Pelan dan sering minta maaf.",
+  "contoh_dialog": ["Nggih, monggo duluan. Saya nggak buru-buru, kok.", "Lho, ini kan payung saya to? Matur nuwun sudah dijaga."],
+  "badan": {
+    "tinggi": 1.15,
+    "lebar": 0.9,
+    "kepala": 0.95,
+    "muka": 0.96
+  },
+  "warna": {
+    "kulit": "#dba877",
+    "kulit2": "#a57046",
+    "rambut": "#33232c",
+    "motif": "#efcf98",
+    "baju": "#8d5a3a",
+    "baju2": "#5f3a28",
+    "celana": "#34455f",
+    "sepatu": "#7a5434"
+  },
+  "rambut": "ikal",
+  "baju": "lurik",
+  "aksesori": [],
+  "emosi": "embarrassed",
+  "suara_bawaan": {
+    "penyedia": "elevenlabs",
+    "profil": "mas-jawa"
+  }
+}

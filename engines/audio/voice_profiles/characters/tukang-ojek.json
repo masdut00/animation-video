@@ -1,0 +1,34 @@
+{
+  "character_id": "tukang-ojek",
+  "display_name": "Bang Jali",
+  "description": "Ceplas-ceplos, banyak akal, setia kawan, dan selalu merasa paling tahu jalan. Tukang ojek berhelm kuning, berjaket biru tua bergaris kuning, dan berjenggot tipis.",
+  "character_role": "supporting",
+  "provider": "elevenlabs",
+  "provider_voice_id": "QajNpk7hJzyw1GBYltVa",
+  "voice_name": "Rony - Warm & Expressive",
+  "voice_note": "Suara sementara. Saran: Bang Pateng - Warm, Betawi Storyteller (BPLiKRicpachCKpnyORO). Setelah pemilik menambahkannya ke akun, ganti provider_voice_id saja.",
+  "language": "id-ID",
+  "accent": "Betawi (Jakarta native), casual",
+  "gender_presentation": "male-coded fictional cartoon character",
+  "age_presentation": "adult cartoon",
+  "pitch_description": "Medium pitch, punchy",
+  "timbre": "bright, rough around the edges",
+  "vocal_texture": "bright, rough around the edges",
+  "speaking_style": "Blunt and funny, quick comebacks",
+  "personality": ["blunt", "resourceful", "loyal"],
+  "default_emotion": "mischievous",
+  "default_delivery": "funny",
+  "speech_rate": "slightly_fast",
+  "pitch_preference": "medium",
+  "pronunciation_notes": [],
+  "vocabulary_preferences": ["gue", "lu", "aje", "kagak", "ye", "bujug"],
+  "slang_preferences": [],
+  "sample_dialogue": "Tenang aje, gue tau jalan pintas. Kagak bakal nyasar!",
+  "provider_overrides": {
+    "elevenlabs": {
+      "stability": 0.3,
+      "similarity_boost": 0.7,
+      "style": 0.55
+    }
+  }
+}

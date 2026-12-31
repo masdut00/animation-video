@@ -56,17 +56,18 @@ const kali = (id, n) => [...id].reduce((h, c) => (h * n + c.charCodeAt(0)) % 997
 export const benih = (id) => kali(id, 31);
 
 // Ukuran tubuh; koordinat lokal badan berpusat di pinggul, y negatif ke atas.
-export function rangka({ badan: { tinggi, lebar, kepala } }) {
+// muka = lebar wajah: di atas 1 bulat melebar, di bawah 1 lonjong.
+export function rangka({ badan: { tinggi, lebar, kepala, muka = 1 } }) {
   return {
-    tinggi, lebar, kepala,
+    tinggi, lebar, kepala, muka,
     kaki: 250 * tinggi,
     lengan: 118 * Math.sqrt(tinggi),
     bahuX: 70 * lebar,
     bahuY: -172 * tinggi,
     leherY: -215 * tinggi,
     kepalaY: -215 * tinggi - 128 * kepala,
-    kepalaRX: 158 * kepala,
-    kepalaRY: 146 * kepala,
+    kepalaRX: 158 * kepala * muka,
+    kepalaRY: (146 * kepala) / muka,
   };
 }
 
@@ -323,7 +324,7 @@ function susunInti(timeline, adegan, karakter, look) {
       const q = { ...dasar, ...atas };
       // kaki melangkah diatur jalur perpindahan di bawah, supaya gerakan lain boleh dipakai sambil berjalan
       if (!GERAKAN[g.id].pindah && !g.postur && kakiL) Object.assign(q, { kakiL: [...kakiL, 0], kakiR: [...kakiR, 0] });
-      if (g.postur) Object.assign(q, { duduk: 1, udara: q.udara * 0.25, pinggulX: q.pinggulX * 0.4, miring: q.miring * 0.7 }, GERAKAN[g.postur].postur(badan));
+      if (g.postur) Object.assign(q, { duduk: 1, udara: q.udara * 0.25, pinggulX: q.pinggulX * 0.4, miring: q.miring * 0.7 }, GERAKAN[g.postur].postur(badan, q.dudukan));
       return g.hadap < 0 ? cermin(q) : q;
     }, badan);
 

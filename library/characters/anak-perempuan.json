@@ -1,0 +1,34 @@
+{
+  "id": "anak-perempuan",
+  "nama": "Sari",
+  "sifat": "Cerdas, cerewet, suka bertanya, dan jago menebak rahasia.",
+  "keterangan": "Anak SD berkuncir dua dengan seragam merah putih.",
+  "gaya_bicara": "Bahasa anak SD: kalimat pendek, banyak \"kenapa\", kok, sih, dan panggilan Kak atau Bu.",
+  "contoh_dialog": ["Kenapa pintunya dikunci, Bu? Ada kejutan, ya?", "Aku tahu! Yang makan kuenya pasti Kakak!"],
+  "badan": {
+    "tinggi": 0.64,
+    "lebar": 0.8,
+    "kepala": 0.89,
+    "muka": 1.02
+  },
+  "warna": {
+    "kulit": "#f5d3ab",
+    "kulit2": "#d29b6c",
+    "rambut": "#33222c",
+    "penutup": "#ffc93c",
+    "motif": "#ffffff",
+    "baju": "#fffdf6",
+    "baju2": "#cfd2e2",
+    "celana": "#d93a42",
+    "sepatu": "#2b2838"
+  },
+  "rambut": "kuncir",
+  "baju": "seragam-sd",
+  "aksesori": ["bulu-mata"],
+  "alis": 8,
+  "emosi": "curious",
+  "suara_bawaan": {
+    "penyedia": "elevenlabs",
+    "profil": "anak-perempuan"
+  }
+}

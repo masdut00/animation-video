@@ -1,0 +1,34 @@
+{
+  "character_id": "ibu",
+  "display_name": "Bu Ratih",
+  "description": "Hangat, cekatan, serba tahu, dan paling ditakuti saat menghitung sampai tiga. Ibu berambut cepol, bergaun hijau berbunga, dan bercelemek.",
+  "character_role": "supporting",
+  "provider": "elevenlabs",
+  "provider_voice_id": "6BWsZPlOwUNEKixZ9nqm",
+  "voice_name": "Bella - Calm & Expressive Storyteller",
+  "voice_note": "Suara sementara. Saran: Putri Maharani - Neutral and WItty (I7sakys8pBZ1Z5f0UhT9). Setelah pemilik menambahkannya ke akun, ganti provider_voice_id saja.",
+  "language": "id-ID",
+  "accent": "Natural Indonesian with a light Javanese touch",
+  "gender_presentation": "female-coded fictional cartoon character",
+  "age_presentation": "middle-aged cartoon",
+  "pitch_description": "Medium pitch, soft, rises quickly when annoyed",
+  "timbre": "warm, clear, motherly",
+  "vocal_texture": "warm, clear, motherly",
+  "speaking_style": "Gentle, then quick and firm when something is wrong",
+  "personality": ["warm", "capable", "watchful"],
+  "default_emotion": "happy",
+  "default_delivery": "relaxed",
+  "speech_rate": "medium",
+  "pitch_preference": "medium",
+  "pronunciation_notes": [],
+  "vocabulary_preferences": ["lho", "kok", "ayo to"],
+  "slang_preferences": [],
+  "sample_dialogue": "Makan dulu, baru main. Ibu hitung sampai tiga, lho.",
+  "provider_overrides": {
+    "elevenlabs": {
+      "stability": 0.45,
+      "similarity_boost": 0.8,
+      "style": 0.4
+    }
+  }
+}

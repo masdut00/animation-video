@@ -1,0 +1,33 @@
+{
+  "id": "penjual-warung",
+  "nama": "Mang Ujang",
+  "sifat": "Santai, murah senyum, hafal utang semua orang, dan pandai menenangkan.",
+  "keterangan": "Penjual warung beriket Sunda, bercelemek hijau, dengan handuk di leher.",
+  "gaya_bicara": "Logat Sunda: atuh, mah, teh, euy, sok, mangga. Nada mengayun dan ramah.",
+  "contoh_dialog": ["Sok atuh, duduk dulu. Kopinya sebentar lagi jadi.", "Kalau utang mah gampang, yang penting teh jangan kabur."],
+  "badan": {
+    "tinggi": 0.93,
+    "lebar": 1.1,
+    "kepala": 0.98
+  },
+  "warna": {
+    "kulit": "#d6a06e",
+    "kulit2": "#9d683f",
+    "rambut": "#231f28",
+    "penutup": "#3d4f92",
+    "motif": "#f0dfa8",
+    "baju": "#f3e4bf",
+    "baju2": "#c7ae7e",
+    "celemek": "#4f9466",
+    "celana": "#6a4c3a",
+    "sepatu": "#d9893f"
+  },
+  "rambut": "iket",
+  "baju": "kaus",
+  "aksesori": ["celemek", "handuk"],
+  "emosi": "happy",
+  "suara_bawaan": {
+    "penyedia": "elevenlabs",
+    "profil": "penjual-warung"
+  }
+}

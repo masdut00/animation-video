@@ -1,0 +1,34 @@
+{
+  "character_id": "sosok",
+  "display_name": "Sosok",
+  "description": "Diam, mengawasi, dan muncul saat tidak dilihat. Bayangan hitam tinggi berambut panjang dengan mata menyala. Untuk cerita horor, hampir tidak pernah bicara.",
+  "character_role": "antagonist",
+  "provider": "elevenlabs",
+  "provider_voice_id": "xT4G4tkugLIbBhaky7bt",
+  "voice_name": "Dafa - Deep Indonesian Narrator",
+  "voice_note": "Suara sementara. Saran: Bowo - Intimidating and Hoarse (LxiqOV1uxBCgYTeitAHf). Setelah pemilik menambahkannya ke akun, ganti provider_voice_id saja.",
+  "language": "id-ID",
+  "accent": "Indonesian, whispered",
+  "gender_presentation": "neutral fictional cartoon character",
+  "age_presentation": "ageless cartoon",
+  "pitch_description": "Very low, almost breath",
+  "timbre": "hollow, cold",
+  "vocal_texture": "hollow, cold",
+  "speaking_style": "One to three whispered words, long silence",
+  "personality": ["silent", "watching", "unsettling"],
+  "default_emotion": "confident",
+  "default_delivery": "whispering",
+  "speech_rate": "very_slow",
+  "pitch_preference": "low",
+  "pronunciation_notes": [],
+  "vocabulary_preferences": [],
+  "slang_preferences": [],
+  "sample_dialogue": "Kembalikan...",
+  "provider_overrides": {
+    "elevenlabs": {
+      "stability": 0.9,
+      "similarity_boost": 0.6,
+      "style": 0
+    }
+  }
+}

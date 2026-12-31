@@ -1,0 +1,33 @@
+{
+  "character_id": "pak-rt",
+  "display_name": "Pak Joko",
+  "description": "Sibuk, suka rapat, ramah, dan ingin semua warga rukun. Pak RT bertubuh gempal, berpeci hitam, dan berkemeja batik.",
+  "character_role": "supporting",
+  "provider": "elevenlabs",
+  "provider_voice_id": "wtaAYw9Hw6Q1hObmf9qF",
+  "voice_name": "Yono - Warm & Conversational Indonesian",
+  "language": "id-ID",
+  "accent": "Natural Indonesian, friendly local official",
+  "gender_presentation": "male-coded fictional cartoon character",
+  "age_presentation": "middle-aged cartoon",
+  "pitch_description": "Medium pitch, formal then relaxed",
+  "timbre": "warm, round",
+  "vocal_texture": "warm, round",
+  "speaking_style": "Starts like a speech, ends like a chat",
+  "personality": ["busy", "friendly", "diplomatic"],
+  "default_emotion": "confident",
+  "default_delivery": "funny",
+  "speech_rate": "medium",
+  "pitch_preference": "medium",
+  "pronunciation_notes": [],
+  "vocabulary_preferences": ["Bapak-Ibu sekalian", "mohon", "warga"],
+  "slang_preferences": [],
+  "sample_dialogue": "Bapak-Ibu sekalian, mohon tenang. Rapatnya belum mulai.",
+  "provider_overrides": {
+    "elevenlabs": {
+      "stability": 0.55,
+      "similarity_boost": 0.8,
+      "style": 0.4
+    }
+  }
+}

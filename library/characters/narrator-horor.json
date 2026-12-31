@@ -1,0 +1,14 @@
+{
+  "id": "narrator-horor",
+  "nama": "Narator Horor",
+  "sifat": "Pencerita yang tenang, dingin, dan membuat merinding.",
+  "keterangan": "Hanya suara, untuk cerita horor dan misteri. Tidak pernah tampil di layar.",
+  "gaya_bicara": "Kalimat pendek, tenang, penuh jeda. Tidak menjelaskan yang menakutkan, hanya menunjukkannya.",
+  "contoh_dialog": ["Malam itu, semua lampu di gang mati. Kecuali satu.", "Ia menghitung langkahnya. Ada satu langkah lebih."],
+  "hanyaSuara": true,
+  "emosi": "curious",
+  "suara_bawaan": {
+    "penyedia": "elevenlabs",
+    "profil": "narrator-horor"
+  }
+}
