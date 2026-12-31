@@ -11,7 +11,7 @@ export default {
     const tutup = ease(Math.min(u - 0.3, tiba + 0.15) / 0.35), goyang = Math.sin(t * 2.2) * tutup;
     return {
       tanganL: [lerp(-b.bahuX + 1.75 * b.lengan, -b.bahuX + 1.7 * b.lengan, tutup), b.bahuY + lerp(0.5, 0.8, tutup) * b.lengan],
-      tanganR: [b.bahuX + lerp(1.5, 1.88, tutup) * b.lengan, b.bahuY + lerp(0.45, 0.22, tutup) * b.lengan],
+      tanganR: [b.bahuX + lerp(1.5, 1.88, tutup) * b.lengan, b.bahuY + lerp(0.9, 0.22, tutup) * b.lengan],
       pinggulX: 8 * tutup,
       miring: lerp(-2, 8, tutup) + 1.5 * goyang,
       kepala: lerp(-3, -4, tutup) + 1.5 * goyang,

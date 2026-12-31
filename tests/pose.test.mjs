@@ -20,7 +20,7 @@ const adegan = (karakter, aksi, lain = {}) => ({
     pemain: [{ karakter, posisi: 'kiri', x: -1.4, z: 0.3, lapisan: 'tengah', hadap: 1, ...lain.pemain }],
   }],
   baris: lain.baris ?? [],
-  aksi: aksi.map((a) => ({ karakter, ...(a.gerakan === 'jalan' && { ke: { x: 2, z: 0 } }), ...a })),
+  aksi: aksi.map((a) => ({ karakter, ...(['jalan', 'lari'].includes(a.gerakan) && { ke: { x: 2, z: 0 } }), ...a })),
 });
 
 // Lonjakan terbesar antar dua frame, sebagai bagian dari rentang kunci.

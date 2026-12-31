@@ -268,7 +268,9 @@ function susunGerak(adegan, aksi, jalan, karakter) {
   // keadaan pembuka selalu ikut, supaya gerakan sekali pakai di frame pertama tetap berangkat dari diam
   const duduk = postur.find((p) => p.t === mulai && p.id)?.id;
   const buka = { id: gerak[0].t === mulai && gerak[0].id ? gerak[0].id : duduk ?? 'diam', t: mulai, hadap: hadapPada(mulai), postur: duduk, siap: 0, awal: gerak[0].id ? mulai : mulai - 9 };
-  return [buka, ...waktu.sort((a, b) => a - b).map(babak)];
+  // babak yang tidak mengubah apa-apa dibuang; menuju sasaran yang sama dua kali menggandakan kecepatannya
+  const sama = (a, b) => ['id', 'hadap', 'postur', 'mulai', 'awal'].every((k) => a?.[k] === b[k]);
+  return [buka, ...waktu.sort((a, b) => a - b).map(babak).filter((g, i, d) => !sama(d[i - 1], g))];
 }
 
 const barisPada = (baris, t) => baris.find((b) => t >= b.dari && t <= b.sampai);
@@ -399,11 +401,11 @@ export function poseAt(timeline, karakter, t, look) {
   const kain = seret(SERET.kain), rambut = seret(SERET.rambut), tangan = seret(SERET.tangan);
   // ujung kain menggantung lurus ke bawah walau badan miring
   p.kain = lunak(0.6 * kain[0] + 0.6 * (kain[2] + jejak[2]), 30);
-  p.rambut = lunak(0.12 * rambut[1] + 0.3 * rambut[3], 25);
+  p.rambut = lunak(0.09 * rambut[1] + 0.25 * rambut[3], 17);
   p.kembang = lunak(-kain[4] / 105, 1);
   const lalu = inti(t - 0.1).p;
   p.siku = ['tanganL', 'tanganR'].flatMap((k) => p[k].map((v, i) => lunak(0.12 * (v - lalu[k][i]), 40)));
-  for (const k of ['tanganL', 'tanganR']) p[k] = [p[k][0] + lunak(0.35 * tangan[0], 24), p[k][1] + lunak(0.18 * tangan[4], 16)];
+  for (const k of ['tanganL', 'tanganR']) p[k] = [p[k][0] + lunak(0.3 * tangan[0], 16), p[k][1] + lunak(0.18 * tangan[4], 16)];
 
   for (const [k, r] of Object.entries(RENTANG)) {
     p[k] = Array.isArray(p[k]) ? p[k].map((v, i) => clamp(v, ...r[i])) : clamp(p[k], ...r);
