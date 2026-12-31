@@ -7,8 +7,20 @@
   {"id":"tepuk-tangan","durasi":1.5,"keterangan":"Bertepuk tangan beberapa kali."},
   {"id":"garuk-kepala","durasi":1.5,"keterangan":"Menggaruk kepala karena bingung atau malu."},
   {"id":"jalan","durasi":null,"butuhPosisi":true,"keterangan":"Berjalan ke posisi lain, wajib isi \"ke\"."},
-  {"id":"duduk","durasi":null,"keterangan":"Duduk, pakai di posisi sofa atau kursi."},
+  {"id":"duduk","durasi":null,"keterangan":"Duduk, pakai di posisi sofa atau kursi. Bertahan sampai berdiri, jalan, atau lari."},
   {"id":"bersandar","durasi":null,"keterangan":"Menyandarkan badan dengan santai atau lemas."},
   {"id":"mengintip","durasi":null,"keterangan":"Melongok dari balik benda, pakai di posisi belakang benda."},
-  {"id":"tertawa","durasi":1.5,"keterangan":"Tertawa sampai badan berguncang."}
+  {"id":"tertawa","durasi":1.5,"keterangan":"Tertawa sampai badan berguncang."},
+  {"id":"lari","durasi":null,"butuhPosisi":true,"keterangan":"Berlari ke posisi lain, wajib isi \"ke\"."},
+  {"id":"berdiri","durasi":1,"keterangan":"Bangkit dari duduk, motor, atau lantai."},
+  {"id":"menoleh","durasi":1.5,"keterangan":"Menoleh ke belakang, lalu kembali."},
+  {"id":"menunduk","durasi":null,"keterangan":"Kepala tertunduk, tangan bertaut di depan: malu, sedih, atau hormat."},
+  {"id":"menangis","durasi":null,"keterangan":"Terisak sambil mengusap pipi, air mata mengalir."},
+  {"id":"memeluk","durasi":null,"keterangan":"Melangkah ke tokoh terdekat di adegan ini lalu memeluknya. Beri kedua tokoh gerakan ini supaya saling memeluk."},
+  {"id":"mengetuk","durasi":1.5,"keterangan":"Mengetuk pintu di depannya tiga kali, cocok dengan sfx \"ketuk-pintu\"."},
+  {"id":"menelepon","durasi":null,"keterangan":"Ponsel di telinga, isi juga \"properti\": \"hp\"."},
+  {"id":"memegang-payung","durasi":null,"keterangan":"Memegang gagang payung, isi juga \"properti\": \"payung\"."},
+  {"id":"naik-motor","durasi":null,"keterangan":"Duduk di atas motor dan memegang setang. Bertahan sampai berdiri, jalan, atau lari."},
+  {"id":"jatuh","durasi":null,"keterangan":"Terpeleset dan terduduk di lantai. Bertahan sampai berdiri, jalan, atau lari."},
+  {"id":"gemetar","durasi":null,"keterangan":"Memeluk badan sendiri dan gemetar karena takut atau dingin."}
 ]
