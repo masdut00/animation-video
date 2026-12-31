@@ -58,8 +58,8 @@ export const Depan = memo(() => (
   <group>
     {[-5.75, 2.2].map((x) => <group key={x} position={[x, 0, -1.95]}><Kotak s={[0.8, 1.9, 2.7]} c={SOFA} r={0.3} position={[0, 1.15, 0]} /><Tabung ra={0.46} h={2.72} c={BANTAL} position={[0, 2.1, 0]} rotation={rebah} /></group>)}
     <group position={[-1.7, 0, 0.35]}>
-      <Tabung ra={0.86} h={0.13} sisi={36} c="#c9925e" position={[0, 1.1, 0]} scale={[1, 1, 0.75]} />{[0.5, 2.6, 4.7].map((a) => <Batang key={a} a={[0.5 * Math.cos(a), 1.05, 0.36 * Math.sin(a)]} b={[0.66 * Math.cos(a), 0, 0.5 * Math.sin(a)]} r={0.07} c={KAYU} />)}
-      <Kotak s={[0.17, 0.07, 0.46]} c="#2a2836" r={0.03} position={[0.52, 1.2, 0.05]} rotation={[0, 0.5, 0]} />
+      <Tabung ra={1.02} h={0.13} sisi={36} c="#c9925e" position={[0, 1.1, 0]} scale={[1, 1, 0.85]} />{[0.5, 2.6, 4.7].map((a) => <Batang key={a} a={[0.5 * Math.cos(a), 1.05, 0.36 * Math.sin(a)]} b={[0.66 * Math.cos(a), 0, 0.5 * Math.sin(a)]} r={0.07} c={KAYU} />)}
+      <Kotak s={[0.17, 0.07, 0.46]} c="#2a2836" r={0.03} position={[0.5, 1.2, -0.42]} rotation={[0, 0.9, 0]} />
     </group>
     <PintuDalam z={D} warna={GAYA.warnaPintu} />
   </group>
