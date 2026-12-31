@@ -14,7 +14,7 @@ import { PEKERJA, bacaTugas, dijalankanLangsung, kerjakan, mulaiTugas, semuaTuga
 import { CATATAN, KONSEP, approve, cariIngatan, closeEpisode, fileFinal, folderEpisode, bacaJson, ingatan, namaTokoh, nextStep, openSeries, requireApproved, saveConcept, saveScript, setCast, tulisJson } from './lib/series.mjs';
 import { EFEK, EMOSI, GAYA as GAYA_SUARA, bentuk as NASKAH } from './lib/storyboard.mjs';
 import { UKURAN_SUBTITLE, WARNA_SUBTITLE, buildTimeline, idBaris } from './lib/timeline.mjs';
-import { planVoice } from './lib/voice.mjs';
+import { catatRencana, planVoice, rencanaAda } from './lib/voice.mjs';
 import { readWav } from './lib/wav.mjs';
 
 const AKAR = fileURLToPath(new URL('../', import.meta.url));
@@ -504,15 +504,16 @@ export const ALAT = {
       const { ep } = episodeIni(episode);
       requireApproved(FOLDER, 'naskah', ep);
       cekBelumJalan('suara', ep);
-      const { baris, kurang, huruf, peringatan } = rencanaSuara(ep, ulang);
+      const rencana = rencanaSuara(ep, ulang), { baris, kurang, huruf, peringatan } = rencana, cocok = konfirmasi_huruf === huruf;
       if (!kurang.length) return { pesan: `Suara episode ${ep} sudah lengkap. Tidak ada kredit yang dipakai. Untuk merekam lagi satu baris, isi "ulang" dengan id-nya.`, baris: baris.map(({ id, nama, teks: isi }) => ({ id, nama, teks: isi })), peringatan };
       // 0 huruf: rekamannya sudah dibayar dan tinggal dipasang, jadi tidak ada biaya untuk ditanyakan
-      if (konfirmasi_huruf === huruf || !huruf) return { ...jalankanTugas('suara', ep, { huruf, ulang }), kredit: huruf };
+      if (!huruf || (cocok && (!ulang || rencanaAda(FOLDER, ep, rencana)))) return { ...jalankanTugas('suara', ep, { huruf, ulang }), kredit: huruf };
+      if (ulang) catatRencana(FOLDER, ep, rencana);
       const lalu = gagalTerakhir();
-      const langkah = arah('buat_suara', `Beri tahu pemilik biayanya. Setelah pemilik setuju, panggil buat_suara dengan contoh ini. Bila pemilik tidak mau, ${ulang ? `rekaman lama tetap dipakai: lanjutkan dengan ${langkahCerita().alat}` : 'pendekkan dialognya dengan simpan_naskah'}.`, {
+      const langkah = arah('buat_suara', `${cocok ? 'Belum ada yang direkam: konfirmasi rekam ulang hanya berlaku sekali, untuk rencana yang sudah ditunjukkan. ' : ''}Beri tahu pemilik biayanya. Setelah pemilik setuju, panggil buat_suara dengan contoh ini. Bila pemilik tidak mau, ${ulang ? `rekaman lama tetap dipakai: lanjutkan dengan ${langkahCerita().alat}` : 'pendekkan dialognya dengan simpan_naskah'}.`, {
         contoh: { episode: ep, ...(ulang && { ulang }), konfirmasi_huruf: huruf }, tanya: `${lalu?.jenis === 'suara' ? `Percobaan terakhir gagal: ${lalu.pesan} ` : ''}Suara episode ${ep}: ${kurang.length} baris, ${huruf} huruf, memakai sekitar ${huruf} kredit ElevenLabs. Boleh dibuat sekarang?`,
       });
-      if (konfirmasi_huruf !== undefined) throw galat(`konfirmasi_huruf ${konfirmasi_huruf} tidak cocok dengan rencana sekarang (${huruf}). Belum ada yang direkam.`, { langkah });
+      if (konfirmasi_huruf !== undefined && !cocok) throw galat(`konfirmasi_huruf ${konfirmasi_huruf} tidak cocok dengan rencana sekarang (${huruf}). Belum ada yang direkam.`, { langkah });
       return {
         baris: baris.filter((b) => b.perlu).map(({ id, nama, teks: isi, tanda, huruf: n }) => ({ id, nama, teks: isi, ...(tanda.length && { tanda }), huruf: n })),
         huruf, kredit: huruf, peringatan: [...peringatan, ...taksir(bacaJson(fileNaskah(ep)), wajib(), loadCatalog()).peringatan], langkah,

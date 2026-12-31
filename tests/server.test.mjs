@@ -12,6 +12,8 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { CUACA } from '../engines/animation/src/stage/langit.js';
 import { loadCatalog } from '../library/catalog.mjs';
+import { bacaTugas, mulaiTugas, semuaTugas } from '../mcp/lib/jobs.mjs';
+import { planVoice } from '../mcp/lib/voice.mjs';
 
 const SERVER = fileURLToPath(new URL('../mcp/server.mjs', import.meta.url));
 const UJI = fileURLToPath(new URL('fixtures/server-uji.mjs', import.meta.url));
@@ -75,6 +77,9 @@ async function tunggu(k, tugas) {
     if (h.status !== 'jalan') return h;
   }
 }
+
+// ajakan mencoba lagi, yang tidak boleh ada sesudah gagal dua kali
+const LAGI = /sekali lagi|(panggil|jalankan) \w+ lagi/i;
 
 const naskah = (ep, total, ubah = () => {}) => {
   const sb = structuredClone(contoh);
@@ -324,7 +329,9 @@ test('status tugas tetap terbaca setelah server dijalankan ulang, dan tugas yang
     }
     const h = await berhasil(k, 'cek_tugas', { tugas });
     assert.equal(h.status, 'gagal', sinyal);
-    assert.match(h.pesan, /terputus.*buka_preview/i);
+    assert.match(h.pesan, /terputus/i);
+    assert.equal(h.l.alat, sinyal === 'tutup' ? 'buka_preview' : 'status_serial');
+    if (sinyal !== 'tutup') assert.doesNotMatch(h.l.tanya_pemilik, LAGI);
     rmSync(join(f, 'lambat'));
   }
   assert.equal((await berhasil(k, 'cek_tugas', { tugas: selesai })).status, 'selesai');
@@ -337,7 +344,7 @@ test('status tugas tetap terbaca setelah server dijalankan ulang, dan tugas yang
   // kesalahan pustaka diberi arah yang jelas
   writeFileSync(join(f, 'rusak'), '');
   const gagal = await tunggu(k, (await berhasil(k, 'buka_preview')).tugas);
-  assert.match(gagal.pesan, /^Pekerjaan gagal: Browser crashed\. Panggil buka_preview sekali lagi; bila gagal lagi/);
+  assert.match(gagal.pesan, /^Pekerjaan gagal: Browser crashed\.$/);
   await ditolak(/Tugas .* tidak ada/, k, 'cek_tugas', { tugas: '../../serial' });
 });
 
@@ -475,6 +482,10 @@ test('tugas yang gagal: sebab dan pilihannya ditanyakan ke pemilik, dan tidak di
     assert.match(dua.l.pesan, /dua kali/);
   }
   rmSync(join(f, 'galat'));
+  writeFileSync(join(f, 'galat'), 'RuntimeError: x');
+  await buatSuara(k);
+  assert.doesNotMatch((await buatSuara(k)).l.tanya_pemilik, LAGI);
+  rmSync(join(f, 'galat'));
   assert.equal((await buatSuara(k)).l.alat, 'buka_preview');
   writeFileSync(join(f, 'rusak'), '');
   const gagal = async () => (await tunggu(k, (await berhasil(k, 'buka_preview')).tugas)).l;
@@ -482,6 +493,7 @@ test('tugas yang gagal: sebab dan pilihannya ditanyakan ke pemilik, dan tidak di
   assert.deepEqual([satu.alat, dua.alat], ['buka_preview', 'status_serial']);
   assert.match(satu.tanya_pemilik, /Browser crashed.*sekali lagi/s);
   assert.match(dua.tanya_pemilik, /Browser crashed.*ruang disk/s);
+  assert.doesNotMatch(dua.tanya_pemilik, LAGI);
   // isi yang diubah pemilik menghapus kegagalan lama
   await berhasil(k, 'simpan_naskah', { naskah: naskah(1, 2, (sb) => { sb.adegan[0].shot[0].gerak_kamera = 'tetap'; }) });
   assert.equal((await setuju(k, 'naskah')).l.alat, 'buka_preview');
@@ -524,7 +536,9 @@ test('merekam ulang satu baris lewat konfirmasi biaya yang sama', async () => {
   assert.deepEqual([gagal.status, statSync(wav).mtimeMs, gagal.l.contoh], ['gagal', awal, { episode: 1, ulang: ['a01-s02'] }]);
   assert.match(gagal.l.pesan, /Rekaman lama tetap dipakai.*catat_persetujuan/s);
   rmSync(join(f, 'kuota'));
-  const jadi = await tunggu(k, (await berhasil(k, 'buat_suara', rencana.l.contoh)).tugas);
+  const lagi = await berhasil(k, 'buat_suara', gagal.l.contoh);
+  assert.equal(lagi.tugas, undefined);
+  const jadi = await tunggu(k, (await berhasil(k, 'buat_suara', lagi.l.contoh)).tugas);
   assert.deepEqual([jadi.hasil.selesai, jadi.l.alat], [['a01-s02'], 'buka_preview']);
   assert.ok(statSync(wav).mtimeMs > awal);
   // kuota habis sesudah baris pertama: baris yang sudah terpasang tidak dibayar lagi
@@ -532,10 +546,56 @@ test('merekam ulang satu baris lewat konfirmasi biaya yang sama', async () => {
   const dua = await berhasil(k, 'buat_suara', { ulang: ['a01-s02', 'a01-s04'] });
   const separuh = await tunggu(k, (await berhasil(k, 'buat_suara', dua.l.contoh)).tugas);
   assert.deepEqual([separuh.hasil.selesai, separuh.l.contoh], [['a01-s02'], { episode: 1, ulang: ['a01-s04'] }]);
+  // konfirmasi lama untuk kedua baris sudah terpakai
+  assert.equal((await berhasil(k, 'buat_suara', dua.l.contoh)).tugas, undefined);
   // mati sesudah baris terakhir terpasang: tidak ada yang perlu diulang
   const mati = 'suara-ep1-zzz';
   writeFileSync(join(f, 'episodes', 'EP001', 'tugas', `${mati}.json`), JSON.stringify({ id: mati, jenis: 'suara', ep: 1, pid: 2 ** 30, status: 'jalan', persen: 90, mulai: new Date().toISOString() }));
   assert.equal((await berhasil(k, 'cek_tugas', { tugas: mati })).l.alat, 'buka_preview');
+});
+
+test('konfirmasi rekam ulang hanya berlaku sekali, untuk rencana yang sudah ditunjukkan', async (t) => {
+  const f = folderBaru(), k = await sambung(f), ulang = ['a01-s02'], kuota = () => Number(readFileSync(join(f, 'kuota'), 'utf8'));
+  await siapNaskah(k);
+  await sampaiPreview(k, 1, 2);
+  writeFileSync(join(f, 'kuota'), '9');
+  const isi = { episode: 1, ulang, konfirmasi_huruf: planVoice(f, 1, { ulang }).huruf };
+  const hanyaRencana = async (s) => {
+    const h = await berhasil(s, 'buat_suara', isi);
+    assert.deepEqual([h.tugas, h.baris.map((b) => b.id), h.l.contoh], [undefined, ulang, isi]);
+    assert.match(h.l.tanya_pemilik, /Boleh dibuat sekarang/);
+    assert.match(h.l.pesan, /Belum ada yang direkam/);
+  };
+  // tanpa rencana, dan sesudah rencana untuk baris lain
+  await hanyaRencana(k);
+  await berhasil(k, 'buat_suara', { ulang: ['a01-s04'] });
+  await hanyaRencana(k);
+  assert.equal(kuota(), 9);
+  // rencana, server dijalankan ulang, konfirmasi
+  await k.close();
+  const s = await sambung(f), lain = await sambung(f);
+  assert.equal((await tunggu(s, (await berhasil(s, 'buat_suara', isi)).tugas)).status, 'selesai');
+  assert.equal(kuota(), 8);
+  // panggilan yang sama sekali lagi
+  await hanyaRencana(s);
+  assert.equal(kuota(), 8);
+  // dua server bersamaan
+  const beres = async () => { while (semuaTugas(f, 1).some((x) => x.status === 'jalan')) await jeda(50); };
+  await Promise.all([s, lain].map((x) => x.callTool({ name: 'buat_suara', arguments: isi })));
+  await beres();
+  assert.equal(kuota(), 7);
+  // keduanya lolos pemeriksaan server pada milidetik yang sama: pekerja kedua menolak
+  await hanyaRencana(s);
+  process.env.STUDIO_CERITA = f;
+  const kini = Date.now(), waktu = t.mock.method(Date, 'now', () => kini);
+  const id = [1, 2].map(() => mulaiTugas(f, PEKERJA_UJI, { jenis: 'suara', ep: 1, data: { ulang, huruf: isi.konfirmasi_huruf } }));
+  waktu.mock.restore();
+  assert.notEqual(id[0], id[1]);
+  await beres();
+  const hasil = id.map((x) => bacaTugas(f, x));
+  assert.deepEqual(hasil.map((x) => x.status).sort(), ['gagal', 'selesai']);
+  assert.match(hasil.find((x) => x.status === 'gagal').pesan, /sudah terpakai.*Belum ada yang direkam/);
+  assert.equal(kuota(), 6);
 });
 
 test('mengikuti langkah_berikutnya saja sampai tamat: pemilik menolak, tugas gagal, server dijalankan ulang', async () => {
