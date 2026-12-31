@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -31,6 +32,9 @@ def main() -> int:
     parser.add_argument("--no-cache", action="store_true", help="Ignore cached turn audio and force regeneration.")
     parser.add_argument("--no-qc", action="store_true", help="Skip automated audio quality control after generation.")
     parser.add_argument("--mix", action="store_true", help="Concatenate generated turns into a scene master WAV.")
+    parser.add_argument("--model", default=None, help="ElevenLabs model; wins over .env.")
+    parser.add_argument("--profiles-dir", default=None, help="Character profile folder override.")
+    parser.add_argument("--output-dir", default=None, help="Write turn audio directly into this folder.")
     args = parser.parse_args()
 
     root = find_project_root()
@@ -41,7 +45,7 @@ def main() -> int:
     if not input_path.is_absolute():
         input_path = root / input_path
 
-    profiles_dir = root / paths.get("character_profiles_dir", "engines/audio/voice_profiles/characters")
+    profiles_dir = root / (args.profiles_dir or paths.get("character_profiles_dir", "engines/audio/voice_profiles/characters"))
     schema_path = root / paths.get("character_schema_path", "engines/audio/voice_profiles/schema/character_profile.schema.json")
     registry = CharacterRegistry(profiles_dir=profiles_dir, schema_path=schema_path)
 
@@ -50,6 +54,11 @@ def main() -> int:
 
     provider_name = (args.provider or config.get("default_provider", "elevenlabs")).strip().lower()
     provider = ProviderFactory.create(provider_name, config)
+    if args.model and provider_name == "elevenlabs":
+        lama = os.getenv("ELEVENLABS_MODEL_ID", "").strip()
+        if lama and lama != args.model:
+            print(f"@@MODEL_ENV {lama}")
+        provider.model_id = args.model
     inspection = provider.inspect(verify_remote=False)
 
     usage_state_path = root / paths.get("usage_state_path", "config/usage_limits.json")
@@ -72,7 +81,7 @@ def main() -> int:
     print()
 
     output_base = root / paths.get("output_base_dir", "output/audio")
-    out_dir = output_base / provider_name / script.scene_id
+    out_dir = Path(args.output_dir) if args.output_dir else output_base / provider_name / script.scene_id
 
     results = dm.process_script(
         script=script,
@@ -84,6 +93,8 @@ def main() -> int:
         only_turn_id=args.turn,
         usage_guard=usage_guard,
         model_id=inspection.selected_model,
+        # dibaca server MCP: baris yang sudah jadi disimpan walau baris berikutnya gagal
+        on_result=lambda res: print(f"@@SELESAI {res.turn_id}", flush=True),
     )
 
     qc = AudioQualityChecker(config.get("quality_control", {}))

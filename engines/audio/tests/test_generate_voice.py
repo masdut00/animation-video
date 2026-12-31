@@ -1,0 +1,62 @@
+"""Argumen generate_voice.py yang dipakai server MCP. SDK selalu dipalsukan."""
+
+import json
+import os
+import shutil
+import sys
+from pathlib import Path
+
+import dotenv
+import pytest
+
+from test_elevenlabs import ROOT, panggilan  # noqa: F401
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import generate_voice
+from voice_engine import config_manager
+
+DOTENV_ASLI = dotenv.load_dotenv
+
+
+@pytest.fixture
+def akar(tmp_path, monkeypatch):
+    """Root proyek tiruan dengan .env sungguhan berisi model lama."""
+    for nama in ("config/voice_config.yaml", "engines/audio/voice_profiles/schema/character_profile.schema.json"):
+        (tmp_path / nama).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(ROOT / nama, tmp_path / nama)
+    (tmp_path / ".env").write_text("ELEVENLABS_MODEL_ID=eleven_v3\n", encoding="utf-8")
+    monkeypatch.setattr(config_manager, "load_dotenv", DOTENV_ASLI)
+    # dicatat dulu supaya nilai dari .env tiruan dibuang lagi sesudah test
+    monkeypatch.setenv("ELEVENLABS_MODEL_ID", "-")
+    monkeypatch.delenv("ELEVENLABS_MODEL_ID")
+    monkeypatch.setattr(generate_voice, "find_project_root", lambda: tmp_path)
+    return tmp_path
+
+
+def test_environment_wins_over_dotenv(akar, monkeypatch):
+    config_manager.load_voice_config(akar)
+    assert os.environ["ELEVENLABS_MODEL_ID"] == "eleven_v3"
+    monkeypatch.setenv("ELEVENLABS_MODEL_ID", "eleven_v4")
+    config_manager.load_voice_config(akar)
+    assert os.environ["ELEVENLABS_MODEL_ID"] == "eleven_v4"
+
+
+def test_mcp_arguments(akar, monkeypatch, panggilan, capsys):  # noqa: F811
+    profil = akar / "profil suara é"
+    profil.mkdir()
+    shutil.copy(ROOT / "engines/audio/voice_profiles/characters/raka.json", profil / "cerita__raka.json")
+    naskah = akar / "dialog.json"
+    naskah.write_text(json.dumps({"scene_id": "s", "dialogues": [
+        {"turn_id": t, "character_id": "raka", "text": "Halo."} for t in ("a01-s01", "a01-s02")]}), encoding="utf-8")
+    keluar = akar / "hasil"
+    monkeypatch.setattr(sys, "argv", [
+        "generate_voice.py", "--provider", "elevenlabs", "--model", "eleven_v4", "--no-qc",
+        "--input", str(naskah), "--profiles-dir", str(profil), "--output-dir", str(keluar)])
+
+    assert generate_voice.main() == 0
+
+    assert [p["model_id"] for p in panggilan] == ["eleven_v4", "eleven_v4"]
+    baris = capsys.readouterr().out.splitlines()
+    assert [b for b in baris if b.startswith("@@")] == [
+        "@@MODEL_ENV eleven_v3", "@@SELESAI a01-s01", "@@SELESAI a01-s02"]
+    assert (keluar / "s_a01-s02_raka.wav").exists()

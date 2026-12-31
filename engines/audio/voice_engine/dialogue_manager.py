@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from .base_provider import BaseVoiceProvider, VoiceGenerationRequest, VoiceGenerationResult
 from .character_registry import CharacterRegistry
@@ -163,6 +163,7 @@ class DialogueManager:
         only_turn_id: str | None = None,
         usage_guard: UsageGuard | None = None,
         model_id: str | None = None,
+        on_result: Callable[[VoiceGenerationResult], None] | None = None,
     ) -> list[VoiceGenerationResult]:
         """Generate (or dry-run) audio for every turn in dialogue order."""
         output_dir = Path(output_dir)
@@ -230,6 +231,8 @@ class DialogueManager:
                         metadata=meta,
                     )
                 )
+                if on_result:
+                    on_result(results[-1])
                 continue
 
             if not dry_run and usage_guard is not None:
@@ -293,5 +296,7 @@ class DialogueManager:
                 result.metadata = meta_payload
 
             results.append(result)
+            if on_result and result.success and not dry_run:
+                on_result(result)
 
         return results
