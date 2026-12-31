@@ -2,6 +2,7 @@
   "id": "gang-malam",
   "keterangan": "Gang kampung malam hari: lampu jalan, rumah berdempetan, tiang listrik dengan tumpukan peti untuk bersembunyi.",
   "suasana": ["malam","mencekam"],
+  "luar": true,
   "titik": {
     "kiri": {"x":-3,"z":0.1,"lapisan":"tengah"},
     "kanan": {"x":3.6,"z":0.2,"lapisan":"tengah"},

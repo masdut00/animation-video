@@ -8,10 +8,11 @@ import { fileURLToPath } from 'node:url';
 import { bundle } from '@remotion/bundler';
 import { ensureBrowser, makeCancelSignal, renderMedia, renderStill as gambarDiam, selectComposition } from '@remotion/renderer';
 import { tulisRegistri } from '../../library/registri.mjs';
-import { readWav } from './wav.mjs';
+import { LAJU, campurSuara } from './campur.mjs';
+import { isiWav } from './wav.mjs';
 
 const AKAR = fileURLToPath(new URL('../../', import.meta.url));
-const PUSTAKA = join(AKAR, 'library'), BUILD = join(AKAR, 'build');
+const BUILD = join(AKAR, 'build');
 const MUTU = {
   preview: { scale: 0.5, crf: 26, jpegQuality: 75, x264Preset: 'veryfast' },
   final: { scale: 1, crf: 18, jpegQuality: 92 },
@@ -58,30 +59,12 @@ async function siapkanBundel(onProgress) {
 }
 
 // ---------- suara ----------
-const KERAS = 0.12, PUNCAK = 0.85, NAIK_MAKS = 4;
-// Menyamakan keras suara antar baris tanpa membuatnya pecah.
-export const gainSuara = ({ tingkat, puncak }) => (puncak ? Math.min(KERAS / tingkat, PUNCAK / puncak, NAIK_MAKS) : 1);
-
-// Remotion menurunkan file mono 3 dB saat menjadikannya stereo
-const imbang = ({ kanal }) => (kanal === 1 ? Math.SQRT2 : 1);
-
-// Alamat berupa nomor, jadi spasi dan huruf beraksen di nama folder tidak pernah masuk ke URL.
+// Dicampur sebelum jeda pertama: file yang hilang di tengah render tidak boleh menjatuhkan server.
 async function sajikan(timeline, mediaDir) {
-  // Dibaca sekali di awal: file yang hilang di tengah render tidak boleh menjatuhkan server, dan isinya sama dengan yang diukur.
-  const file = [], isi = [];
-  const alamat = (path) => { if (!file.includes(path)) { isi.push(readFileSync(path)); file.push(path); } return `${file.indexOf(path)}.wav`; };
-  const baris = timeline.baris.map((b) => { const path = resolve(mediaDir, b.file), w = readWav(path); return { ...b, file: alamat(path), gain: gainSuara(w) * imbang(w) }; });
-  const pustaka = (b) => { const path = join(PUSTAKA, b.file), w = readWav(path); return { ...b, file: alamat(path), detik: w.durasi, gain: imbang(w) }; };
-  const [bunyi, musik] = [timeline.bunyi.map(pustaka), timeline.musik.map(pustaka)];
-
-  const server = createServer((req, res) => {
-    const data = isi[parseInt(req.url.slice(1), 10)];
-    if (!data) return res.writeHead(404).end();
-    res.writeHead(200, { 'content-type': 'audio/wav', 'content-length': data.length }).end(data);
-  }).listen(0, '127.0.0.1');
+  const data = isiWav(campurSuara(timeline, mediaDir), LAJU, 2);
+  const server = createServer((req, res) => { res.writeHead(200, { 'content-type': 'audio/wav', 'content-length': data.length }).end(data); }).listen(0, '127.0.0.1');
   await once(server, 'listening');
-  const lengkap = (b) => ({ ...b, file: `http://127.0.0.1:${server.address().port}/${b.file}` });
-  return { timeline: { ...timeline, baris: baris.map(lengkap), bunyi: bunyi.map(lengkap), musik: musik.map(lengkap) }, tutup: () => server.close() };
+  return { timeline: { ...timeline, suara: `http://127.0.0.1:${server.address().port}/suara.wav` }, tutup: () => server.close() };
 }
 
 // ---------- render ----------
@@ -143,7 +126,7 @@ export async function renderEpisode({ timeline, mediaDir, out, mutu, onProgress 
 // PNG satu saat. Tidak memutar suara, jadi file di mediaDir boleh belum ada.
 export async function renderStill({ timeline, detik, out, skala = 1 }) {
   const output = resolve(out);
-  const siap = await siapkan({ ...timeline, bunyi: [], musik: [], baris: timeline.baris.map(({ file, ...b }) => b) }, () => {}, () => {});
+  const siap = await siapkan(timeline, () => {}, () => {});
   mkdirSync(dirname(output), { recursive: true });
   await gambarDiam({ ...siap, output, frame: Math.min(timeline.frames - 1, Math.max(0, Math.round(detik * timeline.fps))), scale: skala, imageFormat: 'png', port: await portBebas() });
   return { file: output };

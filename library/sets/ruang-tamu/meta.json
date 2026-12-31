@@ -2,6 +2,7 @@
   "id": "ruang-tamu",
   "keterangan": "Ruang tamu rumah sederhana: sofa, meja, jendela, foto, dan pintu. Titik kiri menutupi sofa-kiri dan tengah menutupi sofa-kanan, jadi jangan dipakai bersamaan.",
   "suasana": ["siang","malam","mencekam"],
+  "luar": false,
   "titik": {
     "kiri": {"x":-3.3,"z":0.4,"lapisan":"tengah","menutupi":["sofa-kiri"]},
     "kanan": {"x":4.2,"z":0.3,"lapisan":"tengah"},
