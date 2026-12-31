@@ -31,7 +31,7 @@ def _wav_bytes(frames=2400, streaming_header=False):
         wf.writeframes(b"\x00\x00" * frames)
     data = bytearray(buf.getvalue())
     if streaming_header:  # size unknown while streaming
-        data[40:44] = struct.pack("<I", 0xFFFFFFFF)
+        data[40:44] = struct.pack("<I", 0x7FFFFFFF)
     return bytes(data)
 
 
