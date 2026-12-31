@@ -1,4 +1,4 @@
-"""Optional ElevenLabs TTS comparison provider."""
+"""ElevenLabs TTS provider, the default for every character."""
 
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ def _pcm_to_wav_bytes(pcm_bytes: bytes, sample_rate: int = 24000) -> bytes:
 
 
 class ElevenLabsVoiceProvider(BaseVoiceProvider):
-    """Secondary comparison TTS provider using the official ElevenLabs Python SDK."""
+    """Primary TTS provider using the official ElevenLabs Python SDK."""
 
     provider_name = "elevenlabs"
 
@@ -46,7 +46,7 @@ class ElevenLabsVoiceProvider(BaseVoiceProvider):
         self.model_env_key = self.provider_cfg.get("model_env_key", "ELEVENLABS_MODEL_ID")
         self.free_tier_only = bool(config.get("free_tier_only", True))
         env_model = os.getenv(self.model_env_key, "").strip()
-        self.model_id: str = env_model or str(self.provider_cfg.get("default_model", "eleven_v3")).strip()
+        self.model_id: str = env_model or str(self.provider_cfg.get("default_model", "eleven_v4")).strip()
 
     def _get_api_key(self) -> str:
         return os.getenv(self.env_key, "").strip()
@@ -63,9 +63,9 @@ class ElevenLabsVoiceProvider(BaseVoiceProvider):
         # Expressive delivery is driven via voice_settings & v3 audio tags
         return True
 
-    def supports_audio_tags(self) -> bool:
-        tag_models = self.provider_cfg.get("audio_tag_models", ["eleven_v3"])
-        return self.model_id in tag_models
+    def supports_audio_tags(self, model_id: str | None = None) -> bool:
+        tag_models = self.provider_cfg.get("audio_tag_models", ["eleven_v4", "eleven_v3"])
+        return (model_id or self.model_id) in tag_models
 
     def inspect(self, verify_remote: bool = False) -> ProviderInspection:
         api_key = self._get_api_key()
@@ -116,8 +116,16 @@ class ElevenLabsVoiceProvider(BaseVoiceProvider):
 
     def generate(self, request: VoiceGenerationRequest) -> VoiceGenerationResult:
         model_id = request.model_id or self.model_id
-        voice_id = request.provider_voice_id or str(
-            self.provider_cfg.get("default_voice_id", "JBFqnCBsd6RMkjVDRZzb")
+        voice_id = request.provider_voice_id
+        if not voice_id:
+            raise ProviderError(
+                f"Karakter '{request.character_id}' belum punya voice_id ElevenLabs. "
+                "Isi provider_overrides.elevenlabs.voice_id di profil suaranya."
+            )
+        text_to_send = (
+            request.inline_tagged_text
+            if (self.supports_audio_tags(model_id) and request.inline_tagged_text)
+            else request.dialogue_text
         )
 
         if request.dry_run:
@@ -132,15 +140,15 @@ class ElevenLabsVoiceProvider(BaseVoiceProvider):
                 dry_run=True,
                 metadata={
                     "dry_run": True,
-                    "supports_audio_tags": self.supports_audio_tags(),
-                    "text_sent": request.inline_tagged_text or request.dialogue_text,
+                    "supports_audio_tags": self.supports_audio_tags(model_id),
+                    "text_sent": text_to_send,
                 },
             )
 
         api_key = self._get_api_key()
         if not api_key:
             raise AuthenticationError(
-                f"Missing {self.env_key}. Set it in .env before running an explicit ElevenLabs comparison."
+                f"Missing {self.env_key}. Set it in .env before generating voices."
             )
 
         if not self._sdk_available():
@@ -149,17 +157,14 @@ class ElevenLabsVoiceProvider(BaseVoiceProvider):
         from elevenlabs.client import ElevenLabs
 
         client = ElevenLabs(api_key=api_key)
-        text_to_send = (
-            request.inline_tagged_text
-            if (self.supports_audio_tags() and request.inline_tagged_text)
-            else request.dialogue_text
-        )
-
         voice_settings = {
             "stability": float(request.voice_settings.get("stability", 0.5)),
             "similarity_boost": float(request.voice_settings.get("similarity_boost", 0.75)),
             "style": float(request.voice_settings.get("style", 0.45)),
         }
+        # Eleven v4 hanya punya stability dan similarity; style tidak tersedia
+        if model_id.startswith("eleven_v4"):
+            del voice_settings["style"]
 
         out_format = str(self.provider_cfg.get("default_output_format", "pcm_24000"))
         try:

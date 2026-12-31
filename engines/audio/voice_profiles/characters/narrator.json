@@ -3,9 +3,9 @@
   "display_name": "Narrator",
   "description": "Narator serial animasi yang ekspresif, hangat, menarik, dan mampu membangun suasana dramatis maupun komedi.",
   "character_role": "narrator",
-  "provider": "gemini",
-  "provider_voice_id": "Kore",
-  "voice_name": "Kore",
+  "provider": "elevenlabs",
+  "provider_voice_id": "06qp7gpjfJaMzdJyY90h",
+  "voice_name": "Sahabat - Deep, Calm, Storyteller",
   "language": "id-ID",
   "accent": "Natural Indonesian storytelling",
   "gender_presentation": "neutral-warm storyteller",
@@ -32,10 +32,10 @@
       "style_prefix": "Warm, clear, expressive cartoon storyteller voice"
     },
     "elevenlabs": {
-      "voice_id": "JBFqnCBsd6RMkjVDRZzb",
-      "stability": 0.55,
-      "similarity_boost": 0.80,
-      "style": 0.50
+      "voice_id": "06qp7gpjfJaMzdJyY90h",
+      "stability": 0.6,
+      "similarity_boost": 0.8,
+      "style": 0.4
     }
   }
 }

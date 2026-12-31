@@ -32,8 +32,8 @@
   "properties": {
     "character_id": {
       "type": "string",
-      "pattern": "^[a-z0-9_]+$",
-      "description": "Unique lowercase snake_case identifier."
+      "pattern": "^[a-z0-9_-]+$",
+      "description": "Unique lowercase identifier (snake_case or kebab-case)."
     },
     "display_name": { "type": "string", "minLength": 1 },
     "description": { "type": "string", "minLength": 1 },

@@ -6,7 +6,7 @@
   "hanyaSuara": true,
   "emosi": "curious",
   "suara_bawaan": {
-    "penyedia": "gemini",
+    "penyedia": "elevenlabs",
     "profil": "narrator"
   }
 }

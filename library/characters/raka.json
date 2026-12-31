@@ -24,7 +24,7 @@
   ],
   "emosi": "sarcastic",
   "suara_bawaan": {
-    "penyedia": "gemini",
+    "penyedia": "elevenlabs",
     "profil": "raka"
   }
 }

@@ -168,6 +168,7 @@ class DialogueManager:
         output_dir = Path(output_dir)
         output_dir.mkdir(parents=True, exist_ok=True)
         results: list[VoiceGenerationResult] = []
+        tag_models = provider.config["providers"]["elevenlabs"]["audio_tag_models"]
 
         selected_turns = [
             t for t in script.dialogues if only_turn_id is None or t.turn_id == only_turn_id
@@ -192,6 +193,7 @@ class DialogueManager:
                 pause_before_ms=turn.pause_before_ms,
                 pause_after_ms=turn.pause_after_ms,
                 elevenlabs_model_id=resolved_model,
+                audio_tag_models=tag_models,
             )
 
             audio_path = output_dir / f"{script.scene_id}_{turn.turn_id}_{turn.character_id}.wav"

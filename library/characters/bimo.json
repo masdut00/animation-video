@@ -23,7 +23,7 @@
   "aksesori": [],
   "emosi": "excited",
   "suara_bawaan": {
-    "penyedia": "gemini",
+    "penyedia": "elevenlabs",
     "profil": "bimo"
   }
 }

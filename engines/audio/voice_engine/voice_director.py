@@ -24,6 +24,43 @@ class DirectedPerformance:
     elevenlabs_supports_tags: bool
 
 
+# Tanda audio ElevenLabs: hanya hal yang terdengar, ditulis dalam bahasa Inggris.
+DELIVERY_TAGS = {
+    "cartoon_exaggerated": "[highly animated]",
+    "funny": "[amused]",
+    "playful": "[playfully]",
+    "energetic": "[energetic]",
+    "dramatic": "[dramatically]",
+    "sarcastic": "[sarcastic]",
+    "serious": "[serious tone]",
+    "whispering": "[whispers]",
+    "shouting": "[shouting]",
+    "crying": "[crying]",
+    "laughing": "[laughs]",
+    "nervous": "[nervous]",
+    "robotic_character": "[robotic monotone voice]",
+    "cinematic_narration": "[warm storytelling voice]",
+}
+EMOTION_TAGS = {
+    "happy": "[happy]",
+    "excited": "[excited]",
+    "sad": "[sad]",
+    "angry": "[angry]",
+    "confused": "[confused]",
+    "surprised": "[surprised]",
+    "nervous": "[nervous]",
+    "scared": "[scared]",
+    "sarcastic": "[sarcastic]",
+    "curious": "[curious]",
+    "embarrassed": "[sheepishly]",
+    "disappointed": "[disappointed]",
+    "frustrated": "[frustrated]",
+    "relieved": "[relieved]",
+    "confident": "[confidently]",
+    "mischievous": "[mischievously]",
+}
+
+
 class VoiceDirector:
     """Transforms simple dialogue specs into detailed cartoon voice acting directions."""
 
@@ -46,7 +83,8 @@ class VoiceDirector:
         context: str | None = None,
         pause_before_ms: int = 0,
         pause_after_ms: int = 0,
-        elevenlabs_model_id: str = "eleven_v3",
+        elevenlabs_model_id: str = "eleven_v4",
+        audio_tag_models: Iterable[str] = ("eleven_v4", "eleven_v3"),
     ) -> DirectedPerformance:
         """Build performance directions while preserving dialogue_text verbatim."""
         if not dialogue_text or not dialogue_text.strip():
@@ -103,9 +141,8 @@ class VoiceDirector:
             emotion=emo_profile.emotion,
         )
 
-        # ElevenLabs eleven_v3 supports inline audio tags like [laughs], [whispers], [sighs];
-        # older models (e.g. eleven_multilingual_v2) do NOT support audio tags and would read them aloud.
-        supports_tags = elevenlabs_model_id.strip() == "eleven_v3"
+        # model tanpa dukungan tanda akan membacanya keras-keras
+        supports_tags = elevenlabs_model_id.strip() in audio_tag_models
         elevenlabs_text = (
             self._apply_elevenlabs_audio_tags(dialogue_text, emo_profile.delivery, emo_profile.emotion)
             if supports_tags
@@ -135,16 +172,6 @@ class VoiceDirector:
 
     @staticmethod
     def _apply_elevenlabs_audio_tags(dialogue_text: str, delivery: str, emotion: str) -> str:
-        """Add supported ElevenLabs v3 audio tags without altering the dialogue words."""
-        tag_map = {
-            "whispering": "[whispers]",
-            "laughing": "[laughs]",
-            "crying": "[crying]",
-            "shouting": "[shouting]",
-            "sarcastic": "[sarcastically]",
-            "nervous": "[nervously]",
-        }
-        tag = tag_map.get(delivery) or tag_map.get(emotion)
-        if tag:
-            return f"{tag} {dialogue_text}"
-        return dialogue_text
+        """Prefix at most one delivery tag and one emotion tag; dialogue words stay verbatim."""
+        tags = dict.fromkeys(t for t in (DELIVERY_TAGS.get(delivery), EMOTION_TAGS.get(emotion)) if t)
+        return " ".join([*tags, dialogue_text])

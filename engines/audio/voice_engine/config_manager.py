@@ -38,7 +38,7 @@ def load_voice_config(project_root: Path | None = None) -> dict[str, Any]:
 
     # Environment overrides for safe runtime control
     if os.getenv("DEFAULT_TTS_PROVIDER"):
-        data["default_provider"] = os.getenv("DEFAULT_TTS_PROVIDER", data.get("default_provider", "gemini")).strip().lower()
+        data["default_provider"] = os.getenv("DEFAULT_TTS_PROVIDER", data.get("default_provider", "elevenlabs")).strip().lower()
 
     env_free_tier = os.getenv("FREE_TIER_ONLY")
     if env_free_tier is not None:

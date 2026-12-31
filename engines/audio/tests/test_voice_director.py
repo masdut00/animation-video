@@ -60,6 +60,6 @@ def test_elevenlabs_audio_tags_only_applied_for_v3():
     )
 
     assert v3_dir.elevenlabs_supports_tags is True
-    assert "[sarcastically]" in v3_dir.elevenlabs_text
+    assert "[sarcastic]" in v3_dir.elevenlabs_text
     assert v2_dir.elevenlabs_supports_tags is False
     assert v2_dir.elevenlabs_text == text

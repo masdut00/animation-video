@@ -1,0 +1,50 @@
+{
+  "character_id": "nek-ipah",
+  "display_name": "Nek Ipah",
+  "description": "Nenek tetangga yang ramah, jeli, dan tahu lebih banyak daripada yang ia ucapkan.",
+  "character_role": "supporting",
+  "provider": "elevenlabs",
+  "provider_voice_id": "GgTYuqxUd6ia05s49r3I",
+  "voice_name": "Bu Ratna - Warm, Expressive Indonesian",
+  "language": "id-ID",
+  "accent": "Natural Indonesian, warm village elder",
+  "gender_presentation": "female-coded fictional cartoon character",
+  "age_presentation": "elderly cartoon",
+  "pitch_description": "Medium pitch, soft with gentle lifts when teasing",
+  "timbre": "warm, soft, grandmotherly",
+  "vocal_texture": "slightly husky, gentle",
+  "speaking_style": "Unhurried, kind, pauses knowingly before the important part",
+  "personality": [
+    "friendly",
+    "observant",
+    "secretive",
+    "warm"
+  ],
+  "default_emotion": "happy",
+  "default_delivery": "relaxed",
+  "speech_rate": "medium_slow",
+  "pitch_preference": "medium",
+  "pronunciation_notes": [
+    "Speak gently, never theatrical.",
+    "Pause briefly before revealing something."
+  ],
+  "vocabulary_preferences": [
+    "nak",
+    "lho",
+    "eh"
+  ],
+  "slang_preferences": [],
+  "sample_dialogue": "Eh, Nak Bimo. Kunci yang kamu cari itu, Nenek lihat tadi pagi, lho.",
+  "provider_overrides": {
+    "gemini": {
+      "voice_name": "Aoede",
+      "style_prefix": "Warm, gentle elderly grandmother cartoon voice"
+    },
+    "elevenlabs": {
+      "voice_id": "GgTYuqxUd6ia05s49r3I",
+      "stability": 0.5,
+      "similarity_boost": 0.8,
+      "style": 0.35
+    }
+  }
+}

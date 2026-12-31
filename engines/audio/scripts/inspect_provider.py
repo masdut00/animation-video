@@ -30,7 +30,7 @@ def main() -> int:
     targets = (
         ["gemini", "elevenlabs"]
         if args.provider == "all"
-        else [args.provider or config.get("default_provider", "gemini")]
+        else [args.provider or config.get("default_provider", "elevenlabs")]
     )
 
     for prov_name in targets:

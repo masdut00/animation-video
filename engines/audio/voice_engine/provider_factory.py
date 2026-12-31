@@ -16,7 +16,7 @@ class ProviderFactory:
 
     @classmethod
     def create(cls, provider_name: str | None, config: dict[str, Any]) -> BaseVoiceProvider:
-        selected = (provider_name or config.get("default_provider", "gemini")).strip().lower()
+        selected = (provider_name or config.get("default_provider", "elevenlabs")).strip().lower()
         if selected not in cls.SUPPORTED_PROVIDERS:
             raise ValueError(
                 f"Unsupported provider '{selected}'. Supported providers: {cls.SUPPORTED_PROVIDERS}"

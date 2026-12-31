@@ -25,7 +25,7 @@ def main() -> int:
         default="production/audio_tests/sample_dialogue.json",
         help="Path to dialogue JSON file.",
     )
-    parser.add_argument("--provider", default=None, help="TTS provider override (gemini or elevenlabs).")
+    parser.add_argument("--provider", default=None, help="TTS provider override (default: elevenlabs).")
     parser.add_argument("--turn", default=None, help="Regenerate only a specific turn_id.")
     parser.add_argument("--dry-run", action="store_true", help="Validate and preview directions without calling any API.")
     parser.add_argument("--no-cache", action="store_true", help="Ignore cached turn audio and force regeneration.")
@@ -48,7 +48,7 @@ def main() -> int:
     dm = DialogueManager(registry=registry)
     script = dm.load_script(input_path)
 
-    provider_name = (args.provider or config.get("default_provider", "gemini")).strip().lower()
+    provider_name = (args.provider or config.get("default_provider", "elevenlabs")).strip().lower()
     provider = ProviderFactory.create(provider_name, config)
     inspection = provider.inspect(verify_remote=False)
 
@@ -93,7 +93,7 @@ def main() -> int:
         status = "DRY-RUN" if res.dry_run else ("CACHED" if res.cached else ("OK" if res.success else "FAILED"))
         print(f"[{status}] {res.turn_id} | {res.character_id} | voice={res.voice_id} | path={res.output_path}")
         if res.dry_run:
-            print(f"         Prompt: {res.metadata.get('provider_prompt', '')}")
+            print(f"         Prompt: {res.metadata.get('text_sent') or res.metadata.get('provider_prompt', '')}")
         elif run_qc and res.output_path:
             report = qc.validate(res.output_path)
             qc_label = "PASS" if report.passed else "FAIL"

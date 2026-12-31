@@ -3,9 +3,9 @@
   "display_name": "Bimo",
   "description": "Karakter utama yang energik, kocak, ceroboh, mudah panik, dan sangat ekspresif dengan gaya kartun 2D/2.5D.",
   "character_role": "protagonist",
-  "provider": "gemini",
-  "provider_voice_id": "Puck",
-  "voice_name": "Puck",
+  "provider": "elevenlabs",
+  "provider_voice_id": "Om57ag5yxmqd8BMDQ4A0",
+  "voice_name": "Faw - Casual Indonesian Storyteller",
   "language": "id-ID",
   "accent": "Natural Indonesian urban (Jakarta-casual)",
   "gender_presentation": "male-coded fictional cartoon character",
@@ -32,10 +32,10 @@
       "style_prefix": "Playful, slightly high-pitched animated cartoon voice"
     },
     "elevenlabs": {
-      "voice_id": "TX3LPaxmHKxFdv7VOQHJ",
+      "voice_id": "Om57ag5yxmqd8BMDQ4A0",
       "stability": 0.35,
       "similarity_boost": 0.75,
-      "style": 0.65
+      "style": 0.6
     }
   }
 }

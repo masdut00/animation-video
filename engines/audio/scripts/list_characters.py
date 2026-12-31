@@ -28,7 +28,7 @@ def main() -> int:
 
     registry = CharacterRegistry(profiles_dir=profiles_dir, schema_path=schema_path)
     consistency = VoiceConsistencyManager()
-    provider = (args.provider or config.get("default_provider", "gemini")).lower()
+    provider = (args.provider or config.get("default_provider", "elevenlabs")).lower()
 
     profiles = registry.all_profiles()
     print(f"Found {len(profiles)} character profile(s) in {profiles_dir}:\n")

@@ -3,9 +3,9 @@
   "display_name": "Raka",
   "description": "Sahabat Bimo yang tenang, cerdas, sarkastik, dan sering jengkel melihat tingkah laku konyol Bimo.",
   "character_role": "deuteragonist",
-  "provider": "gemini",
-  "provider_voice_id": "Charon",
-  "voice_name": "Charon",
+  "provider": "elevenlabs",
+  "provider_voice_id": "DLkCLDaZuSgOgQL6EJUi",
+  "voice_name": "Ego - Warm & Engaging Storyteller",
   "language": "id-ID",
   "accent": "Natural Indonesian urban (dry, deadpan casual)",
   "gender_presentation": "male-coded fictional cartoon character",
@@ -32,10 +32,10 @@
       "style_prefix": "Calm, medium-low deadpan sarcastic cartoon voice"
     },
     "elevenlabs": {
-      "voice_id": "nPczCjzI2devNBz1zQrb",
+      "voice_id": "DLkCLDaZuSgOgQL6EJUi",
       "stability": 0.65,
-      "similarity_boost": 0.80,
-      "style": 0.35
+      "similarity_boost": 0.8,
+      "style": 0.3
     }
   }
 }

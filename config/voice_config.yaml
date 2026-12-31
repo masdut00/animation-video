@@ -1,6 +1,6 @@
-default_provider: gemini
-free_tier_only: true
-allow_paid_provider: false
+default_provider: elevenlabs
+free_tier_only: false
+allow_paid_provider: true
 default_language: id-ID
 output_format: wav
 sample_rate: 24000
@@ -49,18 +49,18 @@ providers:
   elevenlabs:
     env_key: ELEVENLABS_API_KEY
     model_env_key: ELEVENLABS_MODEL_ID
-    default_model: eleven_v3
+    default_model: eleven_v4
     available_models:
+      - eleven_v4
       - eleven_v3
       - eleven_multilingual_v2
       - eleven_flash_v2_5
-    # Inline audio tags supported on eleven_v3
+    # Inline audio tags; model lain membaca tanda itu sebagai kata
     audio_tag_models:
+      - eleven_v4
       - eleven_v3
     default_output_format: pcm_24000
     fallback_output_format: mp3_44100_128
-    # Default public premade voice IDs (subject to account plan availability)
-    default_voice_id: JBFqnCBsd6RMkjVDRZzb
 
 quality_control:
   min_duration_sec: 0.15
