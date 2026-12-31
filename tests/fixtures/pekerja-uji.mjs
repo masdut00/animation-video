@@ -1,5 +1,5 @@
 // Pekerja tiruan: suara buatan sendiri, render palsu. File `lambat` di folder cerita membuat render menunggu,
-// file `kuota` berisi jumlah baris suara yang masih bisa dibuat.
+// `kuota` berisi jumlah baris suara yang masih bisa dibuat, `galat` berisi keluaran galat mesin suara.
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -13,6 +13,7 @@ process.stdout.write('Downloading Chrome Headless Shell - 10 Mb/100 Mb\n');
 
 const cerita = process.env.STUDIO_CERITA, opsi = (args, nama) => args[args.indexOf(nama) + 1];
 const jalankan = async (args, { onLine }) => {
+  if (existsSync(join(cerita, 'galat'))) return { kode: 1, galat: readFileSync(join(cerita, 'galat'), 'utf8') };
   const { dialogues } = JSON.parse(readFileSync(opsi(args, '--input'), 'utf8'));
   for (const d of dialogues) {
     const kuota = join(cerita, 'kuota'), sisa = existsSync(kuota) ? Number(readFileSync(kuota, 'utf8')) : Infinity;
@@ -44,7 +45,6 @@ await pekerja({
     tulis(out, JSON.stringify({ timeline, detik }));
     return { file: out };
   },
-  bukaStudio: async ({ timeline }) => ({ url: `http://localhost:1/${timeline.episode}` }),
   aset: async () => ({
     submitAsset: async ({ jenis, id }) => {
       if (id === 'rusak') return { ok: false, kesalahan: [{ lokasi: 'index.jsx:3', pesan: '"Date" tidak boleh.' }], contoh: null };

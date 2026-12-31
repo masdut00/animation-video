@@ -1,5 +1,5 @@
 // Server MCP "studio-animasi": 15 alat yang menuntun AI membuat episode bersama pemilik, langkah demi langkah.
-import { appendFileSync, existsSync, readFileSync, readdirSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 import { setTimeout as jeda } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
@@ -9,7 +9,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { CallToolRequestSchema, GetPromptRequestSchema, ListPromptsRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 import { loadCatalog } from '../library/catalog.mjs';
-import { PEKERJA, bacaTugas, bukaStudio, dijalankanLangsung, kerjakan, mulaiTugas, semuaTugas } from './lib/jobs.mjs';
+import { PEKERJA, bacaTugas, dijalankanLangsung, kerjakan, mulaiTugas, semuaTugas } from './lib/jobs.mjs';
 import { CATATAN, KONSEP, approve, cariIngatan, closeEpisode, fileFinal, folderEpisode, bacaJson, ingatan, namaTokoh, nextStep, openSeries, requireApproved, saveConcept, saveScript, setCast, tulisJson } from './lib/series.mjs';
 import { EFEK, EMOSI, GAYA as GAYA_SUARA, bentuk as NASKAH } from './lib/storyboard.mjs';
 import { UKURAN_SUBTITLE, WARNA_SUBTITLE, buildTimeline, idBaris } from './lib/timeline.mjs';
@@ -19,8 +19,8 @@ import { readWav } from './lib/wav.mjs';
 const AKAR = fileURLToPath(new URL('../', import.meta.url));
 const FOLDER = resolve(AKAR, process.env.STUDIO_CERITA || 'cerita');
 const PANDUAN = join(AKAR, 'panduan');
-// batas: klien MCP umumnya menyerah sesudah 60 detik
-const pilihan = { pekerja: PEKERJA, tahan: 20_000, batas: 45_000 };
+// batas: klien MCP umumnya menyerah sesudah 60 detik. Diekspor bersama jawab() hanya untuk test.
+export const pilihan = { pekerja: PEKERJA, tahan: 20_000, batas: 45_000 };
 
 // ---------- keadaan cerita ----------
 const terbuka = (s) => (s?.episode.length ?? 0) + 1;
@@ -55,11 +55,11 @@ function gabungGaya(s, baru, catalog) {
 }
 const tampil = (catalog) => [...catalog.karakter.values()].filter((k) => !k.hanyaSuara).map((k) => k.id);
 
-function rencanaSuara(ep) {
+function rencanaSuara(ep, ulang) {
   let modelEnv;
   // hanya satu nilai yang diambil; isi .env lainnya tidak pernah dipakai atau ditampilkan
   try { modelEnv = parseEnv(readFileSync(join(AKAR, '.env'), 'utf8')).ELEVENLABS_MODEL_ID; } catch { /* .env belum dibuat */ }
-  return planVoice(FOLDER, ep, modelEnv);
+  return planVoice(FOLDER, ep, { modelEnv, ulang });
 }
 
 // ---------- langkah berikutnya ----------
@@ -74,13 +74,16 @@ const arah = (alat, pesan, { contoh, tanya = null } = {}) => ({ alat, contoh: co
 
 function langkahSuara(ep) {
   let rencana;
-  try { rencana = rencanaSuara(ep); } catch (e) { return arah('atur_pemain', e.message); }
+  try { rencana = rencanaSuara(ep); } catch (e) { return arah('atur_pemain', e.message, { tanya: `${e.message} Suara mana yang dipakai sebagai gantinya? Beri voice_id dari akun ElevenLabs, atau pilih tokoh lain.` }); }
   if (!rencana.kurang.length) return null;
   return arah('buat_suara', `Panggil buat_suara untuk melihat rencana suara episode ${ep}: ${rencana.kurang.length} baris, ${rencana.huruf} huruf. Belum ada kredit yang terpakai.`, { contoh: { episode: ep } });
 }
 
 function langkahCerita() {
   const { langkah, ep, pesan, setuju } = nextStep(FOLDER), s = openSeries(FOLDER);
+  // profil atau model suara bisa berganti sesudah preview, misalnya lewat pembaruan repo
+  const suara = (setuju === 'preview' || ['suara', 'preview', 'render'].includes(langkah)) && langkahSuara(ep);
+  if (suara) return suara;
   if (setuju) {
     return arah('catat_persetujuan', pesan, { tanya: TANYA[setuju](ep), contoh: { jenis: setuju, ...(['naskah', 'preview'].includes(setuju) && { episode: ep }), kata_pemilik: SALIN } });
   }
@@ -96,18 +99,47 @@ function langkahCerita() {
       // jenis akhir tidak cocok lagi dengan jumlah episode: naskah yang ada tinggal dibetulkan
       return arah('simpan_naskah', ada ? pesan : `Tulis naskah episode ${ep}, lalu simpan dengan simpan_naskah. Contoh ini hanya bentuknya: satu episode berisi 11-16 baris dialog pendek dan lebih dari 50 detik.`, ada ? { contoh: { naskah: { ...ada, akhir: contohAkhir(s, ep) } } } : {});
     }
-    case 'suara': case 'preview': return langkahSuara(ep) ?? arah('buka_preview', `Suara episode ${ep} sudah lengkap. Buat preview dengan buka_preview.`, { contoh: { episode: ep } });
+    case 'suara': case 'preview': return arah('buka_preview', `Suara episode ${ep} sudah lengkap. Buat preview dengan buka_preview.`, { contoh: { episode: ep } });
     case 'render': return arah('render_episode', pesan, { contoh: { episode: ep } });
     case 'tutup': return arah('tutup_episode', pesan);
     default: return arah('simpan_konsep', pesan, { contoh: { jumlahEpisode: ep + 1, garisBesar: [...s.garisBesar.slice(0, ep).map(String), `Isi episode ${ep + 1}`] }, tanya: 'Semua episode sudah selesai. Mau menambah episode, atau sudah cukup?' });
   }
+}
+// [pola pesan voice.mjs, pertanyaan untuk pemilik]
+const PULIH_SUARA = [
+  [/^Kuota atau kredit/, 'Pilih: 1. tunggu kuota bulan baru, 2. tambah kredit di situs ElevenLabs, 3. pendekkan dialog di naskah (simpan_naskah).'],
+  [/^Kunci API ElevenLabs tidak punya izin/, 'Buka situs ElevenLabs, beri kunci itu izin "Text to Speech", lalu kabari bila sudah.'],
+  [/^Kunci API ditolak/, 'Isi ELEVENLABS_API_KEY di file .env dengan kunci yang benar, simpan, lalu kabari bila sudah. Jangan kirim kuncinya lewat chat.'],
+  [/^Tidak bisa terhubung/, 'Periksa sambungan internet, lalu kabari bila sudah.'],
+];
+// tugas terakhir bila gagal; naskah, pilihan, atau persetujuan yang disimpan sesudahnya menghapus kegagalan itu
+function gagalTerakhir() {
+  const ep = epTugas(openSeries(FOLDER)), semua = semuaTugas(FOLDER, ep).filter((t) => !t.aset), t = semua.at(-1);
+  if (t?.status !== 'gagal') return null;
+  const berubah = [join(FOLDER, 'serial.json'), fileNaskah(ep)].some((f) => statSync(f, { throwIfNoEntry: false })?.mtimeMs > Date.parse(t.mulai));
+  const lalu = semua.findLast((x) => x !== t && x.jenis === t.jenis), inti = (x) => x.pesan.replace(/\d+/g, '');
+  return berubah ? null : { ...t, berulang: lalu?.status === 'gagal' && inti(lalu) === inti(t) };
+}
+function langkahGagal({ jenis, ep, pesan, ulang, hasil, berulang }) {
+  const alat = { suara: 'buat_suara', preview: 'buka_preview', render: 'render_episode' }[jenis], contoh = { episode: ep, ...(ulang && { ulang }) };
+  const dua = berulang ? 'Sudah gagal dua kali dengan sebab yang sama. ' : '', lama = ulang ? ` Rekaman lama tetap dipakai; bila pemilik memilih rekaman lama, lanjutkan dengan ${langkahCerita().alat}.` : '';
+  if (/^Suara atau model tidak tersedia/.test(pesan)) {
+    const nama = rencanaSuara(ep, ulang).baris.find((b) => b.id === hasil?.kurang[0])?.nama;
+    return arah('atur_pemain', `${dua}Tanyakan pemilik suara penggantinya, lalu isi "suara" tokoh itu dengan atur_pemain.${lama}`, { tanya: `${nama ? `Suara ${nama}: ` : ''}${pesan} Beri voice_id lain dari akun ElevenLabs, atau pilih tokoh lain.` });
+  }
+  const periksa = /^Tugas terputus/.test(pesan) ? 'Biarkan aplikasi ini terbuka dan komputer menyala sampai tugas selesai' : jenis === 'suara' ? 'Periksa ruang disk dan tutup program yang membuka file suara' : 'Periksa ruang disk, tutup pemutar video dan program berat, dan pastikan internet tersambung bila browser render belum terunduh';
+  const pilihan = (jenis === 'suara' && PULIH_SUARA.find(([pola]) => pola.test(pesan))?.[1]) || (berulang ? `${periksa}, lalu mulai ulang aplikasi ini. Kabari bila sudah.` : 'Boleh dicoba sekali lagi?');
+  return berulang
+    ? arah('status_serial', `${dua}Jangan mencoba lagi sebelum pemilik menjawab. Setelah sebabnya diperbaiki, panggil ${alat} ${JSON.stringify(contoh)}.${lama}`, { tanya: `${pesan} ${pilihan}` })
+    : arah(alat, `Sampaikan sebabnya ke pemilik dan tunggu jawabannya, lalu panggil ${alat}.${lama}`, { contoh, tanya: `${pesan} ${pilihan}` });
 }
 const langkahTugas = (id, jenis) => arah('cek_tugas', `Tugas ${id} berjalan atau menunggu giliran. Panggil cek_tugas sampai statusnya "selesai" atau "gagal".${jenis === 'aset' ? ' Setelah selesai, tunjukkan gambar contoh yang baru ke pemilik dan tanyakan lagi, juga bila draf sebelumnya sudah disetujui.' : ''}`, { contoh: { tugas: id } });
 function langkahBerikut() {
   try {
     const jalan = semuaTugas(FOLDER, epTugas(openSeries(FOLDER))).findLast((t) => t.status === 'jalan');
     if (jalan) return langkahTugas(jalan.id, jalan.jenis);
-    return langkahCerita();
+    const gagal = gagalTerakhir();
+    return gagal ? langkahGagal(gagal) : langkahCerita();
   } catch (e) {
     return arah('status_serial', e.message, { tanya: `Data cerita tidak bisa dibaca. Beri tahu pemilik: ${e.message}` });
   }
@@ -130,12 +162,15 @@ function contohNaskah() {
     adegan: [{
       id: 'a01', suasana: latar.suasana[0], musik: 'santai', pemain: [{ karakter: a, posisi: 'kiri' }, { karakter: b, posisi: 'kanan' }],
       shot: [
-        { kamera: `dekat:${a}`, dialog: { karakter: a, teks: 'Waduh, kuncinya hilang!', emosi: 'nervous', tekanan: ['hilang'] }, aksi: [{ karakter: a, gerakan: 'kaget', ekspresi: 'panik', pada: 'kata:hilang' }], sfx: ['deg'] },
+        { kamera: `dekat:${a}`, dialog: { karakter: a, teks: 'Waduh, kuncinya hilang!', emosi: 'nervous', tekanan: ['hilang'] }, aksi: [{ karakter: a, gerakan: 'kaget', ekspresi: 'panik', pada: 'kata:hilang' }], sfx: [{ id: 'deg' }] },
         { kamera: 'berdua', durasi: 2, aksi: [{ karakter: b, gerakan: 'lipat-tangan', ekspresi: 'sinis' }] },
       ],
     }],
     akhir: contohAkhir(s, ep),
   };
+}
+function idGantung(s) {
+  for (let i = 1; ; i++) if (!s?.gantung.some((g) => g.id === `g${i}`)) return `g${i}`;
 }
 function contohCatatan() {
   const s = serialAtauNull(), ep = terbuka(s);
@@ -148,7 +183,7 @@ function contohCatatan() {
     kejadian: [{ adegan: adegan?.id ?? 'a01', isi: 'Kejadian penting di adegan ini.', tokoh: adegan?.pemain.map((p) => p.karakter) ?? [] }],
     ...(terakhir ? { dijawab: lama } : {
       ...(lama.length && { memajukan: [{ id: lama[0], kemajuan: 'Apa yang baru diketahui.' }] }),
-      gantungBaru: [{ id: `g${(s?.gantung.length ?? 0) + 1}`, pertanyaan: 'Pertanyaan yang belum terjawab?', rencanaEpisode: ep + 1 }],
+      gantungBaru: [{ id: idGantung(s), pertanyaan: 'Pertanyaan yang belum terjawab?', rencanaEpisode: ep + 1 }],
     }),
   };
 }
@@ -301,6 +336,13 @@ const GAYA = z.strictObject({
   subtitle_ukuran: z.enum(Object.keys(UKURAN_SUBTITLE)).optional().describe('Besar huruf subtitle'),
   suasana: teks.optional().describe('Cahaya dan warna latar untuk adegan yang tidak menyebut "suasana", misalnya siang, senja, malam, mencekam'),
 });
+// daftar { id, isi }: sebagian klien menolak objek dengan nama kunci bebas
+const daftarIsi = (isi) => z.array(z.strictObject({ id: teks, isi })).optional();
+function jadiObjek(daftar) {
+  const ganda = daftar.find(({ id }, i) => daftar.findIndex((x) => x.id === id) !== i);
+  if (ganda) throw galat(`"${ganda.id}" tercantum dua kali. Gabungkan isinya.`);
+  return Object.fromEntries(daftar.map(({ id, isi }) => [id, isi]));
+}
 const JENIS_ASET = ['latar', 'properti', 'gerakan', 'karakter'];
 const ASET = z.strictObject({ jenis: z.enum(JENIS_ASET), id: teks });
 const SUARA = teks.optional().describe('voice_id ElevenLabs. Kosongkan untuk memakai suara bawaan tokoh');
@@ -381,7 +423,7 @@ export const ALAT = {
       pemain: z.array(z.strictObject({ id: teks.describe('Id karakter dari daftar_pustaka'), nama: teks.optional(), suara: SUARA })),
       pemain_khusus: z.array(z.strictObject({
         id: teks.describe('Id baru, misalnya paman'), dasar: teks.describe('Id karakter yang ditiru'), nama: teks, suara: SUARA,
-        ubah: z.strictObject({ baju: teks.optional(), rambut: teks.optional(), warna: z.record(z.string(), z.string()).optional().describe('Misalnya {"baju": "#3366cc"}'), tinggi: z.number().optional() }).optional(),
+        ubah: z.strictObject({ baju: teks.optional(), rambut: teks.optional(), warna: daftarIsi(teks).describe('Misalnya [{"id": "baju", "isi": "#3366cc"}]'), tinggi: z.number().optional() }).optional(),
       })).optional(),
     }),
     contoh() {
@@ -389,7 +431,7 @@ export const ALAT = {
       return { pemain: s?.pemain.length ? s.pemain.map(({ suara, ...p }) => ({ ...p, ...(typeof suara === 'string' && { suara }) })) : duaTokoh(s, catalog).map((id) => ({ id, nama: catalog.karakter.get(id).nama })) };
     },
     jalankan({ pemain, pemain_khusus }) {
-      const s = setCast(FOLDER, pemain, pemain_khusus), catalog = loadCatalog();
+      const s = setCast(FOLDER, pemain, pemain_khusus?.map((p) => (p.ubah?.warna ? { ...p, ubah: { ...p.ubah, warna: jadiObjek(p.ubah.warna) } } : p))), catalog = loadCatalog();
       return { pemain: [...s.pemain, ...s.pemain_khusus].map((p) => ({ id: p.id, nama: namaTokoh(s, p.id, catalog) })) };
     },
   },
@@ -423,32 +465,40 @@ export const ALAT = {
       if (/^<.*>$/.test(kata_pemilik)) throw galat('"kata_pemilik" masih berisi contoh. Tanyakan pemilik dulu, lalu isi dengan kata pemilik sendiri.', { alat: 'catat_persetujuan', contoh: args });
       let hasil = {};
       if (jenis === 'aset') {
-        if (!aset) throw galat('Isi "aset": { "jenis": ..., "id": ... } untuk aset yang disetujui.', { alat: 'catat_persetujuan', contoh: { ...args, aset: { jenis: 'latar', id: 'warung-kopi' } } });
+        if (!aset) throw galat('Isi "aset": { "jenis": ..., "id": ... } untuk aset yang disetujui.', asetTerakhir(args));
         // persetujuan berlaku untuk draf terakhir yang lolos, jadi contoh yang sedang dibuat harus dilihat dulu
         cekBelumJalan('aset', epTugas(openSeries(FOLDER)), aset);
-        hasil = { id: await tungguHasil('catat_persetujuan', args, 'aset-setuju', aset) };
+        try { hasil = { id: await tungguHasil('catat_persetujuan', args, 'aset-setuju', aset) }; } catch (e) {
+          throw e.langkah ? e : galat(e.message, { alat: 'ajukan_aset', contoh: aset });
+        }
       } else {
         if (['naskah', 'preview'].includes(jenis)) hasil = { episode: episodeIni(episode).ep };
+        if (jenis === 'preview') cekSuaraLengkap(hasil.episode);
         approve(FOLDER, jenis, hasil.episode);
       }
-      appendFileSync(join(FOLDER, 'persetujuan.jsonl'), `${JSON.stringify({ waktu: new Date().toISOString(), jenis, ...hasil, ...(aset && { aset }), kata_pemilik })}\n`);
-      return { disetujui: jenis, ...hasil };
+      const catatan = join(FOLDER, 'persetujuan.jsonl');
+      let peringatan;
+      try { appendFileSync(catatan, `${JSON.stringify({ waktu: new Date().toISOString(), jenis, ...hasil, ...(aset && { aset }), kata_pemilik })}\n`); } catch (e) {
+        peringatan = [`Persetujuan tersimpan, tetapi kata pemilik tidak bisa dicatat di ${catatan} (${e.code}).`];
+      }
+      return { disetujui: jenis, ...hasil, peringatan };
     },
   },
   buat_suara: {
-    uraian: 'Panggil setelah naskah disetujui. Panggilan pertama hanya menampilkan rencana: jumlah baris dan huruf (1 huruf = 1 kredit ElevenLabs). Beri tahu pemilik, lalu panggil lagi dengan "konfirmasi_huruf" berisi jumlah huruf itu untuk mulai merekam. Hanya baris baru atau berubah yang direkam. Sesudahnya: cek_tugas, lalu buka_preview.',
-    skema: z.strictObject({ episode: EPISODE, konfirmasi_huruf: z.int().positive().optional().describe('Jumlah huruf dari rencana, setelah pemilik tahu biayanya') }),
+    uraian: 'Panggil setelah naskah disetujui. Panggilan pertama hanya menampilkan rencana: jumlah baris dan huruf (1 huruf = 1 kredit ElevenLabs). Beri tahu pemilik, lalu panggil lagi dengan "konfirmasi_huruf" berisi jumlah huruf itu untuk mulai merekam. Hanya baris baru atau berubah yang direkam. Bila pemilik tidak suka hasil satu baris, isi "ulang" dengan id baris itu; rekaman lama dipakai sampai yang baru jadi. Sesudahnya: cek_tugas, lalu buka_preview.',
+    skema: z.strictObject({ episode: EPISODE, ulang: z.array(teks).min(1).optional().describe('Id baris yang direkam lagi walau tidak berubah, misalnya ["a01-s02"]'), konfirmasi_huruf: z.int().positive().optional().describe('Jumlah huruf dari rencana, setelah pemilik tahu biayanya') }),
     contoh: () => ({ episode: terbuka(serialAtauNull()) }),
-    jalankan({ episode, konfirmasi_huruf }) {
+    jalankan({ episode, konfirmasi_huruf, ulang }) {
       const { ep } = episodeIni(episode);
       requireApproved(FOLDER, 'naskah', ep);
       cekBelumJalan('suara', ep);
-      const { baris, kurang, huruf, peringatan } = rencanaSuara(ep);
-      if (!kurang.length) return { pesan: `Suara episode ${ep} sudah lengkap. Tidak ada kredit yang dipakai.`, peringatan };
+      const { baris, kurang, huruf, peringatan } = rencanaSuara(ep, ulang);
+      if (!kurang.length) return { pesan: `Suara episode ${ep} sudah lengkap. Tidak ada kredit yang dipakai. Untuk merekam lagi satu baris, isi "ulang" dengan id-nya.`, baris: baris.map(({ id, nama, teks: isi }) => ({ id, nama, teks: isi })), peringatan };
       // 0 huruf: rekamannya sudah dibayar dan tinggal dipasang, jadi tidak ada biaya untuk ditanyakan
-      if (konfirmasi_huruf === huruf || !huruf) return { ...jalankanTugas('suara', ep, { huruf }), kredit: huruf };
-      const langkah = arah('buat_suara', 'Beri tahu pemilik biayanya. Setelah pemilik setuju, panggil buat_suara dengan contoh ini.', {
-        contoh: { episode: ep, konfirmasi_huruf: huruf }, tanya: `Suara episode ${ep}: ${kurang.length} baris, ${huruf} huruf, memakai sekitar ${huruf} kredit ElevenLabs. Boleh dibuat sekarang?`,
+      if (konfirmasi_huruf === huruf || !huruf) return { ...jalankanTugas('suara', ep, { huruf, ulang }), kredit: huruf };
+      const lalu = gagalTerakhir();
+      const langkah = arah('buat_suara', 'Beri tahu pemilik biayanya. Setelah pemilik setuju, panggil buat_suara dengan contoh ini. Bila pemilik tidak mau, pendekkan dialognya dengan simpan_naskah.', {
+        contoh: { episode: ep, ...(ulang && { ulang }), konfirmasi_huruf: huruf }, tanya: `${lalu?.jenis === 'suara' ? `Percobaan terakhir gagal: ${lalu.pesan} ` : ''}Suara episode ${ep}: ${kurang.length} baris, ${huruf} huruf, memakai sekitar ${huruf} kredit ElevenLabs. Boleh dibuat sekarang?`,
       });
       if (konfirmasi_huruf !== undefined) throw galat(`konfirmasi_huruf ${konfirmasi_huruf} tidak cocok dengan rencana sekarang (${huruf}). Belum ada yang direkam.`, { langkah });
       return {
@@ -458,14 +508,13 @@ export const ALAT = {
     },
   },
   buka_preview: {
-    uraian: 'Panggil setelah semua suara selesai untuk membuat video preview kecil (540x960). Berjalan sekitar 3 menit di belakang. Isi "studio": true hanya bila pemilik meminta Remotion Studio: halaman di browser untuk melihat frame demi frame, tanpa membuat video. Sesudahnya: cek_tugas, minta pemilik menonton filenya, lalu catat_persetujuan jenis "preview".',
-    skema: z.strictObject({ episode: EPISODE, studio: z.boolean().optional().describe('true = buka Remotion Studio, bukan membuat video') }),
+    uraian: 'Panggil setelah semua suara selesai untuk membuat video preview kecil (540x960). Berjalan sekitar 3 menit di belakang. Sesudahnya: cek_tugas, minta pemilik menonton filenya, lalu catat_persetujuan jenis "preview".',
+    skema: z.strictObject({ episode: EPISODE }),
     contoh: () => ({ episode: terbuka(serialAtauNull()) }),
-    async jalankan({ episode, studio }) {
+    jalankan({ episode }) {
       const { s, ep } = episodeIni(episode), disusun = Date.now();
       requireApproved(FOLDER, 'naskah', ep);
       cekSuaraLengkap(ep);
-      if (studio) return { ...await bukaStudio(FOLDER, pilihan.pekerja, susunTimeline(ep, s)), pesan: 'Studio terbuka sampai server berhenti. Beri tahu pemilik: halaman ini juga bisa dibuka perangkat lain di jaringan yang sama. Persetujuan tetap memakai video preview.' };
       return jalankanTugas('preview', ep, { ...susunTimeline(ep, s), out: join(folderEpisode(FOLDER, ep), 'preview.mp4'), disusun });
     },
   },
@@ -504,16 +553,20 @@ export const ALAT = {
   },
   tutup_episode: {
     uraian: 'Panggil setelah video akhir selesai untuk mencatat ringkasan, kejadian per adegan, fakta dan keadaan tokoh, serta pertanyaan yang dijawab, dimajukan, dan baru. Episode yang ditutup tidak bisa diubah lagi. Sesudahnya: episode berikutnya dimulai dengan ingat_cerita.',
-    skema: CATATAN.extend({ episode: EPISODE }),
+    skema: CATATAN.extend({
+      faktaTokoh: daftarIsi(z.array(teks)).describe('Yang baru diketahui, misalnya [{"id": "bimo", "isi": ["takut gelap"]}]'),
+      keadaanTokoh: daftarIsi(teks).describe('Keadaan di akhir episode, misalnya [{"id": "bimo", "isi": "bersembunyi"}]'),
+      episode: EPISODE,
+    }),
     contoh: contohCatatan,
-    jalankan({ episode, ...catatan }) {
+    jalankan({ episode, faktaTokoh = [], keadaanTokoh = [], ...catatan }) {
       const { ep } = episodeIni(episode);
-      closeEpisode(FOLDER, ep, catatan);
+      closeEpisode(FOLDER, ep, { ...catatan, faktaTokoh: jadiObjek(faktaTokoh), keadaanTokoh: jadiObjek(keadaanTokoh) });
       return { ditutup: ep, video: fileFinal(FOLDER, ep) };
     },
   },
   ajukan_aset: {
-    uraian: 'Panggil setelah menulis latar, properti, gerakan, atau karakter baru di library/drafts/{sets,props,gestures,characters}/<id>/. Tulis import seperti letak akhirnya di library/, bukan dari folder drafts. Memeriksa draf dan membuat gambar contohnya di belakang, sekitar 1 menit. Sesudahnya: cek_tugas, tunjukkan contoh yang baru ke pemilik, tanyakan lagi, lalu catat_persetujuan jenis "aset".',
+    uraian: 'Panggil setelah menulis latar, properti, gerakan, atau karakter baru di library/drafts/{sets,props,gestures,characters}/<id>/. Tulis import seperti letak akhirnya di library/, bukan dari folder drafts. Memeriksa draf dan membuat gambar contohnya di belakang, sekitar 1 menit (paling lama 3 menit, persen tetap 0 sampai selesai). Sesudahnya: cek_tugas, tunjukkan contoh yang baru ke pemilik, tanyakan lagi, lalu catat_persetujuan jenis "aset".',
     skema: ASET,
     contoh: () => ({ jenis: 'latar', id: 'warung-kopi' }),
     jalankan: (args) => jalankanTugas('aset', epTugas(openSeries(FOLDER)), args),
@@ -540,12 +593,17 @@ export const ALAT = {
     },
   },
 };
+// contoh memakai aset yang memang menunggu persetujuan; bila tidak ada, langkahnya ajukan_aset
+function asetTerakhir(args) {
+  const aset = semuaTugas(FOLDER, epTugas(openSeries(FOLDER))).findLast((t) => t.aset && t.status === 'selesai')?.aset;
+  return aset ? { alat: 'catat_persetujuan', contoh: { ...args, aset } } : { alat: 'ajukan_aset' };
+}
 function sesudahAset({ aset, status, hasil }) {
   if (status === 'gagal') return { langkah: arah('ajukan_aset', 'Perbaiki draf menurut pesan ini, lalu panggil ajukan_aset lagi.', { contoh: aset }) };
   return {
     // karakter yang hanya suara tidak punya gambar
     ...(hasil.file && existsSync(hasil.file) && { gambar: gambarMcp(hasil.file) }),
-    langkah: arah('catat_persetujuan', 'Tunjukkan gambar contoh yang baru ini ke pemilik dan tanyakan lagi, juga bila draf sebelumnya sudah disetujui. Setelah pemilik setuju, catat persetujuannya.', { contoh: { jenis: 'aset', aset, kata_pemilik: SALIN }, tanya: `Ini contoh terbaru ${aset.jenis} "${aset.id}"${hasil.file ? ` (${hasil.file})` : ''}. Apakah sudah setuju untuk masuk pustaka?` }),
+    langkah: arah('catat_persetujuan', 'Tunjukkan gambar contoh yang baru ini ke pemilik dan tanyakan lagi, juga bila draf sebelumnya sudah disetujui. Setelah pemilik setuju, catat persetujuannya. Bila pemilik ingin mengubah: perbaiki drafnya, lalu panggil ajukan_aset lagi.', { contoh: { jenis: 'aset', aset, kata_pemilik: SALIN }, tanya: `Ini contoh terbaru ${aset.jenis} "${aset.id}"${hasil.file ? ` (${hasil.file})` : ''}. Apakah sudah setuju untuk masuk pustaka?` }),
   };
 }
 function cekSuaraLengkap(ep) {
@@ -554,6 +612,22 @@ function cekSuaraLengkap(ep) {
 }
 
 // ---------- pemeriksaan isi dan jawaban ----------
+// tahap (nextStep) saat alat ini diterima; yang tidak tercantum bisa dipanggil kapan saja
+const TAHAP = {
+  simpan_naskah: ['naskah', 'suara', 'preview', 'render', 'tutup'], buat_suara: ['suara', 'preview', 'render', 'tutup'],
+  buka_preview: ['preview', 'render', 'tutup'], render_episode: ['render', 'tutup'], tutup_episode: ['tutup'],
+};
+// menyarankan alat yang pasti ditolak hanya membuat agent berputar-putar
+function bisa(alat) {
+  try {
+    // contohnya bergantung pada apa yang sedang ditunggu, jadi diambil dari langkah cerita
+    if (['catat_persetujuan', 'cek_tugas'].includes(alat)) return false;
+    if (['atur_pemain', 'ingat_cerita'].includes(alat)) return !!openSeries(FOLDER);
+    if (!TAHAP[alat]) return true;
+    const { langkah, ep } = nextStep(FOLDER);
+    return TAHAP[alat].includes(langkah) && (alat === 'simpan_naskah' ? !belumIngat(ep) : alat === 'buat_suara' || !langkahSuara(ep));
+  } catch { return false; }
+}
 const SEBUTAN = { string: 'teks', number: 'angka', int: 'angka bulat', boolean: 'true atau false', array: 'daftar [...]', object: 'objek {...}', record: 'objek {...}' };
 // pesan bawaan zod memakai nama tipe bahasa Inggris
 const pesanIsi = (i) => (i.code === 'invalid_type' && SEBUTAN[i.expected] ? `${i.message.includes('undefined') ? 'Wajib diisi' : 'Harus berupa'}: ${SEBUTAN[i.expected]}.` : i.message);
@@ -566,10 +640,10 @@ function periksaIsi(nama, args) {
     pesan: i.code !== 'unrecognized_keys' ? pesanIsi(i)
       : `${i.keys.map((k) => `"${k}"`).join(', ')} tidak dikenal di sini.${i.path.length ? '' : ` Yang ada: ${Object.keys(skema.shape).join(', ') || '(alat ini tidak butuh isi)'}.`}`,
   }));
-  throw galat(`Isi ${nama} belum benar. Lihat "kesalahan", dan contoh bentuk yang benar di langkah_berikutnya.`, { kesalahan, alat: nama });
+  throw galat(`Isi ${nama} belum benar. Lihat "kesalahan".`, { kesalahan, alat: nama });
 }
 
-async function jawab(nama, args) {
+export async function jawab(nama, args) {
   let isi, gambar = [], langkah;
   try {
     if (!Object.hasOwn(ALAT, nama)) throw galat(`Alat "${nama}" tidak ada. Pilihan: ${Object.keys(ALAT).join(', ')}.`);
@@ -578,9 +652,9 @@ async function jawab(nama, args) {
   } catch (e) {
     isi = { ok: false, pesan: e.message, ...(e.kesalahan && { kesalahan: e.kesalahan }) };
     const alat = e.alat ?? (e.ulang && nama);
-    langkah = e.langkah ?? (alat && arah(alat, `Perbaiki isinya, lalu panggil ${alat} lagi.`, { contoh: e.contoh }));
+    langkah = e.langkah ?? (alat && (e.contoh || bisa(alat)) && arah(alat, `Perbaiki isinya, lalu panggil ${alat} lagi.`, { contoh: e.contoh }));
   }
-  langkah ??= langkahBerikut();
+  langkah ||= langkahBerikut();
   return { content: [{ type: 'text', text: JSON.stringify({ ...isi, langkah_berikutnya: langkah }) }, ...gambar], ...(!isi.ok && { isError: true }) };
 }
 
@@ -590,7 +664,9 @@ const skemaAlat = (skema) => {
     io: 'input',
     override: ({ jsonSchema: j }) => {
       if (j.exclusiveMinimum === 0 && j.type === 'integer') j.minimum = 1;
-      for (const k of ['exclusiveMinimum', 'propertyNames', ...(j.maximum >= Number.MAX_SAFE_INTEGER ? ['maximum'] : []), ...(j.minimum <= Number.MIN_SAFE_INTEGER ? ['minimum'] : []), ...(j.additionalProperties === false ? ['additionalProperties'] : [])]) delete j[k];
+      // sfx juga menerima nama saja, tetapi yang diumumkan satu bentuk
+      if (j.anyOf) { Object.assign(j, j.anyOf.find((x) => x.type === 'object')); delete j.anyOf; }
+      for (const k of ['exclusiveMinimum', 'propertyNames', 'default', 'pattern', ...(j.maximum >= Number.MAX_SAFE_INTEGER ? ['maximum'] : []), ...(j.minimum <= Number.MIN_SAFE_INTEGER ? ['minimum'] : []), ...(j.additionalProperties === false ? ['additionalProperties'] : [])]) delete j[k];
     },
   });
   return isi;

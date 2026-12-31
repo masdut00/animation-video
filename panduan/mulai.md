@@ -32,10 +32,23 @@ Setiap episode:
 
 Suara, preview, dan video akhir berjalan di belakang. Pantau dengan `cek_tugas` sampai statusnya `selesai` atau `gagal`.
 
+## Bila pemilik menolak atau ingin mengubah
+
+- Konsep: `simpan_konsep`. Gaya: `simpan_konsep` bagian `gaya`.
+- Pemain atau suaranya: `atur_pemain`.
+- Dialog, adegan, atau gerakan, juga sesudah preview: `simpan_naskah` dengan naskah lengkap.
+- Satu baris suara yang kurang bagus: `buat_suara` dengan `ulang` berisi id barisnya.
+
+Sesudah diubah, ikuti lagi `langkah_berikutnya`. Persetujuan lama untuk bagian itu gugur.
+
+## Bila tugas gagal
+
+Sampaikan isi `tanya_pemilik` dan tunggu jawabannya. Jangan mengulang tugas yang gagal dua kali dengan sebab yang sama sebelum sebabnya diperbaiki.
+
 ## Aturan
 
 - Pemilik menyetujui setiap tahap: konsep, gaya, pemain, naskah, dan preview. Tunjukkan hasilnya, tanyakan, dan tunggu.
 - Panggil `catat_persetujuan` hanya setelah pemilik menyatakan setuju di chat. Isi `kata_pemilik` dengan kata-kata pemilik sendiri.
 - Sebelum membuat suara, sebutkan jumlah kreditnya kepada pemilik.
 - Jangan pernah meminta kunci API lewat chat. Pemilik mengisinya sendiri di file `.env`.
-- Bila jawaban berisi kesalahan, perbaiki bagian yang disebut, lalu panggil lagi alat yang sama.
+- Bila jawaban berisi kesalahan, perbaiki bagian yang disebut, lalu ikuti `langkah_berikutnya`.

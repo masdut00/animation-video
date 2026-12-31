@@ -1,12 +1,9 @@
-import { spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { createRequire } from 'node:module';
 import { availableParallelism } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
-import { setTimeout as jeda } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { bundle } from '@remotion/bundler';
 import { ensureBrowser, makeCancelSignal, renderFrames, renderMedia, renderStill as gambarDiam, selectComposition } from '@remotion/renderer';
@@ -161,23 +158,4 @@ export async function renderStill({ timeline, detik, out, skala = 1 }) {
   mkdirSync(dirname(output), { recursive: true });
   await gambarDiam({ ...siap, output, frame: Math.min(timeline.frames - 1, Math.max(0, Math.round(detik * timeline.fps))), scale: skala, imageFormat: output.endsWith('.jpg') ? 'jpeg' : 'png', port: await portBebas() });
   return { file: output };
-}
-
-// Halaman Remotion Studio di browser pemilik, hidup sampai `signal` dibatalkan.
-export async function bukaStudio({ timeline, mediaDir, signal }) {
-  tulisRegistri();
-  const media = await sajikan(timeline, resolve(mediaDir)), port = await portBebas(), url = `http://localhost:${port}`;
-  const props = join(BUILD, `studio-${process.pid}.json`), cli = join(dirname(createRequire(import.meta.url).resolve('@remotion/cli/package.json')), 'remotion-cli.js');
-  mkdirSync(BUILD, { recursive: true });
-  writeFileSync(props, JSON.stringify({ timeline: media.timeline }));
-  let galat;
-  const anak = spawn(process.execPath, [cli, 'studio', join(AKAR, 'engines/animation/src/index.jsx'), `--props=${props}`, `--port=${port}`], { cwd: AKAR, stdio: ['ignore', 2, 2], signal, windowsHide: true });
-  anak.on('error', (e) => { galat = e; });
-  anak.on('close', () => { galat ??= new Error('Remotion Studio berhenti.'); media.tutup(); rmSync(props, { force: true }); });
-  for (let i = 0; i < 80 && !galat; i++) {
-    if (await fetch(url).then((r) => r.ok, () => false)) return { url };
-    await jeda(500);
-  }
-  anak.kill();
-  throw new Error('Remotion Studio tidak bisa dibuka. Pakai video preview dari buka_preview saja.', { cause: galat });
 }

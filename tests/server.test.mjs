@@ -2,7 +2,7 @@ import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -10,7 +10,6 @@ import { setTimeout as jeda } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
-import { ALAT } from '../mcp/server.mjs';
 
 const SERVER = fileURLToPath(new URL('../mcp/server.mjs', import.meta.url));
 const UJI = fileURLToPath(new URL('fixtures/server-uji.mjs', import.meta.url));
@@ -18,10 +17,14 @@ const contoh = JSON.parse(readFileSync(new URL('fixtures/episode-contoh.json', i
 const NAMA = ['status_serial', 'simpan_konsep', 'daftar_pustaka', 'contoh_gambar', 'atur_pemain', 'simpan_naskah', 'catat_persetujuan', 'buat_suara',
   'buka_preview', 'render_episode', 'cek_tugas', 'tutup_episode', 'ajukan_aset', 'ingat_cerita', 'panduan'];
 
+const [PEKERJA_UJI, PEKERJA_DIAM] = ['uji', 'diam'].map((x) => fileURLToPath(new URL(`fixtures/pekerja-${x}.mjs`, import.meta.url)));
+
 const akar = mkdtempSync(join(tmpdir(), 'Kisah Éka 東 '));
 const klien = new Set();
 after(async () => {
   for (const k of klien) await k.close();
+  // pekerja yang dimulai oleh diterima()
+  while (process.getActiveResourcesInfo().includes('ProcessWrap')) await jeda(50);
   rmSync(akar, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
 let n = 0;
@@ -32,16 +35,33 @@ async function sambung(cerita, server = UJI) {
   const k = new Client({ name: 'uji', version: '1' });
   await k.connect(new StdioClientTransport({ command: process.execPath, args: [server], env: lingkungan(cerita), cwd: tmpdir(), stderr: 'ignore' }));
   klien.add(k);
+  k.cerita = cerita;
   return k;
 }
-// Setiap jawaban di file test ini diperiksa: langkah_berikutnya ada, alatnya ada, dan contohnya lolos skema alat itu.
+const isiPemilik = (contoh) => ('kata_pemilik' in contoh ? { ...contoh, kata_pemilik: 'iya setuju' } : contoh);
+const dipantau = new Set();
+// Panggilan yang disarankan dijalankan sungguhan pada salinan cerita, jadi cerita yang diuji tidak berubah.
+async function diterima(cerita, l) {
+  const cermin = folderBaru();
+  const salin = () => cpSync(cerita, cermin, { recursive: true, force: true, filter: (f) => !/[\\/](lambat|kerja\.lock|\.mesin)$|\.tmp$/.test(f) });
+  // file bisa hilang selama pekerja masih menulis
+  for (let coba = 1; existsSync(cerita); coba++) { try { salin(); break; } catch (e) { if (coba > 20) throw e; await jeda(50); } }
+  process.env.STUDIO_CERITA = cermin;
+  const server = await import(`../mcp/server.mjs?${n}`);
+  Object.assign(server.pilihan, { pekerja: ['catat_persetujuan', 'contoh_gambar'].includes(l.alat) ? PEKERJA_UJI : PEKERJA_DIAM, tahan: 0 });
+  const r = await server.jawab(l.alat, isiPemilik(l.contoh));
+  assert.ok(!r.isError, `disarankan tetapi ditolak: ${JSON.stringify(l)}\n${r.content[0].text}`);
+}
+// Setiap jawaban di file test ini diperiksa: langkah_berikutnya ada, dan panggilan yang disarankan diterima.
 async function panggil(k, name, args = {}) {
   const r = await k.callTool({ name, arguments: args });
   const isi = JSON.parse(r.content[0].text), l = isi.langkah_berikutnya;
   assert.ok(l, `${name}: tanpa langkah_berikutnya`);
   assert.ok(NAMA.includes(l.alat) && l.pesan && 'tanya_pemilik' in l, JSON.stringify(l));
-  const cek = ALAT[l.alat].skema.safeParse(l.contoh);
-  assert.ok(cek.success, `contoh ${l.alat}: ${cek.error}`);
+  // dimatikan untuk cerita yang filenya rusak, dan saat test memanggil sendiri setiap saran
+  const pantau = l.alat === 'cek_tugas' && k.cerita + l.contoh.tugas;
+  if (!k.tanpaCermin && !dipantau.has(pantau)) await diterima(k.cerita, l);
+  if (pantau) dipantau.add(pantau);
   assert.equal(isi.ok, !r.isError);
   return { ...isi, l, gambar: r.content.find((c) => c.type === 'image') };
 }
@@ -92,7 +112,8 @@ test('tools/list memuat tepat 15 alat, juga saat dijalankan dari folder lain', a
   assert.ok(tools.every((t) => t.description.length > 40 && t.inputSchema.type === 'object'));
   // kata kunci yang ditolak sebagian penyedia model
   assert.doesNotMatch(JSON.stringify(tools), /9007199254740991/);
-  assert.doesNotMatch(JSON.stringify(tools), /"(\$schema|\$ref|propertyNames|exclusiveMinimum|const)"/);
+  assert.doesNotMatch(JSON.stringify(tools), /"(\$schema|\$ref|propertyNames|exclusiveMinimum|const|default|pattern|anyOf|additionalProperties)"/);
+  assert.ok(tools.every((t) => t.inputSchema.properties));
   assert.equal(k.getServerVersion().name, 'studio-animasi');
 });
 
@@ -117,13 +138,15 @@ test('setiap jawaban, termasuk kesalahan, memuat langkah_berikutnya', async () =
   assert.ok(!existsSync(join(f, 'serial.json')));
   await ditolak(/Alat "bikin_video" tidak ada.*render_episode/, k, 'bikin_video');
   const salah = await ditolak(/"foo" tidak dikenal.*episode/, k, 'buat_suara', { foo: 1 });
-  assert.equal(salah.l.alat, 'buat_suara');
+  // belum ada cerita, jadi buat_suara yang sudah dibetulkan pun ditolak
+  assert.equal(salah.l.alat, 'simpan_konsep');
   await ditolak(/"lokasi":"episode","pesan":"Harus berupa: angka/, k, 'buat_suara', { episode: 'satu' });
   await ditolak(/"lokasi":"kata_pemilik","pesan":"Wajib diisi: teks/, k, 'catat_persetujuan', { jenis: 'konsep' });
   await ditolak(/naskah\.adegan/, k, 'simpan_naskah', { naskah: { episode: 1, judul: 'x', akhir: { jenis: 'tuntas' } } });
   // serial rusak: tetap dijawab dan file tidak ditimpa
   mkdirSync(f, { recursive: true });
   writeFileSync(join(f, 'serial.json'), '{rusak');
+  k.tanpaCermin = true;
   for (const name of NAMA) await panggil(k, name);
   await ditolak(/serial\.json.*rusak/, k, 'status_serial');
   assert.equal(readFileSync(join(f, 'serial.json'), 'utf8'), '{rusak');
@@ -197,8 +220,7 @@ test('alur palsu konsep sampai tutup berhasil di folder berspasi', async () => {
   assert.equal((await buatSuara(k)).hasil.selesai.length, 9);
   assert.match((await berhasil(k, 'buat_suara')).pesan, /sudah lengkap/);
 
-  const studio = await berhasil(k, 'buka_preview', { studio: true });
-  assert.deepEqual([studio.url, studio.tugas], ['http://localhost:1/1', undefined]);
+  await ditolak(/"studio" tidak dikenal di sini\. Yang ada: episode/, k, 'buka_preview', { studio: true });
   const t0 = Date.now(), { tugas } = await berhasil(k, 'buka_preview');
   assert.ok(Date.now() - t0 < 2000);
   const pv = await tunggu(k, tugas);
@@ -378,4 +400,186 @@ test('ajukan_aset dan persetujuannya', async () => {
   assert.deepEqual(h.l.contoh.aset, { jenis: 'latar', id: 'warung' });
   assert.equal((await setuju(k, 'aset', { aset: { jenis: 'latar', id: 'warung' } })).id, 'warung@2');
   await ditolak(/"aset"/, k, 'catat_persetujuan', { jenis: 'aset', kata_pemilik: 'ya' });
+});
+
+test('Remotion Studio tidak pernah dijalankan: halamannya memuat isi .env dan terbuka di jaringan', () => {
+  const akarRepo = fileURLToPath(new URL('../', import.meta.url));
+  const file = ['mcp', 'library', 'scripts', 'engines', 'panduan'].flatMap((d) => readdirSync(join(akarRepo, d), { recursive: true }).map((f) => join(akarRepo, d, f))).filter((f) => /\.(m?js|jsx|py|md|cmd|ps1|sh)$/.test(f));
+  assert.ok(file.length > 40);
+  for (const f of [...file, join(akarRepo, 'install.mjs')]) assert.doesNotMatch(readFileSync(f, 'utf8'), /remotion[ -]studio|@remotion\/studio|bukaStudio|remotion-cli(?!\.js'\), 'browser', 'ensure')/i, f);
+  assert.doesNotMatch(JSON.stringify(JSON.parse(readFileSync(join(akarRepo, 'package.json'), 'utf8')).scripts), /remotion/);
+});
+
+test('suara yang berubah sesudah preview: diarahkan ke buat_suara, bukan ditolak berulang-ulang', async () => {
+  const f = folderBaru(), k = await sambung(f), rekaman = join(f, 'episodes', 'EP001', 'suara', 'rekaman.json');
+  await siapNaskah(k);
+  await sampaiPreview(k, 1, 2);
+  // sama dengan model atau profil suara yang berganti lewat pembaruan repo
+  const asli = readFileSync(rekaman, 'utf8'), lama = JSON.parse(asli);
+  lama['a01-s01'].model = 'model_lama';
+  writeFileSync(rekaman, JSON.stringify(lama));
+  assert.equal((await berhasil(k, 'status_serial')).l.alat, 'buat_suara');
+  assert.equal((await ditolak(/Suara belum lengkap/, k, 'catat_persetujuan', { jenis: 'preview', kata_pemilik: 'ya' })).l.alat, 'buat_suara');
+  writeFileSync(rekaman, asli);
+  assert.equal((await setuju(k, 'preview')).l.alat, 'render_episode');
+  writeFileSync(rekaman, JSON.stringify(lama));
+  assert.equal((await ditolak(/Suara belum lengkap/, k, 'render_episode')).l.alat, 'buat_suara');
+  await buatSuara(k);
+  assert.equal((await berhasil(k, 'status_serial')).l.alat, 'buka_preview');
+});
+
+test('tugas yang gagal: sebab dan pilihannya ditanyakan ke pemilik, dan tidak disuruh mencoba ketiga kali', async () => {
+  const f = folderBaru(), k = await sambung(f);
+  await siapNaskah(k);
+  await berhasil(k, 'simpan_naskah', { naskah: naskah(1, 2) });
+  await setuju(k, 'naskah');
+  for (const [galat, tanya, alat] of [
+    ['ApiError: quota_exceeded', /habis.*kuota bulan baru.*kredit.*pendek/is, 'buat_suara'],
+    ['ApiError: missing_permissions', /Text to Speech/, 'buat_suara'],
+    ['ApiError: invalid_api_key', /ELEVENLABS_API_KEY.*\.env/s, 'buat_suara'],
+    ['ApiError: voice_not_found', /Narator.*voice_id/s, 'atur_pemain'],
+  ]) {
+    writeFileSync(join(f, 'galat'), galat);
+    const satu = await buatSuara(k);
+    assert.equal(satu.status, 'gagal');
+    assert.match(satu.l.tanya_pemilik, tanya);
+    assert.equal(satu.l.alat, alat);
+    // juga terlihat di percakapan baru
+    assert.deepEqual((await berhasil(k, 'status_serial')).l, satu.l);
+    const dua = await buatSuara(k);
+    assert.match(dua.l.tanya_pemilik, tanya);
+    assert.equal(dua.l.alat, alat === 'atur_pemain' ? alat : 'status_serial');
+    assert.match(dua.l.pesan, /dua kali/);
+  }
+  rmSync(join(f, 'galat'));
+  assert.equal((await buatSuara(k)).l.alat, 'buka_preview');
+  writeFileSync(join(f, 'rusak'), '');
+  const gagal = async () => (await tunggu(k, (await berhasil(k, 'buka_preview')).tugas)).l;
+  const satu = await gagal(), dua = await gagal();
+  assert.deepEqual([satu.alat, dua.alat], ['buka_preview', 'status_serial']);
+  assert.match(satu.tanya_pemilik, /Browser crashed.*sekali lagi/s);
+  assert.match(dua.tanya_pemilik, /Browser crashed.*ruang disk/s);
+  // isi yang diubah pemilik menghapus kegagalan lama
+  await berhasil(k, 'simpan_naskah', { naskah: naskah(1, 2, (sb) => { sb.adegan[0].shot[0].gerak_kamera = 'tetap'; }) });
+  assert.equal((await setuju(k, 'naskah')).l.alat, 'buka_preview');
+});
+
+test('setiap permintaan persetujuan menyebut alat untuk mengubah', async () => {
+  const k = await sambung(folderBaru()), l = {};
+  l.konsep = (await berhasil(k, 'simpan_konsep', { judul: 'A', jumlahEpisode: 1, garisBesar: ['a'] })).l;
+  await setuju(k, 'konsep');
+  l.gaya = (await berhasil(k, 'simpan_konsep', { gaya: { subtitle_warna: 'biru' } })).l;
+  await setuju(k, 'gaya');
+  l.pemain = (await berhasil(k, 'atur_pemain', { pemain: [{ id: 'bimo' }, { id: 'raka' }, { id: 'nek-ipah' }, { id: 'narrator' }] })).l;
+  await setuju(k, 'pemain');
+  l.preview = (await sampaiPreview(k, 1, 1)).l;
+  l.naskah = (await berhasil(k, 'simpan_naskah', { naskah: naskah(1, 1, (sb) => { sb.judul = 'Lain'; }) })).l;
+  for (const [jenis, alat] of Object.entries({ konsep: /simpan_konsep/, gaya: /simpan_konsep "gaya"/, pemain: /atur_pemain/, naskah: /simpan_naskah/, preview: /simpan_naskah.*buat_suara.*"ulang"/ })) {
+    assert.deepEqual([l[jenis].alat, l[jenis].contoh.jenis], ['catat_persetujuan', jenis]);
+    assert.match(l[jenis].pesan.split('Bila pemilik ingin mengubah')[1] ?? '', alat, jenis);
+  }
+});
+
+test('merekam ulang satu baris lewat konfirmasi biaya yang sama', async () => {
+  const f = folderBaru(), k = await sambung(f), wav = join(f, 'episodes', 'EP001', 'suara', 'a01-s02.wav');
+  await siapNaskah(k);
+  await sampaiPreview(k, 1, 2);
+  const lengkap = await berhasil(k, 'buat_suara');
+  assert.ok(lengkap.baris.some((b) => b.id === 'a01-s02' && b.nama && b.teks) && /"ulang"/.test(lengkap.pesan));
+  await ditolak(/Baris "x9" tidak ada.*a01-s02/, k, 'buat_suara', { ulang: ['x9'] });
+  const rencana = await berhasil(k, 'buat_suara', { ulang: ['a01-s02'] });
+  assert.equal(rencana.tugas, undefined);
+  assert.deepEqual(rencana.baris.map((b) => b.id), ['a01-s02']);
+  assert.deepEqual(rencana.l.contoh, { episode: 1, ulang: ['a01-s02'], konfirmasi_huruf: rencana.huruf });
+  // gagal: rekaman dan preview lama tetap bisa dipakai
+  const awal = statSync(wav).mtimeMs;
+  writeFileSync(join(f, 'kuota'), '0');
+  const gagal = await tunggu(k, (await berhasil(k, 'buat_suara', rencana.l.contoh)).tugas);
+  assert.deepEqual([gagal.status, statSync(wav).mtimeMs, gagal.l.contoh], ['gagal', awal, { episode: 1, ulang: ['a01-s02'] }]);
+  assert.match(gagal.l.pesan, /Rekaman lama tetap dipakai.*catat_persetujuan/s);
+  rmSync(join(f, 'kuota'));
+  const jadi = await tunggu(k, (await berhasil(k, 'buat_suara', rencana.l.contoh)).tugas);
+  assert.deepEqual([jadi.hasil.selesai, jadi.l.alat], [['a01-s02'], 'buka_preview']);
+  assert.ok(statSync(wav).mtimeMs > awal);
+});
+
+test('mengikuti langkah_berikutnya saja sampai tamat: pemilik menolak, tugas gagal, server dijalankan ulang', async () => {
+  const f = folderBaru(), sudah = new Set(), sekali = (x) => !sudah.has(x) && sudah.add(x);
+  let k = await sambung(f), h = await berhasil(k, 'status_serial'), ganti = false;
+  k.tanpaCermin = true;
+  mkdirSync(f);
+  writeFileSync(join(f, 'kuota'), '3');
+  const jejak = [];
+  while (!/menambah episode/.test(h.l.tanya_pemilik)) {
+    assert.ok(jejak.length < 150, jejak.slice(-10).join(' '));
+    let { alat, contoh: isi, pesan } = h.l;
+    // dijalankan ulang di antara langkah, dan sekali di tengah preview
+    if (alat === 'cek_tugas' ? /^preview/.test(isi.tugas) && sekali('preview terputus') : jejak.length % 6 === 5) { await k.close(); k = await sambung(f); k.tanpaCermin = true; }
+    if (isi.jumlahEpisode) isi = { ...isi, jumlahEpisode: 2, garisBesar: isi.garisBesar.slice(0, 2) };
+    if (alat === 'simpan_naskah') isi = { naskah: naskah(isi.naskah.episode, isi.naskah.akhir.jenis === 'tuntas' ? isi.naskah.episode : 9, (sb) => { if (ganti) sb.adegan[0].shot[0].dialog.teks = 'Sore itu dompet Bimo hilang lagi.'; }) };
+    if (alat === 'catat_persetujuan' && isi.jenis === 'naskah' && sekali('tolak naskah')) {
+      assert.match(pesan, /simpan_naskah/);
+      ganti = true;
+      [alat, isi] = ['simpan_naskah', { naskah: naskah(1, 9, (sb) => { sb.adegan[0].shot[0].dialog.teks = 'Sore itu dompet Bimo hilang lagi.'; }) }];
+    } else if (alat === 'catat_persetujuan' && isi.jenis === 'preview' && sekali('tolak suara')) {
+      assert.match(pesan, /buat_suara/);
+      [alat, isi] = ['buat_suara', { ulang: ['a01-s02'] }];
+    } else if (alat === 'status_serial' && sekali('kuota diisi')) {
+      assert.match(h.l.tanya_pemilik, /habis/);
+      rmSync(join(f, 'kuota'));
+      [alat, isi] = ['buat_suara', {}];
+    }
+    jejak.push(alat);
+    h = await berhasil(k, alat, isiPemilik(isi));
+  }
+  assert.deepEqual([...sudah], ['tolak naskah', 'kuota diisi', 'preview terputus', 'tolak suara']);
+  assert.equal(jejak.filter((a) => a === 'tutup_episode').length, 2);
+  assert.ok(jejak.includes('ingat_cerita'));
+});
+
+test('komputer baru bangun dari tidur: pekerja yang masih hidup tidak dianggap mati', async () => {
+  const f = folderBaru(), k = await sambung(f), dulu = new Date(Date.now() - 600_000);
+  await siapNaskah(k);
+  await sampaiPreview(k, 1, 2);
+  writeFileSync(join(f, 'lambat'), '');
+  const { tugas } = await berhasil(k, 'buka_preview'), file = join(f, 'episodes', 'EP001', 'tugas', `${tugas}.json`);
+  for (let i = 0; i < 5; i++) {
+    utimesSync(file, dulu, dulu);
+    assert.equal((await berhasil(k, 'cek_tugas', { tugas })).status, 'jalan');
+  }
+  rmSync(join(f, 'lambat'));
+  assert.equal((await tunggu(k, tugas)).status, 'selesai');
+  // nomor proses yang sudah dipakai program lain: denyutnya tidak pernah kembali
+  const mati = 'preview-ep1-zzz', palsu = join(f, 'episodes', 'EP001', 'tugas', `${mati}.json`);
+  writeFileSync(palsu, JSON.stringify({ id: mati, jenis: 'preview', ep: 1, pid: process.pid, status: 'jalan', persen: 40, mulai: new Date().toISOString() }));
+  utimesSync(palsu, dulu, dulu);
+  // di salinannya proses itu baru mulai diamati, jadi langkahnya diperiksa di sini saja
+  k.tanpaCermin = true;
+  assert.equal((await tunggu(k, mati)).status, 'gagal');
+});
+
+test('persetujuan yang sudah tersimpan tidak dilaporkan gagal bila catatannya tidak bisa ditulis', async () => {
+  const f = folderBaru(), k = await sambung(f);
+  await berhasil(k, 'simpan_konsep', { judul: 'A', jumlahEpisode: 1, garisBesar: ['a'] });
+  mkdirSync(join(f, 'persetujuan.jsonl'));
+  const h = await setuju(k, 'konsep');
+  assert.match(h.peringatan[0], /persetujuan\.jsonl/);
+  assert.equal(h.l.alat, 'simpan_konsep');
+});
+
+test('id contoh pertanyaan tidak bentrok, dan isi per tokoh dikirim sebagai daftar', async () => {
+  const f = folderBaru(), k = await sambung(f);
+  await siapNaskah(k, 3);
+  await sampaiPreview(k, 1, 3);
+  await setuju(k, 'preview');
+  await tunggu(k, (await berhasil(k, 'render_episode')).tugas);
+  const catatan = { ringkasan: 'x', kejadian: [{ adegan: 'a01', isi: 'y' }], gantungBaru: [{ id: 'g2', pertanyaan: 'Siapa?', rencanaEpisode: 2 }] };
+  await ditolak(/"bimo" tercantum dua kali/, k, 'tutup_episode', { ...catatan, keadaanTokoh: [{ id: 'bimo', isi: 'takut' }, { id: 'bimo', isi: 'berani' }] });
+  await berhasil(k, 'tutup_episode', { ...catatan, faktaTokoh: [{ id: 'bimo', isi: ['ceroboh'] }], keadaanTokoh: [{ id: 'bimo', isi: 'takut' }] });
+  const h = await berhasil(k, 'ingat_cerita');
+  assert.deepEqual([h.faktaTokoh, h.keadaanTokoh], [{ bimo: ['ceroboh'] }, { bimo: 'takut' }]);
+  await sampaiPreview(k, 2, 3);
+  await setuju(k, 'preview');
+  // contoh "g2" sudah dipakai; panggil() membuktikan contoh yang baru diterima
+  assert.deepEqual((await tunggu(k, (await berhasil(k, 'render_episode')).tugas)).l.contoh.gantungBaru.map((g) => g.id), ['g1']);
 });

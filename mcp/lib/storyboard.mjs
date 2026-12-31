@@ -24,7 +24,7 @@ export const bentuk = z.strictObject({
   latar_default: nama.optional(),
   adegan: z.array(z.strictObject({
     // id dipakai sebagai nama file suara
-    id: z.string().regex(/^[a-z0-9-]+$/, { error: 'Id adegan hanya boleh huruf kecil, angka, dan "-"' }),
+    id: z.string().regex(/^[a-z0-9-]+$/, { error: 'Id adegan hanya boleh huruf kecil, angka, dan "-"' }).describe('Huruf kecil, angka, dan "-", misalnya a01'),
     latar: nama.optional(),
     suasana: nama.optional(),
     musik: nama.optional(),
