@@ -46,6 +46,8 @@ Kode keluar 1 berarti belum lengkap: baca baris `GAGAL`.
 
 Setelah itu minta pemilik mengisi `ELEVENLABS_API_KEY` di `.env` sendiri (izin kunci: Text to Speech dan Voices: Read; Voices: Write hanya untuk menambah suara dari Voice Library). Lalu agy atau Claude Code dibuka **di folder clone**, folder itu dipercaya (trust), dan server `studio-animasi` disetujui bila ditanya.
 
+Jangan pernah menjalankan `npx remotion studio` atau server pratinjau Remotion lain: isi `.env` bisa dibaca dari jaringan. Preview hanya lewat alat `buka_preview`.
+
 ## 4. Memperbarui
 
 Tutup agy dan Claude Code yang membuka folder ini, lalu `git pull` dan `node install.mjs`. `npm ci` menghapus `node_modules`, termasuk browser Remotion, jadi keduanya diunduh ulang.

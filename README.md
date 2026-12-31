@@ -47,11 +47,11 @@ Jangan pernah menempelkan kunci ke chat, dan jangan mengirim file `.env` ke siap
 | Perintah | Gunanya | Kapan |
 |---|---|---|
 | `/ide-cerita` | Wawancara, 3 pilihan premis, garis besar semua episode | Sekali per cerita |
-| `/pilih-gaya` | Latar, warna, dan gaya subtitle | Sekali per cerita |
+| `/pilih-gaya` | Warna dan ukuran subtitle, suasana cahaya | Sekali per cerita |
 | `/pilih-pemain` | Tokoh dan suaranya | Sekali per cerita |
 | `/buat-episode` | Naskah, suara, preview, video jadi | Per episode |
 | `/lanjut` | Melanjutkan ke episode berikutnya | Harian |
-| `/tambah-aset` | Latar, barang, atau gerakan baru | Bila perlu |
+| `/tambah-aset` | Latar, barang, gerakan, atau tokoh baru | Bila perlu |
 
 ## Cara persetujuan
 
@@ -67,11 +67,13 @@ Kalau sesuatu yang sudah disetujui diubah, persetujuannya gugur dan Anda ditanya
 - Preview (kecil): `cerita/episodes/EP001/preview.mp4`
 - Video jadi: `cerita/episodes/EP001/<judul-episode>.mp4`
 
+Jangan menjalankan `npx remotion studio` atau server pratinjau lain di folder ini: file `.env` yang berisi kunci API bisa dibaca dari jaringan yang sama. Preview cukup lewat AI.
+
 Episode 2 ada di `EP002`, dan seterusnya. Folder `cerita/` **tidak ikut diunggah ke GitHub**, jadi salin sendiri folder itu bila ingin cadangan.
 
 ## Biaya
 
-Suara dihitung per huruf: 1 huruf = 1 kredit ElevenLabs. Satu episode memakai sekitar **800 sampai 1.000 kredit**. Paket Creator berisi 121.000 kredit per bulan. Baris yang tidak berubah tidak dibuat ulang. Sebelum membuat suara, AI memberi tahu jumlah hurufnya.
+Suara dihitung per huruf: 1 huruf = 1 kredit ElevenLabs. Satu episode memakai sekitar **900 sampai 1.200 kredit** (tanda emosi untuk suara ikut dihitung). Paket Creator berisi 121.000 kredit per bulan. Baris yang tidak berubah tidak dibuat ulang. Sebelum membuat suara, AI memberi tahu jumlah hurufnya dan menunggu izin Anda. Setiap rekam ulang juga memakai kredit dan ditanyakan lagi.
 
 Gambar dan video dibuat di komputer Anda sendiri, tanpa biaya API.
 
