@@ -142,13 +142,13 @@ async function ambilKunci(folder, id, signal, sedangAntre) {
       writeFileSync(fileKunci(folder), JSON.stringify({ pid: process.pid, id }), { flag: 'wx' });
       // dua penunggu yang bersamaan membuang kunci basi bisa saling menghapus, jadi kepemilikan dicek lagi
       await jeda(100);
-      if (isiKunci(folder)?.id === id) return;
     } catch (e) {
       // Windows: EPERM sesaat selama kunci lama dihapus
       if (e.code !== 'EEXIST' && ++aneh > 20) throw e;
     }
-    sedangAntre();
     const isi = isiKunci(folder);
+    if (isi?.id === id) return;
+    sedangAntre();
     // isi kosong = pemiliknya sedang menulis, kecuali sudah lama
     if (!hidup(isi?.pid ?? process.pid, fileKunci(folder))) rmSync(fileKunci(folder), { force: true });
   }
@@ -181,7 +181,7 @@ export async function pekerja(ganti = {}) {
     if (jenis !== 'studio') {
       await ambilKunci(folder, id, signal, () => { if (ep && !status.antre) coba(() => catat({ antre: true, pesan: 'Menunggu giliran: pekerjaan lain masih berjalan.' })); });
       punyaKunci = true;
-      if (ep && status.antre) catat({ antre: undefined, pesan: undefined });
+      if (ep && status.antre) coba(() => catat({ antre: undefined, pesan: undefined }));
     }
     const hasil = await KERJA[jenis]({ ...MESIN, ...ganti }, t, { maju, signal });
     catat({ status: 'selesai', persen: 100, hasil });
