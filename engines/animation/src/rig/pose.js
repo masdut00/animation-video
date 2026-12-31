@@ -151,19 +151,23 @@ function tempatPeluk(orang, aksi, a, dari) {
   if (aku.postur) return null;
   const hadapi = (lawan, tempat) => ({ lawan, hadap: Math.sign(tempat.x - dari.x) || 1 });
   // sudah dipeluk: cukup berdiri di depan pemeluknya, yang mungkin sudah melangkah ke sini
-  const [pemeluk] = [...orang].find(([, o]) => o.peluk?.lawan === a.karakter) ?? [];
+  const pemelukDari = (siapa) => [...orang].find(([, o]) => o.peluk?.lawan === siapa)?.[0], pemeluk = pemelukDari(a.karakter);
   if (pemeluk) {
     const di = tujuanAkhir(orang.get(pemeluk)), h = hadapi(pemeluk, di);
     return { ...h, ke: { x: di.x - h.hadap * RAPAT, z: di.z - 0.04 } };
   }
   const ikut = (k) => !orang.get(k).peluk && aksi.some((b) => b.karakter === k && b.gerakan === 'memeluk' && b.t >= a.t && b.t < a.t + 1);
   const [calon] = [...orang].filter(([k, o]) => k !== a.karakter && !o.postur)
-    .map(([k, o]) => ({ k, di: tujuanAkhir(o), ikut: ikut(k) })).map((c) => ({ ...c, jauh: jauhnya(c.di, dari) }))
+    // jangkauan diukur dari tempat asal lawan sebelum ia melangkah untuk memeluk, sama dengan pemeriksa storyboard
+    .map(([k, o]) => ({ k, di: tujuanAkhir(o), ikut: ikut(k), jauh: jauhnya(o.peluk?.asal ?? tujuanAkhir(o), dari) }))
     .filter(({ di, jauh }) => di.lapisan === 'tengah' && jauh <= JANGKAUAN)
     .sort((p, q) => q.ikut - p.ikut || p.jauh - q.jauh);
   if (!calon || dari.lapisan !== 'tengah') return null;
-  const { k, di, ikut: balas } = calon, h = hadapi(k, di);
-  return { ...h, ke: balas
+  const { k } = calon;
+  // lawan yang sudah dipeluk orang lain akan membalas pemeluknya, bukan datang ke tengah
+  const balasLain = calon.ikut && pemelukDari(k) && tempatPeluk(orang, aksi, { karakter: k }, calon.di).ke;
+  const di = balasLain || calon.di, h = hadapi(k, di);
+  return { ...h, ke: calon.ikut && !balasLain
     ? { x: (dari.x + di.x) / 2 - (h.hadap * RAPAT) / 2, z: (dari.z + di.z) / 2 + 0.04 }
     : { x: di.x - h.hadap * RAPAT, z: di.z + 0.04 } };
 }

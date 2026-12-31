@@ -83,12 +83,23 @@ test('memeluk hanya diterima bila ada lawan yang terjangkau', () => {
   ditolak([0, 0], /tidak ada tokoh lain/i, ['kiri'], [[peluk]]);
   ditolak([0, 0], /di balik benda.*"tengah"/, ['tiang', 'kiri'], [[peluk]]);
   ditolak([0, 0], /di balik benda/, ['kiri', 'sofa-kanan'], [[peluk]], 'ruang-tamu');
+  // yang duduk di balik benda atau terlalu jauh langsung disuruh berjalan; berjalan sudah mengakhiri duduknya
+  const duduk = ['raka', 'duduk'], jalanKe = (p) => [['raka', 'jalan', ke(p)]];
+  ditolak([1, 0], /di balik benda.*Jalankan "raka" dulu ke posisi "tengah", lalu/, ['kiri', 'sofa-kanan'], [[duduk], [peluk]], 'ruang-tamu');
+  boleh(['kiri', 'sofa-kanan'], [[duduk], jalanKe('tengah'), [peluk]], 'ruang-tamu');
+  ditolak([1, 0], /terlalu jauh.*Jalankan "raka" dulu ke posisi "tengah", lalu/, ['kiri', 'kanan'], [[duduk], [peluk]]);
+  // keduanya duduk: yang tidak berjalan disuruh berdiri dalam pesan yang sama
+  ditolak([1, 0], /Jalankan "bimo" dulu.*"raka" gerakan "berdiri"/, ['kiri', 'kanan'], [[duduk, ['bimo', 'duduk']], [peluk]]);
   // sikap duduk, motor, dan jatuh bertahan sampai berdiri atau berpindah
   for (const g of ['duduk', 'naik-motor', 'jatuh']) {
     ditolak([1, 0], /"raka".*berdiri/, ['kiri', 'tengah'], [[['raka', g]], [peluk]]);
     ditolak([1, 0], /"bimo".*berdiri/, ['kiri', 'tengah'], [[['bimo', g]], [peluk]]);
     boleh(['kiri', 'tengah'], [[['raka', g]], [['raka', 'berdiri']], [peluk]]);
     boleh(['kiri', 'kanan'], [[['raka', g]], [['raka', 'lari', ke('tengah')]], [peluk]]);
+    // lawan yang duduk selagi dipeluk ditolak seperti lawan yang pergi
+    ditolak([1, 0], new RegExp(`"raka".*"${g}" selagi.*"bimo"`), ['kiri', 'tengah'], [[peluk], [['raka', g]]]);
+    boleh(['kiri', 'tengah'], [[peluk], [['raka', g], ['bimo', 'diam']]]);
+    boleh(['kiri', 'tengah'], [[peluk], [['bimo', g]]]);
   }
   // masih di jalan saat pelukan mulai, di shot yang sama atau menyeberang ke shot berikutnya
   ditolak([0, 1], /masih berjalan/, ['kiri', 'kanan'], [[['raka', 'jalan', ke('tengah')], peluk]]);

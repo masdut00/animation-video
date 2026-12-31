@@ -72,8 +72,8 @@ function jarak(a, b) {
   return baris[b.length];
 }
 
-// Memeluk butuh lawan yang terjangkau dan berdiri diam, dan lawan itu tidak pergi selama dipeluk; aturannya sama dengan
-// tempatPeluk di rig/pose.js. gerak = aksi bergerakan seadegan: { t, sampai, siapa, gerakan, ke, lokasi }, waktu dalam detik.
+// Memeluk butuh lawan yang terjangkau dan berdiri diam, dan lawan itu tidak pergi atau duduk selama dipeluk; aturannya
+// sama dengan tempatPeluk di rig/pose.js. gerak = aksi bergerakan seadegan: { t, sampai, siapa, gerakan, ke, lokasi }, waktu dalam detik.
 function cekPeluk(gerak, pemain, latar, katalog, salah) {
   const { titik } = latar, pisah = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
   if ([...pemain.map((p) => p.posisi), ...gerak.flatMap((g) => g.ke ?? [])].some((p) => !Object.hasOwn(titik, p))) return;
@@ -82,23 +82,26 @@ function cekPeluk(gerak, pemain, latar, katalog, salah) {
   const bentrok = (p, q) => p === q || titik[p].menutupi?.includes(q) || titik[q].menutupi?.includes(p);
   const urut = gerak.filter((g) => orang.has(g.siapa)).sort((a, b) => a.t - b.t);
 
-  // satu langkah yang membuat a dan b saling terjangkau, tanpa menempati atau menutupi posisi orang lain
+  const bangun = (k) => `Beri "${k}" gerakan "berdiri" dulu.`;
+  // satu langkah yang membuat a dan b saling terjangkau, tanpa menempati atau menutupi posisi orang lain;
+  // yang sedang duduk didahulukan, karena berjalan sekaligus mengakhiri duduknya
   const saran = (a, b) => {
-    for (const [siapa, diam] of [[a, b], [b, a]]) {
+    for (const [siapa, diam] of orang.get(b).postur && !orang.get(a).postur ? [[b, a], [a, b]] : [[a, b], [b, a]]) {
       const p = orang.get(diam).di, lain = [...orang].filter(([k]) => k !== siapa).map(([, o]) => o.di);
       const ke = depan(p) && Object.keys(titik).filter((q) => depan(q) && dekat(p, q) && !lain.some((r) => bentrok(q, r)));
-      if (ke?.length) return `Jalankan "${siapa}" dulu ke posisi ${ke.map((q) => `"${q}"`).join(' atau ')}, lalu mulai memeluk di shot berikutnya.`;
+      if (ke?.length) return `Jalankan "${siapa}" dulu ke posisi ${ke.map((q) => `"${q}"`).join(' atau ')}, lalu mulai memeluk di shot berikutnya.${orang.get(diam).postur ? ` ${bangun(diam)}` : ''}`;
     }
     return `Jalankan "${a}" dan "${b}" dulu ke dua posisi yang bersebelahan di depan, misalnya "kiri" dan "tengah".`;
   };
   const halangan = (a, b, t) => {
     const p = orang.get(a), q = orang.get(b);
+    for (const [k, o] of [[a, p], [b, q]]) if (!depan(o.di)) return `"${k}" berada di balik benda, di posisi "${o.di}". ${saran(a, b)}`;
+    if (!dekat(p.di, q.di)) return `"${a}" di "${p.di}" terlalu jauh dari "${b}" di "${q.di}". ${saran(a, b)}`;
     for (const [k, o] of [[a, p], [b, q]]) {
-      if (o.postur) return `"${k}" masih dalam gerakan "${o.postur}". Beri "${k}" gerakan "berdiri" dulu.`;
+      if (o.postur) return `"${k}" masih dalam gerakan "${o.postur}". ${bangun(k)}`;
       if (o.tiba > t) return `"${k}" masih berjalan. Mulai memeluk di shot berikutnya, sesudah "${k}" sampai.`;
     }
-    for (const [k, o] of [[a, p], [b, q]]) if (!depan(o.di)) return `"${k}" berada di balik benda, di posisi "${o.di}". ${saran(a, b)}`;
-    return dekat(p.di, q.di) ? null : `"${a}" di "${p.di}" terlalu jauh dari "${b}" di "${q.di}". ${saran(a, b)}`;
+    return null;
   };
 
   for (const g of urut) {
@@ -115,12 +118,14 @@ function cekPeluk(gerak, pemain, latar, katalog, salah) {
     o.lawan = null;
     if (info.postur) o.postur = g.gerakan;
     else if (info.butuhPosisi || g.gerakan === 'berdiri') o.postur = null;
-    if (!info.butuhPosisi || !g.ke) continue;
+    const pindah = info.butuhPosisi && g.ke;
+    if (!pindah && !info.postur) continue;
     const pemeluk = [...orang].find(([k, x]) => x.lawan === g.siapa && !urut.some((y) => y.siapa === k && y.t === g.t && y.gerakan !== 'memeluk'));
     if (pemeluk) {
-      salah(g.lokasi, `"${g.siapa}" pergi selagi masih dipeluk "${pemeluk[0]}". Beri "${pemeluk[0]}" gerakan lain paling lambat pada saat yang sama, misalnya "diam".`);
+      salah(g.lokasi, `"${g.siapa}" ${pindah ? 'pergi' : `memakai gerakan "${g.gerakan}"`} selagi masih dipeluk "${pemeluk[0]}". Beri "${pemeluk[0]}" gerakan lain paling lambat pada saat yang sama, misalnya "diam".`);
       pemeluk[1].lawan = null;
     }
+    if (!pindah) continue;
     const rute = [titik[o.di], titik[o.di].lewat, titik[g.ke].lewat, titik[g.ke]].filter(Boolean);
     // shortcut: lari dihitung selambat jalan, jadi pelukan di shot yang sama bisa ditolak padahal pelarinya sudah sampai
     o.tiba = g.t + lamaJalan(rute.slice(1).reduce((n, p, i) => n + pisah(p, rute[i]), 0), g.sampai - g.t, jalan.pindah);

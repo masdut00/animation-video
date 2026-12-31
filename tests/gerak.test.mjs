@@ -241,6 +241,16 @@ test('memeluk memilih orang dan tempat yang benar', () => {
       assert.ok(Math.abs(q.x - p.x - 2.8) < 0.01 && r.x === -2.8, `${ta}/${tb}: ${p.x} dan ${q.x}`);
       assert.ok(p.hadap === 1 && q.hadap === -1, 'berhadapan');
     }
+    // kiri, tengah, kanan di ruang-tamu: c memeluk b yang sudah melangkah menjauh untuk memeluk a
+    const rantai = panggung({ look: a, x: -3.3, z: 0.4 }, { look: b, x: 0.4, z: 0.4, hadap: -1, aksi: peluk(0.5) }, { look: c, x: 4.2, z: 0.3, hadap: -1, aksi: peluk(3.5) });
+    const [kiri, tengah, kanan] = [a, b, c].map((l) => poseAt(rantai, l.id, 7, l).x);
+    assert.ok(Math.abs(tengah - kiri - 2.8) < 0.01 && Math.abs(kanan - tengah - 2.8) < 0.01, `berantai: ${kiri}, ${tengah}, ${kanan}`);
+    // bertiga serentak: urutan pemain tidak boleh menyisakan celah
+    for (const urutan of [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]) {
+      const orang = [a, b, c].map((look, i) => ({ look, x: [-3.3, 0.4, 4.2][i], aksi: peluk(0.5) }));
+      const tl = panggung(...urutan.map((i) => orang[i])), x = [a, b, c].map((l) => poseAt(tl, l.id, 5, l).x);
+      assert.ok(Math.abs(x[1] - x[0] - 2.8) < 0.01 && Math.abs(x[2] - x[1] - 2.8) < 0.01, `serentak ${urutan}: ${x}`);
+    }
     // memeluk lalu pergi ke balik benda di shot yang sama: selama memeluk tetap di depan
     const pamit = panggung({ look: a, posisiBerikut: { x: -7, z: -1.6, lapisan: 'belakang-benda' }, aksi: [...peluk(0.5), { t: 4, gerakan: 'jalan', ke: { x: -7, z: -1.6 } }] }, { look: b, x: 3.3, hadap: -1 });
     assert.deepEqual([2, 8.9].map((t) => poseAt(pamit, a.id, t, a).lapisan), ['tengah', 'belakang-benda']);
