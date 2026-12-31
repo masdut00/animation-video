@@ -9,7 +9,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { CallToolRequestSchema, GetPromptRequestSchema, ListPromptsRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 import { loadCatalog } from '../library/catalog.mjs';
-import { PEKERJA, bacaTugas, bukaStudio, dijalankanLangsung, kerjakan, sedangJalan } from './lib/jobs.mjs';
+import { PEKERJA, bacaTugas, bukaStudio, dijalankanLangsung, kerjakan, mulaiTugas, semuaTugas } from './lib/jobs.mjs';
 import { CATATAN, KONSEP, approve, cariIngatan, closeEpisode, fileFinal, folderEpisode, bacaJson, ingatan, namaTokoh, nextStep, openSeries, requireApproved, saveConcept, saveScript, setCast, tulisJson } from './lib/series.mjs';
 import { EFEK, EMOSI, GAYA as GAYA_SUARA, bentuk as NASKAH } from './lib/storyboard.mjs';
 import { UKURAN_SUBTITLE, WARNA_SUBTITLE, buildTimeline, idBaris } from './lib/timeline.mjs';
@@ -19,12 +19,13 @@ import { readWav } from './lib/wav.mjs';
 const AKAR = fileURLToPath(new URL('../', import.meta.url));
 const FOLDER = resolve(AKAR, process.env.STUDIO_CERITA || 'cerita');
 const PANDUAN = join(AKAR, 'panduan');
-// klien MCP umumnya menyerah sesudah 60 detik
-const BATAS_TUNGGU = 45_000;
-const pilihan = { pekerja: PEKERJA, tahan: 20_000 };
+// batas: klien MCP umumnya menyerah sesudah 60 detik
+const pilihan = { pekerja: PEKERJA, tahan: 20_000, batas: 45_000 };
 
 // ---------- keadaan cerita ----------
 const terbuka = (s) => (s?.episode.length ?? 0) + 1;
+// folder episode tempat tugas dicatat; aset boleh dibuat sebelum ada cerita dan sesudah episode terakhir
+const epTugas = (s) => Math.min(terbuka(s), s?.jumlahEpisode ?? 1);
 const fileNaskah = (ep) => join(folderEpisode(FOLDER, ep), 'storyboard.json');
 const fileDibaca = (ep) => join(folderEpisode(FOLDER, ep), 'ingatan-dibaca.json');
 const belumIngat = (ep) => ep > 1 && !existsSync(fileDibaca(ep));
@@ -47,6 +48,11 @@ function cekPilihan(apa, id, daftar) {
   if (!semua.includes(id)) throw galat(`${apa} "${id}" tidak ada. Pilihan: ${semua.join(', ')}.`, { ulang: true });
 }
 const semuaSuasana = (catalog) => [...new Set([...catalog.latar.values()].flatMap((l) => l.suasana))];
+// pilihan baru di atas pilihan yang tersimpan, supaya mengganti satu hal tidak menghapus yang lain
+function gabungGaya(s, baru, catalog) {
+  if (baru?.suasana) cekPilihan('Suasana', baru.suasana, semuaSuasana(catalog));
+  return { ...(s?.gaya && typeof s.gaya === 'object' && s.gaya), ...baru };
+}
 const tampil = (catalog) => [...catalog.karakter.values()].filter((k) => !k.hanyaSuara).map((k) => k.id);
 
 function rencanaSuara(ep) {
@@ -96,10 +102,11 @@ function langkahCerita() {
     default: return arah('simpan_konsep', pesan, { contoh: { jumlahEpisode: ep + 1, garisBesar: [...s.garisBesar.slice(0, ep).map(String), `Isi episode ${ep + 1}`] }, tanya: 'Semua episode sudah selesai. Mau menambah episode, atau sudah cukup?' });
   }
 }
+const langkahTugas = (id, jenis) => arah('cek_tugas', `Tugas ${id} berjalan atau menunggu giliran. Panggil cek_tugas sampai statusnya "selesai" atau "gagal".${jenis === 'aset' ? ' Setelah selesai, tunjukkan gambar contoh yang baru ke pemilik dan tanyakan lagi, juga bila draf sebelumnya sudah disetujui.' : ''}`, { contoh: { tugas: id } });
 function langkahBerikut() {
   try {
-    const kerja = sedangJalan(FOLDER);
-    if (kerja?.ep) return arah('cek_tugas', `Tugas ${kerja.id} masih berjalan. Panggil cek_tugas sampai statusnya "selesai" atau "gagal".`, { contoh: { tugas: kerja.id } });
+    const jalan = semuaTugas(FOLDER, epTugas(openSeries(FOLDER))).findLast((t) => t.status === 'jalan');
+    if (jalan) return langkahTugas(jalan.id, jalan.jenis);
     return langkahCerita();
   } catch (e) {
     return arah('status_serial', e.message, { tanya: `Data cerita tidak bisa dibaca. Beri tahu pemilik: ${e.message}` });
@@ -174,8 +181,8 @@ function susunTimeline(ep, s) {
 
 // shot tambahan 60 detik: batas minimal durasi tidak berlaku untuk satu gambar
 const PENGISI = { kamera: 'lebar', durasi: 60 };
-function timelineContoh({ jenis, id, suasana, gaya, adegan, shot }) {
-  const s = serialAtauNull(), catalog = loadCatalog();
+function timelineContoh({ jenis, id, suasana, gaya: dicoba, adegan, shot }) {
+  const s = serialAtauNull(), catalog = loadCatalog(), gaya = gabungGaya(s, dicoba, catalog);
   const butuh = (nilai, nama, jelas) => { if (nilai === undefined) throw galat(`Untuk jenis "${jenis}", isi "${nama}": ${jelas}.`, { ulang: true }); };
   const satu = (latar, isi, pemain = []) => ({ adegan: [{ id: 'c', latar, ...isi, pemain, shot: isi.shot ?? [PENGISI] }], akhir: { jenis: 'tuntas' } });
   if (suasana !== undefined) cekPilihan('Suasana', suasana, semuaSuasana(catalog));
@@ -188,25 +195,25 @@ function timelineContoh({ jenis, id, suasana, gaya, adegan, shot }) {
     const a = sb.adegan.find((x) => x.id === adegan);
     if (shot > a.shot.length) throw galat(`Adegan "${adegan}" hanya punya ${a.shot.length} shot.`);
     const potong = { ...sb, adegan: [{ ...a, ...(suasana && { suasana }), shot: [...a.shot.slice(0, shot), PENGISI] }] };
-    const timeline = buildTimeline(potong, taksirSuara(potong), catalog, gaya ?? s?.gaya), { dari, sampai } = timeline.shots[shot - 1];
+    const timeline = buildTimeline(potong, taksirSuara(potong), catalog, gaya), { dari, sampai } = timeline.shots[shot - 1];
     return { timeline, detik: dari + 0.6 * (sampai - dari) };
   }
   if (jenis === 'latar') {
     butuh(id, 'id', `salah satu dari ${[...catalog.latar.keys()].join(', ')}`);
     cekPilihan('Latar', id, catalog.latar.keys());
     if (suasana) cekPilihan(`Suasana untuk latar "${id}"`, suasana, catalog.latar.get(id).suasana);
-    return { timeline: buildTimeline(satu(id, { suasana }), new Map(), catalog, gaya ?? s?.gaya), detik: 1 };
+    return { timeline: buildTimeline(satu(id, { suasana }), new Map(), catalog, gaya), detik: 1 };
   }
-  const latar = [...catalog.latar.values()].find((l) => l.suasana.includes(suasana ?? gaya?.suasana)) ?? [...catalog.latar.values()][0];
+  const latar = [...catalog.latar.values()].find((l) => l.suasana.includes(suasana ?? gaya.suasana)) ?? [...catalog.latar.values()][0];
   if (jenis === 'karakter') {
     butuh(id, 'id', `salah satu dari ${tampil(catalog).join(', ')}`);
     cekPilihan('Karakter', id, catalog.karakter.keys());
     if (catalog.karakter.get(id).hanyaSuara) throw galat(`"${id}" hanya suara dan tidak punya gambar. Pilihan: ${tampil(catalog).join(', ')}.`);
-    return { timeline: buildTimeline(satu(latar.id, { suasana }, [{ karakter: id, posisi: 'tengah' }]), new Map(), catalog, gaya ?? s?.gaya), detik: 1 };
+    return { timeline: buildTimeline(satu(latar.id, { suasana }, [{ karakter: id, posisi: 'tengah' }]), new Map(), catalog, gaya), detik: 1 };
   }
   const [tokoh] = duaTokoh(s, catalog);
   const sb = satu(latar.id, { suasana, shot: [{ kamera: `dekat:${tokoh}`, dialog: { karakter: tokoh, teks: 'Begini tampilan subtitle ceritamu!', tekanan: ['ceritamu'] } }] }, [{ karakter: tokoh, posisi: 'tengah' }]);
-  return { timeline: buildTimeline(sb, new Map([['c-s01', { file: '', durasi: 60, hening: [], rms: [] }]]), catalog, gaya ?? s?.gaya), detik: 10 };
+  return { timeline: buildTimeline(sb, new Map([['c-s01', { file: '', durasi: 60, hening: [], rms: [] }]]), catalog, gaya), detik: 10 };
 }
 
 const MIME = { '.jpg': 'image/jpeg', '.png': 'image/png' };
@@ -217,26 +224,27 @@ function gambarMcp(file) {
 }
 
 // ---------- pekerjaan ----------
-function kerja(alat, args, contoh) {
-  try { return kerjakan(FOLDER, pilihan.pekerja, args); } catch (e) {
-    if (!e.sibuk || sedangJalan(FOLDER)?.ep) throw e;
-    throw galat('Gambar contoh atau aset lain masih dibuat.', { langkah: arah(alat, `Tunggu beberapa detik, lalu panggil lagi ${alat} dengan isi yang sama.`, { contoh }) });
-  }
+const asetSama = (a, b) => a?.jenis === b?.jenis && a?.id === b?.id;
+// jenis yang sama tidak antre dua kali: hasilnya sama, dan suara tidak boleh dibayar dua kali
+function cekBelumJalan(jenis, ep, aset) {
+  const ada = semuaTugas(FOLDER, ep).find((t) => t.status === 'jalan' && t.jenis === jenis && asetSama(t.aset, aset));
+  if (ada) throw galat(`Tugas ${ada.id} masih berjalan. Tunggu sampai selesai.`, { langkah: langkahTugas(ada.id, jenis) });
 }
-function mulaiTugas(alat, jenis, ep, data) {
-  const { id } = kerja(alat, { jenis, ep, data }, { episode: ep });
-  return { tugas: id, pesan: 'Pekerjaan berjalan di belakang. Pantau dengan cek_tugas.' };
+function jalankanTugas(jenis, ep, data) {
+  cekBelumJalan(jenis, ep, jenis === 'aset' ? data : undefined);
+  const id = mulaiTugas(FOLDER, pilihan.pekerja, { jenis, ep, data });
+  return { tugas: id, pesan: 'Pekerjaan berjalan di belakang, satu per satu. Pantau dengan cek_tugas.', langkah: langkahTugas(id, jenis) };
 }
 // Pekerjaan pendek ditunggu; bila lama (unduhan pertama), jawaban dikirim dulu dan panggilan berikutnya mengambil hasilnya.
 const pendek = new Map();
 async function tungguHasil(alat, args, jenis, data) {
-  const kunci = JSON.stringify([jenis, args]);
-  if (!pendek.has(kunci)) pendek.set(kunci, kerja(alat, { jenis, data }, args).janji);
+  const kunci = JSON.stringify([jenis, data]);
+  if (!pendek.has(kunci)) pendek.set(kunci, kerjakan(FOLDER, pilihan.pekerja, { jenis, data }));
   const LAMA = Symbol(), batas = new AbortController();
   try {
-    const hasil = await Promise.race([pendek.get(kunci), jeda(BATAS_TUNGGU, LAMA, { signal: batas.signal })]);
+    const hasil = await Promise.race([pendek.get(kunci), jeda(pilihan.batas, LAMA, { signal: batas.signal })]);
     if (hasil !== LAMA) pendek.delete(kunci);
-    else throw galat('Masih disiapkan (pertama kali bisa beberapa menit).', { langkah: arah(alat, `Panggil lagi ${alat} dengan isi yang sama untuk mengambil hasilnya.`, { contoh: args }) });
+    else throw galat('Masih disiapkan: menunggu pekerjaan lain, atau persiapan pertama yang bisa beberapa menit.', { langkah: arah(alat, `Panggil lagi ${alat} dengan isi yang sama untuk mengambil hasilnya.`, { contoh: args }) });
     return hasil;
   } catch (e) {
     if (!e.langkah) pendek.delete(kunci);
@@ -312,7 +320,7 @@ export const ALAT = {
         episode_terakhir: s.episode.at(-1) ?? null,
         pemain: [...s.pemain, ...s.pemain_khusus].map((p) => ({ id: p.id, nama: namaTokoh(s, p.id, catalog) })),
         pertanyaan_menggantung: s.gantung.filter((g) => g.status === 'terbuka'),
-        tugas_terakhir: bacaTugas(FOLDER, undefined, terbuka(s)),
+        tugas_terakhir: semuaTugas(FOLDER, epTugas(s)).at(-1) ?? null,
       };
     },
   },
@@ -331,9 +339,8 @@ export const ALAT = {
     contoh: () => (serialAtauNull() ? { gaya: contohGaya() } : { judul: 'Kunci Nomor 4', genre: 'misteri', nada: 'tegang tapi lucu', penonton: 'remaja', jumlahEpisode: 3, garisBesar: ['Isi episode 1', 'Isi episode 2', 'Isi episode 3'] }),
     jalankan(args) {
       if (!Object.keys(args).length) throw galat('Isi minimal satu bagian konsep.', { alat: 'simpan_konsep' });
-      if (args.gaya?.suasana) cekPilihan('Suasana', args.gaya.suasana, semuaSuasana(loadCatalog()));
-      const s = saveConcept(FOLDER, args);
-      return { tersimpan: Object.keys(args), garis_besar: `${s.garisBesar.length} dari ${s.jumlahEpisode} episode` };
+      const s = saveConcept(FOLDER, { ...args, ...(args.gaya && { gaya: gabungGaya(openSeries(FOLDER), args.gaya, loadCatalog()) }) });
+      return { tersimpan: Object.keys(args), garis_besar: `${s.garisBesar.length} dari ${s.jumlahEpisode} episode`, gaya: s.gaya };
     },
   },
   daftar_pustaka: {
@@ -360,9 +367,10 @@ export const ALAT = {
     }),
     contoh: () => ({ jenis: 'gaya', gaya: contohGaya() }),
     async jalankan(args) {
-      const { jenis, id, suasana, adegan, shot } = args;
-      const nama = [jenis, ...(jenis === 'shot' ? [adegan, shot] : [id]), suasana].filter(Boolean).join('-');
-      const data = { ...timelineContoh(args), skala: 0.4, out: join(FOLDER, 'contoh', `${nama}.jpg`) };
+      const { jenis, id, suasana, adegan, shot, gaya } = args, isi = timelineContoh(args);
+      // tiap pilihan punya file sendiri, supaya pemilik bisa membandingkannya
+      const nama = [jenis, ...(jenis === 'shot' ? [adegan, shot] : [id]), suasana, ...Object.values((jenis === 'gaya' ? gabungGaya(serialAtauNull(), gaya, loadCatalog()) : gaya) ?? {})].filter(Boolean).join('-');
+      const data = { ...isi, skala: 0.4, out: join(FOLDER, 'contoh', `${nama}.jpg`) };
       const { file } = await tungguHasil('contoh_gambar', args, 'gambar', data);
       return { file, gambar: gambarMcp(file) };
     },
@@ -416,6 +424,8 @@ export const ALAT = {
       let hasil = {};
       if (jenis === 'aset') {
         if (!aset) throw galat('Isi "aset": { "jenis": ..., "id": ... } untuk aset yang disetujui.', { alat: 'catat_persetujuan', contoh: { ...args, aset: { jenis: 'latar', id: 'warung-kopi' } } });
+        // persetujuan berlaku untuk draf terakhir yang lolos, jadi contoh yang sedang dibuat harus dilihat dulu
+        cekBelumJalan('aset', epTugas(openSeries(FOLDER)), aset);
         hasil = { id: await tungguHasil('catat_persetujuan', args, 'aset-setuju', aset) };
       } else {
         if (['naskah', 'preview'].includes(jenis)) hasil = { episode: episodeIni(episode).ep };
@@ -432,9 +442,11 @@ export const ALAT = {
     jalankan({ episode, konfirmasi_huruf }) {
       const { ep } = episodeIni(episode);
       requireApproved(FOLDER, 'naskah', ep);
+      cekBelumJalan('suara', ep);
       const { baris, kurang, huruf, peringatan } = rencanaSuara(ep);
       if (!kurang.length) return { pesan: `Suara episode ${ep} sudah lengkap. Tidak ada kredit yang dipakai.`, peringatan };
-      if (konfirmasi_huruf === huruf) return { ...mulaiTugas('buat_suara', 'suara', ep), kredit: huruf };
+      // 0 huruf: rekamannya sudah dibayar dan tinggal dipasang, jadi tidak ada biaya untuk ditanyakan
+      if (konfirmasi_huruf === huruf || !huruf) return { ...jalankanTugas('suara', ep, { huruf }), kredit: huruf };
       const langkah = arah('buat_suara', 'Beri tahu pemilik biayanya. Setelah pemilik setuju, panggil buat_suara dengan contoh ini.', {
         contoh: { episode: ep, konfirmasi_huruf: huruf }, tanya: `Suara episode ${ep}: ${kurang.length} baris, ${huruf} huruf, memakai sekitar ${huruf} kredit ElevenLabs. Boleh dibuat sekarang?`,
       });
@@ -454,7 +466,7 @@ export const ALAT = {
       requireApproved(FOLDER, 'naskah', ep);
       cekSuaraLengkap(ep);
       if (studio) return { ...await bukaStudio(FOLDER, pilihan.pekerja, susunTimeline(ep, s)), pesan: 'Studio terbuka sampai server berhenti. Beri tahu pemilik: halaman ini juga bisa dibuka perangkat lain di jaringan yang sama. Persetujuan tetap memakai video preview.' };
-      return mulaiTugas('buka_preview', 'preview', ep, { ...susunTimeline(ep, s), out: join(folderEpisode(FOLDER, ep), 'preview.mp4'), disusun });
+      return jalankanTugas('preview', ep, { ...susunTimeline(ep, s), out: join(folderEpisode(FOLDER, ep), 'preview.mp4'), disusun });
     },
   },
   render_episode: {
@@ -465,23 +477,27 @@ export const ALAT = {
       const { s, ep } = episodeIni(episode);
       requireApproved(FOLDER, 'preview', ep);
       cekSuaraLengkap(ep);
-      return mulaiTugas('render_episode', 'render', ep, { ...susunTimeline(ep, s), out: fileFinal(FOLDER, ep) });
+      return jalankanTugas('render', ep, { ...susunTimeline(ep, s), out: fileFinal(FOLDER, ep) });
     },
   },
   cek_tugas: {
-    uraian: 'Panggil untuk memantau buat_suara, buka_preview, atau render_episode. Menunggu sampai 20 detik sebelum menjawab, jadi boleh langsung dipanggil lagi selama status "jalan". Tanpa isi: tugas terakhir. Sesudahnya: ikuti langkah_berikutnya.',
+    uraian: 'Panggil untuk memantau buat_suara, buka_preview, render_episode, atau ajukan_aset. "antre": true berarti menunggu pekerjaan lain. Menunggu sampai 20 detik sebelum menjawab, jadi boleh langsung dipanggil lagi selama status "jalan". Tanpa isi: tugas terakhir. Sesudahnya: ikuti langkah_berikutnya.',
     skema: z.strictObject({ tugas: teks.optional().describe('Nomor tugas dari alat yang memulainya') }),
     contoh() {
       let id;
-      try { id = bacaTugas(FOLDER, undefined, terbuka(openSeries(FOLDER)))?.id; } catch { /* contoh kosong sudah sah */ }
+      try { id = semuaTugas(FOLDER, epTugas(openSeries(FOLDER))).at(-1)?.id; } catch { /* contoh kosong sudah sah */ }
       return id ? { tugas: id } : {};
     },
     async jalankan({ tugas }) {
-      const s = wajib(), sampai = Date.now() + pilihan.tahan;
+      const id = tugas ?? semuaTugas(FOLDER, epTugas(openSeries(FOLDER))).at(-1)?.id, sampai = Date.now() + pilihan.tahan;
+      if (!id) throw galat('Belum ada tugas yang dimulai.');
       for (;;) {
-        const t = bacaTugas(FOLDER, tugas, Math.min(terbuka(s), s.jumlahEpisode));
-        if (!t) throw galat(tugas ? `Tugas "${tugas}" tidak ada.` : 'Belum ada tugas untuk episode ini.');
-        if (t.status !== 'jalan' || Date.now() >= sampai) return { tugas: t.id, jenis: t.jenis, episode: t.ep, status: t.status, persen: t.persen, ...(t.hasil && { hasil: t.hasil }), ...(t.pesan && { pesan: t.pesan }) };
+        const t = bacaTugas(FOLDER, id);
+        if (!t) throw galat(`Tugas "${id}" tidak ada.`);
+        if (t.status !== 'jalan' || Date.now() >= sampai) {
+          const { jenis, aset, ep, status, persen, antre, hasil, pesan } = t;
+          return { tugas: id, jenis, ...(aset ? { aset } : { episode: ep }), status, persen, antre, hasil, pesan, ...(status === 'jalan' ? { langkah: langkahTugas(id, jenis) } : aset && sesudahAset(t)) };
+        }
         await jeda(Math.min(500, pilihan.tahan));
       }
     },
@@ -497,17 +513,10 @@ export const ALAT = {
     },
   },
   ajukan_aset: {
-    uraian: 'Panggil setelah menulis latar, properti, gerakan, atau karakter baru di library/drafts/. Memeriksa draf dan membuat gambar contohnya. Sesudahnya: tunjukkan contoh itu ke pemilik, lalu catat_persetujuan jenis "aset".',
+    uraian: 'Panggil setelah menulis latar, properti, gerakan, atau karakter baru di library/drafts/{sets,props,gestures,characters}/<id>/. Tulis import seperti letak akhirnya di library/, bukan dari folder drafts. Memeriksa draf dan membuat gambar contohnya di belakang, sekitar 1 menit. Sesudahnya: cek_tugas, tunjukkan contoh yang baru ke pemilik, tanyakan lagi, lalu catat_persetujuan jenis "aset".',
     skema: ASET,
     contoh: () => ({ jenis: 'latar', id: 'warung-kopi' }),
-    async jalankan(args) {
-      const { ok, kesalahan, contoh: file } = await tungguHasil('ajukan_aset', args, 'aset-ajukan', args);
-      if (!ok) throw galat('Aset ditolak. Perbaiki bagian di "kesalahan", lalu panggil ajukan_aset lagi.', { kesalahan, alat: 'ajukan_aset', contoh: args });
-      return {
-        file, ...(file && { gambar: gambarMcp(file) }),
-        langkah: arah('catat_persetujuan', 'Tunjukkan gambar contoh ke pemilik. Setelah pemilik setuju, catat persetujuannya.', { contoh: { jenis: 'aset', aset: args, kata_pemilik: SALIN }, tanya: `Apakah ${args.jenis} "${args.id}" ini sudah setuju untuk masuk pustaka?` }),
-      };
-    },
+    jalankan: (args) => jalankanTugas('aset', epTugas(openSeries(FOLDER)), args),
   },
   ingat_cerita: {
     uraian: 'Wajib dipanggil tanpa isi sebelum menulis naskah episode 2 dan seterusnya: semua kejadian, fakta tokoh, dan pertanyaan yang masih terbuka. Dengan "cari": mencari satu tokoh, tempat, atau barang di episode lama. Sesudahnya: simpan_naskah.',
@@ -531,6 +540,14 @@ export const ALAT = {
     },
   },
 };
+function sesudahAset({ aset, status, hasil }) {
+  if (status === 'gagal') return { langkah: arah('ajukan_aset', 'Perbaiki draf menurut pesan ini, lalu panggil ajukan_aset lagi.', { contoh: aset }) };
+  return {
+    // karakter yang hanya suara tidak punya gambar
+    ...(hasil.file && existsSync(hasil.file) && { gambar: gambarMcp(hasil.file) }),
+    langkah: arah('catat_persetujuan', 'Tunjukkan gambar contoh yang baru ini ke pemilik dan tanyakan lagi, juga bila draf sebelumnya sudah disetujui. Setelah pemilik setuju, catat persetujuannya.', { contoh: { jenis: 'aset', aset, kata_pemilik: SALIN }, tanya: `Ini contoh terbaru ${aset.jenis} "${aset.id}"${hasil.file ? ` (${hasil.file})` : ''}. Apakah sudah setuju untuk masuk pustaka?` }),
+  };
+}
 function cekSuaraLengkap(ep) {
   const { kurang } = rencanaSuara(ep);
   if (kurang.length) throw galat(`Suara belum lengkap: ${kurang.length} baris belum dibuat atau sudah berubah (${kurang.join(', ')}). Jalankan buat_suara dulu.`);

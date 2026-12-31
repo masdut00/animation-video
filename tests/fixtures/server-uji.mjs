@@ -2,4 +2,4 @@
 import { fileURLToPath } from 'node:url';
 import { mulai } from '../../mcp/server.mjs';
 
-await mulai({ pekerja: fileURLToPath(new URL('pekerja-uji.mjs', import.meta.url)), tahan: 300 });
+await mulai({ pekerja: fileURLToPath(new URL('pekerja-uji.mjs', import.meta.url)), tahan: 300, batas: 6000 });

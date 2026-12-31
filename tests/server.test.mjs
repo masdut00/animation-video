@@ -227,7 +227,9 @@ test('mengganti gaya atau naskah membuat preview lama tidak bisa disetujui', asy
   const f = folderBaru(), k = await sambung(f);
   await siapNaskah(k);
   await sampaiPreview(k, 1, 2);
-  assert.equal((await berhasil(k, 'simpan_konsep', { gaya: { subtitle_warna: 'hijau' } })).l.alat, 'buka_preview');
+  const g = await berhasil(k, 'simpan_konsep', { gaya: { subtitle_warna: 'hijau' } });
+  assert.equal(g.l.alat, 'buka_preview');
+  assert.deepEqual(g.gaya, { subtitle_warna: 'hijau', subtitle_ukuran: 'besar', suasana: 'malam' });
   await ditolak(/buka_preview/, k, 'catat_persetujuan', { jenis: 'preview', kata_pemilik: 'ya' });
 
   // naskah diganti selama preview dirender: hasilnya berisi naskah lama
@@ -241,7 +243,7 @@ test('mengganti gaya atau naskah membuat preview lama tidak bisa disetujui', asy
   assert.equal((await berhasil(k, 'status_serial')).l.alat, 'buka_preview');
 });
 
-test('satu pekerjaan sekaligus, juga dari dua server, dan persen tidak pernah turun', async () => {
+test('satu pekerjaan sekaligus dengan antrean, juga dari dua server, dan persen tidak pernah turun', async () => {
   const f = folderBaru(), k = await sambung(f), lain = await sambung(f);
   await siapNaskah(k);
   await sampaiPreview(k, 1, 2);
@@ -251,12 +253,23 @@ test('satu pekerjaan sekaligus, juga dari dua server, dan persen tidak pernah tu
     const h = await ditolak(/masih berjalan/, s, 'buka_preview');
     assert.deepEqual([h.l.alat, h.l.contoh], ['cek_tugas', { tugas }]);
   }
-  await ditolak(/masih berjalan/, lain, 'contoh_gambar', { jenis: 'latar', id: 'gang-malam' });
   let h;
-  do { h = await berhasil(lain, 'cek_tugas'); } while (h.persen < 50);
+  // pekerjaan lain antre, terlihat di cek_tugas, dan jalan sendiri begitu gilirannya tiba
+  const aset = { jenis: 'latar', id: 'warung' }, antre = await berhasil(lain, 'ajukan_aset', aset);
+  do { h = await berhasil(lain, 'cek_tugas', { tugas: antre.tugas }); } while (!h.antre);
+  assert.deepEqual([h.status, h.persen], ['jalan', 0]);
+  assert.match(h.pesan, /Menunggu giliran/);
+  assert.match((await ditolak(/masih berjalan/, k, 'catat_persetujuan', { jenis: 'aset', aset, kata_pemilik: 'ya' })).l.pesan, /contoh yang baru/);
+  const foto = { jenis: 'latar', id: 'gang-malam' };
+  assert.deepEqual((await ditolak(/menunggu pekerjaan lain/, lain, 'contoh_gambar', foto)).l.contoh, foto);
+  do { h = await berhasil(lain, 'cek_tugas', { tugas }); } while (h.persen < 50);
   assert.deepEqual([h.status, h.persen, h.tugas], ['jalan', 50, tugas]);
   rmSync(join(f, 'lambat'));
   assert.equal((await tunggu(lain, tugas)).status, 'selesai');
+  h = await tunggu(k, antre.tugas);
+  assert.deepEqual([h.status, h.antre, h.pesan], ['selesai', undefined, undefined]);
+  assert.ok((await berhasil(lain, 'contoh_gambar', foto)).gambar);
+  assert.ok(!existsSync(join(f, 'kerja.lock')));
 });
 
 test('status tugas tetap terbaca setelah server dijalankan ulang, dan tugas yang terputus dilaporkan gagal', async () => {
@@ -266,7 +279,7 @@ test('status tugas tetap terbaca setelah server dijalankan ulang, dan tugas yang
   for (const sinyal of ['tutup', 'SIGKILL']) {
     writeFileSync(join(f, 'lambat'), '');
     const s = await sambung(f), { tugas } = await berhasil(s, 'buka_preview');
-    const { pid } = JSON.parse(readFileSync(join(f, 'kerja.lock'), 'utf8'));
+    const { pid } = JSON.parse(readFileSync(join(f, 'episodes', 'EP001', 'tugas', `${tugas}.json`), 'utf8'));
     if (sinyal === 'tutup') await s.close(); else process.kill(s.transport.pid, sinyal);
     for (let i = 0; ; i++) {
       try { process.kill(pid, 0); } catch { break; }
@@ -281,10 +294,14 @@ test('status tugas tetap terbaca setelah server dijalankan ulang, dan tugas yang
   assert.equal((await berhasil(k, 'cek_tugas', { tugas: selesai })).status, 'selesai');
   // pekerja yang mati paksa meninggalkan kunci dan status "jalan"
   const dir = join(f, 'episodes', 'EP001', 'tugas'), mati = 'preview-ep1-zzz';
-  writeFileSync(join(dir, `${mati}.json`), JSON.stringify({ id: mati, jenis: 'preview', ep: 1, status: 'jalan', persen: 40, mulai: new Date().toISOString() }));
+  writeFileSync(join(dir, `${mati}.json`), JSON.stringify({ id: mati, jenis: 'preview', ep: 1, pid: 2 ** 30, status: 'jalan', persen: 40, mulai: new Date().toISOString() }));
   writeFileSync(join(f, 'kerja.lock'), JSON.stringify({ pid: 2 ** 30, id: mati, jenis: 'preview' }));
   assert.equal((await berhasil(k, 'cek_tugas', { tugas: mati })).status, 'gagal');
   assert.equal((await tunggu(k, (await berhasil(k, 'buka_preview')).tugas)).status, 'selesai');
+  // kesalahan pustaka diberi arah yang jelas
+  writeFileSync(join(f, 'rusak'), '');
+  const gagal = await tunggu(k, (await berhasil(k, 'buka_preview')).tugas);
+  assert.match(gagal.pesan, /^Pekerjaan gagal: Browser crashed\. Panggil buka_preview sekali lagi; bila gagal lagi/);
   await ditolak(/Tugas .* tidak ada/, k, 'cek_tugas', { tugas: '../../serial' });
 });
 
@@ -314,10 +331,17 @@ test('contoh_gambar mengembalikan gambar dan path filenya', async () => {
   const { timeline, detik } = isi(await berhasil(k, 'contoh_gambar', { jenis: 'gaya', gaya: { subtitle_warna: 'hijau', suasana: 'mencekam' } }));
   assert.deepEqual([timeline.gaya.aksen, timeline.shots[0].suasana], ['#8be36a', 'mencekam']);
   assert.ok(timeline.sub.some((s) => detik >= s.dari && detik < s.sampai && s.bagian.some((b) => b.tekan)), 'subtitle dengan kata berwarna terlihat');
+  const lain = await berhasil(k, 'contoh_gambar', { jenis: 'gaya', gaya: { subtitle_warna: 'biru', suasana: 'mencekam' } });
+  assert.match(lain.file, /gaya-biru-mencekam\.jpg$/);
+  await ditolak(/Suasana "badai" tidak ada/, k, 'contoh_gambar', { jenis: 'gaya', gaya: { suasana: 'badai' } });
   await ditolak(/hanya suara/, k, 'contoh_gambar', { jenis: 'karakter', id: 'narrator' });
   await ditolak(/"gang" tidak ada.*gang-malam/, k, 'contoh_gambar', { jenis: 'latar', id: 'gang' });
   await ditolak(/"id"/, k, 'contoh_gambar', { jenis: 'latar' });
   await siapNaskah(k);
+  await berhasil(k, 'simpan_konsep', { gaya: { suasana: 'senja' } });
+  const tersimpan = isi(await berhasil(k, 'contoh_gambar', { jenis: 'gaya' })).timeline;
+  assert.deepEqual([tersimpan.shots[0].suasana, tersimpan.gaya], ['senja', { aksen: '#5fd0ff', ukuran: 92 }]);
+  await setuju(k, 'gaya');
   await ditolak(/simpan_naskah/, k, 'contoh_gambar', { jenis: 'shot', adegan: 'a01', shot: 1 });
   await berhasil(k, 'simpan_naskah', { naskah: naskah(1, 2) });
   const shot = isi(await berhasil(k, 'contoh_gambar', { jenis: 'shot', adegan: 'a03', shot: 3 }));
@@ -339,10 +363,18 @@ test('daftar_pustaka: ringkas, per jenis, dan pencarian', async () => {
 
 test('ajukan_aset dan persetujuannya', async () => {
   const k = await sambung(folderBaru());
-  const { l } = await ditolak(/index\.jsx:3.*Date/, k, 'ajukan_aset', { jenis: 'latar', id: 'rusak' });
-  assert.equal(l.alat, 'ajukan_aset');
-  const h = await berhasil(k, 'ajukan_aset', { jenis: 'latar', id: 'warung' });
-  assert.ok(h.gambar && h.file);
+  const ajukan = async (id) => {
+    const mulai = await berhasil(k, 'ajukan_aset', { jenis: 'latar', id });
+    assert.deepEqual([mulai.l.alat, mulai.l.contoh], ['cek_tugas', { tugas: mulai.tugas }]);
+    assert.match(mulai.l.pesan, /tanyakan lagi/);
+    return tunggu(k, mulai.tugas);
+  };
+  // boleh sebelum ada cerita
+  const buruk = await ajukan('rusak');
+  assert.deepEqual([buruk.status, buruk.hasil.kesalahan[0].lokasi, buruk.l.alat, buruk.l.contoh], ['gagal', 'index.jsx:3', 'ajukan_aset', { jenis: 'latar', id: 'rusak' }]);
+  const h = await ajukan('warung');
+  assert.ok(h.status === 'selesai' && h.gambar && h.hasil.file);
+  assert.match(h.l.pesan, /contoh yang baru.*tanyakan lagi/);
   assert.deepEqual(h.l.contoh.aset, { jenis: 'latar', id: 'warung' });
   assert.equal((await setuju(k, 'aset', { aset: { jenis: 'latar', id: 'warung' } })).id, 'warung@2');
   await ditolak(/"aset"/, k, 'catat_persetujuan', { jenis: 'aset', kata_pemilik: 'ya' });

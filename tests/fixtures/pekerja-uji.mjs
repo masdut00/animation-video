@@ -29,6 +29,7 @@ await pekerja({
   renderEpisode: async ({ timeline, out, mutu, onProgress, signal }) => {
     // sengaja mundur: persen yang dilaporkan tidak boleh ikut turun
     for (const p of [0.5, 0.3]) { onProgress(p); await jeda(20); }
+    if (existsSync(join(cerita, 'rusak'))) throw new Error('Browser crashed.\n  at chrome');
     while (existsSync(join(cerita, 'lambat'))) {
       if (signal.aborted) throw new Error('Render dibatalkan.');
       await jeda(20);
