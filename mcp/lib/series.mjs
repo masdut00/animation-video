@@ -266,7 +266,7 @@ export function requireApproved(folder, jenis, ep) {
 
 // jumlah episode bisa berubah sesudah naskah disimpan
 const akhirCocok = (s, ep, sb) => (ep === s.jumlahEpisode) === (sb.akhir.jenis === 'tuntas');
-const pesanAkhir = (s, ep) => `Jenis akhir naskah tidak cocok lagi dengan jumlah episode (${s.jumlahEpisode}). Ubah "akhir.jenis" episode ${ep} ${ep === s.jumlahEpisode ? 'menjadi "tuntas"' : 'menjadi akhir menggantung'}, lalu simpan_naskah lagi.`;
+const pesanAkhir = (s, ep) => `Jenis akhir naskah tidak cocok lagi dengan jumlah episode (${s.jumlahEpisode}). Ubah "akhir.jenis" episode ${ep} ${ep === s.jumlahEpisode ? 'menjadi "tuntas"' : 'menjadi akhir menggantung'}, lalu simpan_naskah lagi. Naskah lengkapnya dibaca dengan ingat_cerita {"naskah": ${ep}}.`;
 
 // ---------- menutup episode ----------
 const perTokoh = (isi) => z.record(z.string(), isi);
@@ -366,8 +366,8 @@ export function cariIngatan(folder, kata) {
 
 // ---------- langkah berikutnya ----------
 const UBAH = {
-  konsep: 'simpan_konsep dengan bagian yang berubah', gaya: 'simpan_konsep "gaya"', pemain: 'atur_pemain dengan daftar lengkap', naskah: 'simpan_naskah dengan naskah lengkap yang sudah diubah',
-  preview: 'simpan_naskah untuk dialog, adegan, atau gerakan; buat_suara dengan "ulang" untuk baris suara yang kurang bagus (id baris terlihat bila buat_suara dipanggil tanpa "ulang"); simpan_konsep "gaya" untuk warna subtitle, ukuran subtitle, atau suasana',
+  konsep: 'simpan_konsep dengan bagian yang berubah', gaya: 'simpan_konsep "gaya"', pemain: 'atur_pemain dengan daftar lengkap', naskah: 'baca naskah lengkapnya dengan ingat_cerita {"naskah": <ep>}, ubah bagian itu saja, lalu simpan_naskah',
+  preview: 'ingat_cerita {"naskah": <ep>} lalu simpan_naskah untuk dialog, adegan, atau gerakan; buat_suara dengan "ulang" untuk baris suara yang kurang bagus (id baris terlihat bila buat_suara dipanggil tanpa "ulang"); simpan_konsep "gaya" untuk warna subtitle, ukuran subtitle, atau suasana',
 };
 // setuju = jenis persetujuan yang sedang ditunggu; tidak ada berarti langkahnya sendiri belum dikerjakan
 export function nextStep(folder) {
@@ -382,7 +382,7 @@ export function nextStep(folder) {
       : 'Semua episode sudah ditutup. Tanyakan pemilik: mau menambah episode (simpan_konsep "jumlahEpisode") atau sudah cukup?');
   }
   const ok = (jenis) => disetujui(folder, s, jenis, ep);
-  const minta = (nama, apa, jenis = nama) => langkah(nama, ep, `Tunjukkan ${apa} ke pemilik dan tanyakan: "Apakah ${apa} ini sudah setuju?" Setelah pemilik menyatakan setuju di chat, panggil catat_persetujuan jenis "${jenis}"${perEpisode(jenis) ? ` episode ${ep}` : ''}. Bila pemilik ingin mengubah: ${UBAH[jenis]}.`, jenis);
+  const minta = (nama, apa, jenis = nama) => langkah(nama, ep, `Tunjukkan ${apa} ke pemilik dan tanyakan: "Apakah ${apa} ini sudah setuju?" Setelah pemilik menyatakan setuju di chat, panggil catat_persetujuan jenis "${jenis}"${perEpisode(jenis) ? ` episode ${ep}` : ''}. Bila pemilik ingin mengubah: ${UBAH[jenis].replace('<ep>', ep)}.`, jenis);
 
   if (s.garisBesar.length < s.jumlahEpisode) return langkah('konsep', ep, `Tulis garis besar semua episode (${s.jumlahEpisode} isi, satu per episode), lalu simpan dengan simpan_konsep "garisBesar".`);
   if (!ok('konsep')) return minta('konsep', 'konsep dan garis besar semua episode');

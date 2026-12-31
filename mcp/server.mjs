@@ -68,16 +68,27 @@ const TANYA = {
   konsep: () => 'Apakah konsep dan garis besar semua episode ini sudah setuju, atau ada yang diubah?',
   gaya: () => 'Apakah gaya ini sudah setuju, atau mau mencoba pilihan lain?',
   pemain: () => 'Apakah daftar pemain dan suaranya ini sudah setuju, atau ada yang diganti?',
-  naskah: (ep) => `Apakah naskah episode ${ep} ini sudah setuju, atau ada dialog yang diubah? Setelah ini suara dibuat dengan kredit ElevenLabs.`,
+  naskah: (ep) => {
+    let huruf;
+    try { ({ huruf } = rencanaSuara(ep)); } catch { /* suara belum bisa dihitung: anggap memakai kredit */ }
+    return `Apakah naskah episode ${ep} ini sudah setuju, atau ada dialog yang diubah? ${huruf === 0 ? 'Semua suaranya sudah ada dan dipakai lagi tanpa kredit.' : 'Setelah ini suara dibuat dengan kredit ElevenLabs.'}`;
+  },
   preview: (ep) => `Silakan tonton ${join(folderEpisode(FOLDER, ep), 'preview.mp4')}. Apakah sudah setuju untuk dibuat video akhirnya, atau ada yang diubah?`,
 };
-const arah = (alat, pesan, { contoh, tanya = null } = {}) => ({ alat, contoh: contoh ?? ALAT[alat].contoh(), tanya_pemilik: tanya, pesan });
+function tanyaTutup() {
+  const ep = terbuka(openSeries(FOLDER));
+  return `Video akhir episode ${ep} sudah jadi: ${fileFinal(FOLDER, ep)}. Sudah ditonton dan cocok? Setelah episode ini ditutup, naskah, suara, dan videonya tidak bisa diubah lagi. Boleh ditutup sekarang?`;
+}
+// menutup episode tidak bisa dibatalkan, jadi langkah itu selalu membawa pertanyaannya
+const arah = (alat, pesan, { contoh, tanya = alat === 'tutup_episode' ? tanyaTutup() : null } = {}) => ({ alat, contoh: contoh ?? ALAT[alat].contoh(), tanya_pemilik: tanya, pesan });
 
+const dibayar = ({ baris }) => baris.filter((b) => b.perlu && !b.gratis);
 function langkahSuara(ep) {
   let rencana;
   try { rencana = rencanaSuara(ep); } catch (e) { return arah('atur_pemain', e.message, { tanya: `${e.message} Suara mana yang dipakai sebagai gantinya? Beri voice_id dari akun ElevenLabs, atau pilih tokoh lain.` }); }
   if (!rencana.kurang.length) return null;
-  return arah('buat_suara', `Panggil buat_suara untuk melihat rencana suara episode ${ep}: ${rencana.kurang.length} baris, ${rencana.huruf} huruf. Belum ada kredit yang terpakai.`, { contoh: { episode: ep } });
+  if (!rencana.huruf) return arah('buat_suara', `Panggil buat_suara untuk memasang ${rencana.kurang.length} rekaman episode ${ep} yang sudah ada di tempatnya yang baru. Tidak memakai kredit.`, { contoh: { episode: ep } });
+  return arah('buat_suara', `Panggil buat_suara untuk melihat rencana suara episode ${ep}: ${dibayar(rencana).length} baris, ${rencana.huruf} huruf. Belum ada kredit yang terpakai.`, { contoh: { episode: ep } });
 }
 
 function langkahCerita() {
@@ -102,13 +113,18 @@ function langkahCerita() {
     }
     case 'suara': case 'preview': return arah('buka_preview', `Suara episode ${ep} sudah lengkap. Buat preview dengan buka_preview.`, { contoh: { episode: ep } });
     case 'render': return arah('render_episode', pesan, { contoh: { episode: ep } });
-    case 'tutup': return arah('tutup_episode', pesan);
+    case 'tutup': return arah('tutup_episode', `Tunggu jawaban pemilik: episode yang ditutup tidak bisa diubah lagi. Bila pemilik setuju: ${pesan} Bila ada yang ingin diubah: baca naskahnya dengan ingat_cerita {"naskah": ${ep}}, ubah, lalu simpan_naskah; untuk satu baris suara, buat_suara dengan "ulang".`);
     default: return arah('simpan_konsep', pesan, { contoh: { jumlahEpisode: ep + 1, garisBesar: [...s.garisBesar.slice(0, ep).map(String), `Isi episode ${ep + 1}`] }, tanya: 'Semua episode sudah selesai. Mau menambah episode, atau sudah cukup?' });
   }
 }
+// kelanjutan bila pemilik memilih rekaman lama; status_serial tidak dipakai karena mengulang pesan tugas yang gagal
+function lanjutLama() {
+  const { alat, tanya_pemilik } = langkahCerita();
+  return alat === 'tutup_episode' ? `tanyakan dulu ke pemilik: "${tanya_pemilik}" Hanya bila pemilik setuju, panggil tutup_episode` : `lanjutkan dengan ${alat}`;
+}
 // [pola pesan voice.mjs, pertanyaan untuk pemilik]
 const PULIH_SUARA = [
-  [/^Kuota atau kredit/, 'Pilih: 1. tunggu kuota bulan baru, 2. tambah kredit di situs ElevenLabs, 3. pendekkan dialog di naskah (simpan_naskah).'],
+  [/^Kuota atau kredit/, 'Pilih: 1. tunggu kuota bulan baru, 2. tambah kredit di situs ElevenLabs, 3. pendekkan dialog di naskah (ingat_cerita "naskah", lalu simpan_naskah).'],
   [/^Kunci API ElevenLabs tidak punya izin/, 'Buka situs ElevenLabs, beri kunci itu izin "Text to Speech", lalu kabari bila sudah.'],
   [/^Kunci API ditolak/, 'Isi ELEVENLABS_API_KEY di file .env dengan kunci yang benar, simpan, lalu kabari bila sudah. Jangan kirim kuncinya lewat chat.'],
   [/^Tidak bisa terhubung/, 'Periksa sambungan internet, lalu kabari bila sudah.'],
@@ -121,13 +137,13 @@ function gagalTerakhir() {
   const lalu = semua.findLast((x) => x !== t && x.jenis === t.jenis), inti = (x) => x.pesan.replace(/\d+/g, '');
   if (berubah) return null;
   // baris yang sudah terpasang sejak tugas dimulai sudah dibayar dan tidak diulang lagi
-  const sisa = t.ulang?.filter((id) => !(statSync(join(folderEpisode(FOLDER, ep), 'suara', `${id}.wav`), { throwIfNoEntry: false })?.mtimeMs >= Date.parse(t.mulai)));
+  const sisa = t.ulang?.filter((id) => t.hasil?.kurang.includes(id) || !(statSync(join(folderEpisode(FOLDER, ep), 'suara', `${id}.wav`), { throwIfNoEntry: false })?.mtimeMs >= Date.parse(t.mulai)));
   if (t.jenis === 'suara' && !sisa?.length && !langkahSuara(ep)) return null;
   return { ...t, ulang: sisa?.length ? sisa : undefined, berulang: lalu?.status === 'gagal' && inti(lalu) === inti(t) };
 }
 function langkahGagal({ jenis, ep, pesan, ulang, hasil, berulang }) {
   const alat = { suara: 'buat_suara', preview: 'buka_preview', render: 'render_episode' }[jenis], contoh = { episode: ep, ...(ulang && { ulang }) };
-  const dua = berulang ? 'Sudah gagal dua kali dengan sebab yang sama. ' : '', lama = ulang ? ` Rekaman lama tetap dipakai; bila pemilik memilih rekaman lama, lanjutkan dengan ${langkahCerita().alat}.` : '';
+  const dua = berulang ? 'Sudah gagal dua kali dengan sebab yang sama. ' : '', lama = ulang ? ` Rekaman lama tetap dipakai; bila pemilik memilih rekaman lama, ${lanjutLama()}.` : '';
   if (/^Suara atau model tidak tersedia/.test(pesan)) {
     const nama = rencanaSuara(ep, ulang).baris.find((b) => b.id === hasil?.kurang[0])?.nama;
     return arah('atur_pemain', `${dua}Tanyakan pemilik suara penggantinya, lalu isi "suara" tokoh itu dengan atur_pemain.${lama}`, { tanya: `${nama ? `Suara ${nama}: ` : ''}${pesan} Beri voice_id lain dari akun ElevenLabs, atau pilih tokoh lain.` });
@@ -184,11 +200,11 @@ function contohCatatan() {
   const lama = (s?.gantung ?? []).filter((g) => g.status === 'terbuka').map((g) => g.id), terakhir = ep === (s?.jumlahEpisode ?? 1);
   const adegan = sb?.adegan?.[0];
   return {
-    episode: ep, ringkasan: 'Dua kalimat isi episode ini.',
-    kejadian: [{ adegan: adegan?.id ?? 'a01', isi: 'Kejadian penting di adegan ini.', tokoh: adegan?.pemain.map((p) => p.karakter) ?? [] }],
+    episode: ep, ringkasan: '<tulis dua kalimat isi episode ini>',
+    kejadian: [{ adegan: adegan?.id ?? 'a01', isi: '<tulis kejadian penting di adegan ini>', tokoh: adegan?.pemain.map((p) => p.karakter) ?? [] }],
     ...(terakhir ? { dijawab: lama } : {
-      ...(lama.length && { memajukan: [{ id: lama[0], kemajuan: 'Apa yang baru diketahui.' }] }),
-      gantungBaru: [{ id: idGantung(s), pertanyaan: 'Pertanyaan yang belum terjawab?', rencanaEpisode: ep + 1 }],
+      ...(lama.length && { memajukan: [{ id: lama[0], kemajuan: '<tulis apa yang baru diketahui>' }] }),
+      gantungBaru: [{ id: idGantung(s), pertanyaan: '<tulis pertanyaan yang belum terjawab>', rencanaEpisode: ep + 1 }],
     }),
   };
 }
@@ -215,7 +231,7 @@ function susunTimeline(ep, s) {
   try {
     return { timeline: buildTimeline(sb, suara, loadCatalog(), s.gaya), mediaDir };
   } catch (e) {
-    throw galat(`${e.message}. Tambah dialog atau shot di naskah episode ${ep}, lalu simpan_naskah lagi.`, { langkah: arah('simpan_naskah', 'Kirim lagi naskah lengkap dengan dialog atau shot tambahan. Suara yang sudah jadi tidak dibuat ulang.', { contoh: { naskah: sb } }) });
+    throw galat(`${e.message}. Tambah dialog atau shot di naskah episode ${ep} (baca dengan ingat_cerita {"naskah": ${ep}}), lalu simpan_naskah lagi.`, { langkah: arah('simpan_naskah', 'Kirim lagi naskah lengkap dengan dialog atau shot tambahan. Suara yang sudah jadi tidak dibuat ulang.', { contoh: { naskah: sb } }) });
   }
 }
 
@@ -350,6 +366,9 @@ const GAYA = z.strictObject({
 });
 // daftar { id, isi }: sebagian klien menolak objek dengan nama kunci bebas
 const daftarIsi = (isi) => z.array(z.strictObject({ id: teks, isi })).optional();
+// lokasi setiap teks "<...>" yang disalin dari contoh
+const cariContoh = (isi, path = []) => (typeof isi === 'string' ? (/^<.*>$/s.test(isi) ? [jalur(path)] : [])
+  : Object.entries(isi ?? {}).flatMap(([k, x]) => cariContoh(x, [...path, Array.isArray(isi) ? Number(k) : k])));
 function jadiObjek(daftar) {
   const ganda = daftar.find(({ id }, i) => daftar.findIndex((x) => x.id === id) !== i);
   if (ganda) throw galat(`"${ganda.id}" tercantum dua kali. Gabungkan isinya.`);
@@ -497,7 +516,7 @@ export const ALAT = {
     },
   },
   buat_suara: {
-    uraian: 'Panggil setelah naskah disetujui. Panggilan pertama hanya menampilkan rencana: jumlah baris dan huruf (1 huruf = 1 kredit ElevenLabs). Beri tahu pemilik, lalu panggil lagi dengan "konfirmasi_huruf" berisi jumlah huruf itu untuk mulai merekam. Hanya baris baru atau berubah yang direkam. Bila pemilik tidak suka hasil satu baris, isi "ulang" dengan id baris itu; rekaman lama dipakai sampai yang baru jadi. Sesudahnya: cek_tugas, lalu buka_preview.',
+    uraian: 'Panggil setelah naskah disetujui. Panggilan pertama hanya menampilkan rencana: jumlah baris dan huruf (1 huruf = 1 kredit ElevenLabs). Beri tahu pemilik, lalu panggil lagi dengan "konfirmasi_huruf" berisi jumlah huruf itu untuk mulai merekam. Hanya baris baru atau berubah yang direkam, dengan "sebab" per baris; menyisipkan, membuang, atau memindahkan shot tidak memakai kredit. Bila pemilik tidak suka hasil satu baris, isi "ulang" dengan id baris itu; rekaman lama dipakai sampai yang baru jadi. Sesudahnya: cek_tugas, lalu buka_preview.',
     skema: z.strictObject({ episode: EPISODE, ulang: z.array(teks).min(1).optional().describe('Id baris yang direkam lagi walau tidak berubah, misalnya ["a01-s02"]'), konfirmasi_huruf: z.int().positive().optional().describe('Jumlah huruf dari rencana, setelah pemilik tahu biayanya') }),
     contoh: () => ({ episode: terbuka(serialAtauNull()) }),
     jalankan({ episode, konfirmasi_huruf, ulang }) {
@@ -509,20 +528,21 @@ export const ALAT = {
       // panggilan dengan konfirmasi tidak pernah mencatat rencana, jadi mengulanginya tidak bisa membayar dua kali
       if (konfirmasiUlang && (konfirmasi_huruf !== huruf || !rencanaAda(FOLDER, ep, rencana))) {
         throw galat('Konfirmasi rekam ulang ini sudah terpakai atau tidak cocok dengan rencana yang ditunjukkan. Panggilan ini tidak merekam apa pun.', {
-          langkah: arah('buat_suara', `Hanya bila pemilik masih ingin merekam ulang: panggil buat_suara tanpa "konfirmasi_huruf" untuk melihat rencana baru. Bila tidak, lanjutkan dengan ${langkahCerita().alat}.`, { contoh: { episode: ep, ulang } }),
+          langkah: arah('buat_suara', `Hanya bila pemilik masih ingin merekam ulang: panggil buat_suara tanpa "konfirmasi_huruf" untuk melihat rencana baru. Bila tidak, ${lanjutLama()}.`, { contoh: { episode: ep, ulang } }),
         });
       }
       if (!kurang.length) return { pesan: `Suara episode ${ep} sudah lengkap. Tidak ada kredit yang dipakai. Untuk merekam lagi satu baris, isi "ulang" dengan id-nya.`, baris: baris.map(({ id, nama, teks: isi }) => ({ id, nama, teks: isi })), peringatan };
       // 0 huruf: rekamannya sudah dibayar dan tinggal dipasang, jadi tidak ada biaya untuk ditanyakan
       if (konfirmasi_huruf === huruf || !huruf) return { ...jalankanTugas('suara', ep, { huruf, ulang }), kredit: huruf };
       if (ulang) catatRencana(FOLDER, ep, rencana);
-      const lalu = gagalTerakhir();
-      const langkah = arah('buat_suara', `Beri tahu pemilik biayanya. Setelah pemilik setuju, panggil buat_suara dengan contoh ini. Bila pemilik tidak mau, ${ulang ? `rekaman lama tetap dipakai: lanjutkan dengan ${langkahCerita().alat}` : 'pendekkan dialognya dengan simpan_naskah'}.`, {
-        contoh: { episode: ep, ...(ulang && { ulang }), konfirmasi_huruf: huruf }, tanya: `${lalu?.jenis === 'suara' ? `Percobaan terakhir gagal: ${lalu.pesan} ` : ''}Suara episode ${ep}: ${kurang.length} baris, ${huruf} huruf, memakai sekitar ${huruf} kredit ElevenLabs. Boleh dibuat sekarang?`,
+      const lalu = gagalTerakhir(), bayar = dibayar(rencana);
+      const langkah = arah('buat_suara', `Beri tahu pemilik biayanya. Setelah pemilik setuju, panggil buat_suara dengan contoh ini. Bila pemilik tidak mau, ${ulang ? `rekaman lama tetap dipakai: ${lanjutLama()}` : `pendekkan dialognya: baca naskah dengan ingat_cerita {"naskah": ${ep}}, ubah, lalu simpan_naskah`}.`, {
+        contoh: { episode: ep, ...(ulang && { ulang }), konfirmasi_huruf: huruf }, tanya: `${lalu?.jenis === 'suara' ? `Percobaan terakhir gagal: ${lalu.pesan} ` : ''}Suara episode ${ep}: ${bayar.length} baris, ${huruf} huruf, memakai sekitar ${huruf} kredit ElevenLabs.${kurang.length > bayar.length ? ` ${kurang.length - bayar.length} baris lain memakai rekaman yang sudah ada, tanpa biaya.` : ''} Boleh dibuat sekarang?`,
       });
       if (konfirmasi_huruf !== undefined) throw galat(`konfirmasi_huruf ${konfirmasi_huruf} tidak cocok dengan rencana sekarang (${huruf}). Belum ada yang direkam.`, { langkah });
       return {
-        baris: baris.filter((b) => b.perlu).map(({ id, nama, teks: isi, tanda, huruf: n }) => ({ id, nama, teks: isi, ...(tanda.length && { tanda }), huruf: n })),
+        baris: bayar.map(({ id, nama, teks: isi, tanda, huruf: n, sebab }) => ({ id, nama, teks: isi, ...(tanda.length && { tanda }), huruf: n, sebab })),
+        ...(kurang.length > bayar.length && { tanpa_biaya: baris.filter((b) => b.gratis).map((b) => b.id) }),
         huruf, kredit: huruf, peringatan: [...peringatan, ...taksir(bacaJson(fileNaskah(ep)), wajib(), loadCatalog()).peringatan], langkah,
       };
     },
@@ -539,7 +559,7 @@ export const ALAT = {
     },
   },
   render_episode: {
-    uraian: 'Panggil setelah pemilik menyetujui preview untuk membuat video akhir (1080x1920). Berjalan sekitar 4 menit di belakang. Sesudahnya: cek_tugas, beri tahu pemilik letak filenya, lalu tutup_episode.',
+    uraian: 'Panggil setelah pemilik menyetujui preview untuk membuat video akhir (1080x1920). Berjalan sekitar 4 menit di belakang. Sesudahnya: cek_tugas, beri tahu pemilik letak filenya, dan tutup_episode hanya setelah pemilik menonton dan setuju.',
     skema: z.strictObject({ episode: EPISODE }),
     contoh: () => ({ episode: terbuka(serialAtauNull()) }),
     jalankan({ episode }) {
@@ -572,7 +592,7 @@ export const ALAT = {
     },
   },
   tutup_episode: {
-    uraian: 'Panggil setelah video akhir selesai untuk mencatat ringkasan, kejadian per adegan, fakta dan keadaan tokoh, serta pertanyaan yang dijawab, dimajukan, dan baru. Episode yang ditutup tidak bisa diubah lagi. Sesudahnya: episode berikutnya dimulai dengan ingat_cerita.',
+    uraian: 'Panggil HANYA setelah pemilik menonton video akhir dan setuju menutup episode. Mencatat ringkasan, kejadian per adegan, fakta dan keadaan tokoh, serta pertanyaan yang dijawab, dimajukan, dan baru. Episode yang ditutup tidak bisa diubah lagi. Sesudahnya: episode berikutnya dimulai dengan ingat_cerita.',
     skema: CATATAN.extend({
       faktaTokoh: daftarIsi(z.array(teks)).describe('Yang baru diketahui, misalnya [{"id": "bimo", "isi": ["takut gelap"]}]'),
       keadaanTokoh: daftarIsi(teks).describe('Keadaan di akhir episode, misalnya [{"id": "bimo", "isi": "bersembunyi"}]'),
@@ -580,7 +600,8 @@ export const ALAT = {
     }),
     contoh: contohCatatan,
     jalankan({ episode, faktaTokoh = [], keadaanTokoh = [], ...catatan }) {
-      const { ep } = episodeIni(episode);
+      const { ep } = episodeIni(episode), masihContoh = cariContoh({ ...catatan, faktaTokoh, keadaanTokoh });
+      if (masihContoh.length) throw galat('Catatan masih berisi teks contoh. Ganti dengan isi episode yang sebenarnya.', { alat: 'tutup_episode', kesalahan: masihContoh.map((lokasi) => ({ lokasi, pesan: 'Masih teks contoh "<...>".' })) });
       closeEpisode(FOLDER, ep, { ...catatan, faktaTokoh: jadiObjek(faktaTokoh), keadaanTokoh: jadiObjek(keadaanTokoh) });
       return { ditutup: ep, video: fileFinal(FOLDER, ep) };
     },
@@ -592,12 +613,13 @@ export const ALAT = {
     jalankan: (args) => jalankanTugas('aset', epTugas(openSeries(FOLDER)), args),
   },
   ingat_cerita: {
-    uraian: 'Wajib dipanggil tanpa isi sebelum menulis naskah episode 2 dan seterusnya: semua kejadian, fakta tokoh, dan pertanyaan yang masih terbuka. Dengan "cari": mencari satu tokoh, tempat, atau barang di episode lama. Sesudahnya: simpan_naskah.',
-    skema: z.strictObject({ cari: teks.optional().describe('Kata yang dicari, misalnya "dompet"') }),
+    uraian: 'Wajib dipanggil tanpa isi sebelum menulis naskah episode 2 dan seterusnya: semua kejadian, fakta tokoh, dan pertanyaan yang masih terbuka. Dengan "cari": mencari satu tokoh, tempat, atau barang di episode lama. Dengan "naskah": naskah lengkap episode itu seperti yang tersimpan, juga episode yang sudah ditutup; panggil ini sebelum mengubah naskah, supaya bagian lain tidak ikut berubah. Sesudahnya: simpan_naskah.',
+    skema: z.strictObject({ cari: teks.optional().describe('Kata yang dicari, misalnya "dompet"'), naskah: z.int().positive().optional().describe('Nomor episode yang naskahnya ingin dibaca') }),
     contoh: () => ({}),
-    jalankan({ cari }) {
-      const s = wajib(), ep = terbuka(s);
-      if (cari) return { ditemukan: cariIngatan(FOLDER, cari) };
+    jalankan({ cari, naskah }) {
+      const s = wajib(), ep = terbuka(s), isiNaskah = naskah && bacaJson(fileNaskah(naskah));
+      if (naskah && !isiNaskah) throw galat(`Naskah episode ${naskah} belum ada.`);
+      if (cari || naskah) return { ...(cari && { ditemukan: cariIngatan(FOLDER, cari) }), ...(naskah && { naskah: isiNaskah }) };
       const isi = ingatan(FOLDER);
       if (ep > 1 && ep <= s.jumlahEpisode) tulisJson(fileDibaca(ep), { dibaca: new Date().toISOString() });
       return { ...isi, larangan: s.larangan, garis_besar_berikutnya: s.garisBesar[ep - 1] ?? null };
@@ -628,7 +650,7 @@ function sesudahAset({ aset, status, hasil }) {
 }
 function cekSuaraLengkap(ep) {
   const { kurang } = rencanaSuara(ep);
-  if (kurang.length) throw galat(`Suara belum lengkap: ${kurang.length} baris belum dibuat atau sudah berubah (${kurang.join(', ')}). Jalankan buat_suara dulu.`);
+  if (kurang.length) throw galat(`Suara belum lengkap: ${kurang.length} baris belum dibuat, sudah berubah, atau belum dipindahkan ke tempat barunya (${kurang.join(', ')}). Jalankan buat_suara dulu.`);
 }
 
 // ---------- pemeriksaan isi dan jawaban ----------
