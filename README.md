@@ -1,73 +1,115 @@
 # AI Animation Studio
 
-Sistem produksi animasi pendek berbasis **Antigravity CLI** untuk menghasilkan serial animasi secara berkelanjutan dengan gaya visual **2D/2.5D Cartoon Storytelling** dan **Animated Comedy Shorts**.
+Studio untuk membuat serial animasi pendek (video tegak 1080x1920, lebih dari 50 detik) dengan mengobrol bersama AI: **Antigravity CLI (agy)** atau **Claude Code**. Anda bercerita dan menyetujui, AI menulis naskah, membuat suara, dan merender video di komputer Anda.
 
-## Tujuan Utama
+Aturan terpenting: **satu folder hasil unduhan (clone) = satu cerita**.
 
-Proyek ini dirancang untuk mengelola seluruh siklus produksi animasi secara modular dan CLI-first:
+## Pasang
 
-1. **Story Development & Script Writing** — Penyusunan premis, naskah, dan struktur episode.
-2. **Character Creation & Consistency** — Pengelolaan profil, desain visual, dan referensi karakter agar konsisten lintas episode.
-3. **World Building** — Dokumentasi latar tempat, aturan dunia, dan palet visual.
-4. **Storyboard Generation** — Pemecahan naskah menjadi daftar adegan (scene), shot, dan timing.
-5. **Scene Generation** — Penyusunan komposisi latar, karakter, dan properti per adegan.
-6. **Character Animation** — Animasi programatik (2D/2.5D rig, ekspresi, lip-sync, kamera).
-7. **Voice Generation & Audio Production** — Pembuatan dialog TTS, efek suara (SFX), dan mixing musik latar.
-8. **Subtitle Generation** — Pembuatan subtitle sinkron per segmen dialog.
-9. **Video Editing & Rendering** — Penggabungan scene, audio, dan subtitle menjadi video preview dan final.
-10. **Quality Control** — Validasi konsistensi karakter, sinkronisasi audio-visual, dan kelayakan teknis output.
+Yang perlu ada di komputer lebih dulu:
 
-## Struktur Direktori
+- [Node.js](https://nodejs.org) 22.12 atau lebih baru (pilih versi LTS)
+- [Python](https://www.python.org/downloads/) 3.10 atau lebih baru
+- [Git](https://git-scm.com)
+- agy atau Claude Code
+- akun [ElevenLabs](https://elevenlabs.io) untuk suara
 
-```text
-AI-ANIMATION-STUDIO/
-├── .agents/
-│   └── skills/          # Custom Antigravity skills untuk otomasi studio
-├── docs/                # Dokumentasi proyek, arsitektur, dan workflow
-│   ├── PROJECT_OVERVIEW.md
-│   ├── SYSTEM_ARCHITECTURE.md
-│   └── PRODUCTION_WORKFLOW.md
-├── production/          # Dokumen kreatif dan data produksi per serial/episode
-│   ├── story-bible/
-│   ├── character-bible/
-│   ├── world-building/
-│   ├── storyboards/
-│   └── episodes/        # Dokumentasi, naskah, dan manifest per episode
-├── assets/              # Aset mentah dan referensi visual/audio (terpisah dari kode)
-│   ├── characters/
-│   ├── backgrounds/
-│   ├── audio/
-│   ├── music/
-│   └── references/
-├── engines/             # Modul engine produksi (terpisah berdasarkan domain)
-│   ├── animation/       # Engine animasi programatik (rencana: Remotion)
-│   ├── audio/           # Engine TTS & pemrosesan audio
-│   └── rendering/       # Engine compositing & rendering (rencana: FFmpeg)
-├── scripts/             # Script otomasi CLI (Python) untuk orkestrasi pipeline
-├── output/              # Hasil render (tidak dicampur dengan aset sumber)
-│   ├── previews/
-│   └── final/
-├── config/              # Konfigurasi global, preset resolusi, dan profil engine
-└── README.md
+Lalu buka terminal (di Windows: PowerShell) dan jalankan, dengan `<alamat-repo>` diganti alamat repo GitHub ini:
+
+```powershell
+git clone <alamat-repo> cerita-pertama
+cd cerita-pertama
+node install.mjs
 ```
 
-## Prinsip & Aturan Proyek
+Pemasangan pertama mengunduh beberapa ratus MB, jadi tunggu sampai selesai. Anda juga boleh menyuruh agy: "clone repo ini lalu ikuti INSTALL.md".
 
-- **Modular**: Setiap tahap produksi (story, aset, animasi, audio, rendering, QC) terisolasi dalam modul dan direktori masing-masing.
-- **Dokumentasi Per Episode**: Setiap episode memiliki folder dan dokumentasi tersendiri di `production/episodes/`.
-- **Konsistensi Karakter**: Identitas visual karakter dikunci di `production/character-bible/` dan `assets/characters/`.
-- **Pemisahan Ketat**: Aset (`assets/`), skrip otomasi (`scripts/`), konfigurasi (`config/`), dan hasil render (`output/`) dipisahkan secara tegas.
-- **Minimal Dependency & Zero Unapproved Paid API**: Tidak memasang dependency sebelum dibutuhkan, dan tidak menggunakan API berbayar tanpa persetujuan eksplisit.
-- **Tanpa Asumsi Google Flow API**: Tidak mengasumsikan ketersediaan Google Flow melalui API; pipeline bergantung pada komponen yang dapat dikontrol secara lokal/CLI.
-- **CLI-First**: Seluruh orkestrasi dan eksekusi pipeline dirancang agar dapat dijalankan melalui terminal/Antigravity CLI.
+Pemasang hanya mengubah isi folder ini. Pengaturan agy dan Claude Code di komputer Anda tidak disentuh. Aman dijalankan berkali-kali.
 
-## Dokumentasi Lanjutan
+## Kunci API
 
-- [PROJECT_OVERVIEW.md](docs/PROJECT_OVERVIEW.md) — Visi proyek, evaluasi teknologi, daftar dependency masa depan, dan roadmap pengembangan.
-- [SYSTEM_ARCHITECTURE.md](docs/SYSTEM_ARCHITECTURE.md) — Desain arsitektur modular, kontrak data antar modul, dan pemisahan layer.
-- [PRODUCTION_WORKFLOW.md](docs/PRODUCTION_WORKFLOW.md) — Alur kerja produksi dari ide cerita hingga Quality Control (QC).
+Buka file `.env` di folder ini dengan Notepad, lalu isi setelah tanda `=`:
 
-## Status Saat Ini
+```
+ELEVENLABS_API_KEY=kunci_anda
+```
 
-**Tahap 1 — Fondasi Proyek (Selesai):**
-Struktur direktori, dokumentasi arsitektur awal, workflow produksi, evaluasi teknologi/dependency, dan roadmap pengembangan telah disiapkan. Belum ada dependency eksternal yang diinstal atau kode engine animasi yang diimplementasikan.
+Saat membuat kunci di situs ElevenLabs, beri izin **Text to Speech** dan **Voices: Read**. Izin **Voices: Write** hanya perlu bila ingin menambah suara dari Voice Library ke akun Anda.
+
+Jangan pernah menempelkan kunci ke chat, dan jangan mengirim file `.env` ke siapa pun. `GEMINI_API_KEY` boleh tetap kosong.
+
+## Pakai
+
+1. Buka agy atau Claude Code **di dalam folder cerita** (`cd cerita-pertama`, lalu `agy` atau `claude`).
+2. Percayai (trust) folder itu bila ditanya. Claude Code juga akan bertanya apakah server `studio-animasi` boleh dipakai: jawab ya.
+3. Ketik salah satu perintah:
+
+| Perintah | Gunanya | Kapan |
+|---|---|---|
+| `/ide-cerita` | Wawancara, 3 pilihan premis, garis besar semua episode | Sekali per cerita |
+| `/pilih-gaya` | Latar, warna, dan gaya subtitle | Sekali per cerita |
+| `/pilih-pemain` | Tokoh dan suaranya | Sekali per cerita |
+| `/buat-episode` | Naskah, suara, preview, video jadi | Per episode |
+| `/lanjut` | Melanjutkan ke episode berikutnya | Harian |
+| `/tambah-aset` | Latar, barang, atau gerakan baru | Bila perlu |
+
+## Cara persetujuan
+
+AI tidak boleh jalan terus tanpa izin Anda. Ia berhenti dan bertanya, dan Anda cukup menjawab di chat, misalnya "setuju" atau "ganti bagian ini".
+
+- **Sekali per cerita:** konsep dan garis besar, gaya, pemain.
+- **Setiap episode:** naskah (sebelum kuota suara terpakai) dan preview (sebelum render video jadi).
+
+Kalau sesuatu yang sudah disetujui diubah, persetujuannya gugur dan Anda ditanya lagi. Mengganti suara tokoh yang sudah pernah terdengar juga perlu persetujuan.
+
+## Di mana videonya
+
+- Preview (kecil): `cerita/episodes/EP001/preview.mp4`
+- Video jadi: `cerita/episodes/EP001/<judul-episode>.mp4`
+
+Episode 2 ada di `EP002`, dan seterusnya. Folder `cerita/` **tidak ikut diunggah ke GitHub**, jadi salin sendiri folder itu bila ingin cadangan.
+
+## Biaya
+
+Suara dihitung per huruf: 1 huruf = 1 kredit ElevenLabs. Satu episode memakai sekitar **800 sampai 1.000 kredit**. Paket Creator berisi 121.000 kredit per bulan. Baris yang tidak berubah tidak dibuat ulang. Sebelum membuat suara, AI memberi tahu jumlah hurufnya.
+
+Gambar dan video dibuat di komputer Anda sendiri, tanpa biaya API.
+
+## Cerita baru
+
+Buat clone baru di folder lain, lalu pasang lagi:
+
+```powershell
+git clone <alamat-repo> cerita-kedua
+cd cerita-kedua
+node install.mjs
+```
+
+Isi `.env` di folder baru (boleh salin file `.env` dari folder lama).
+
+## Memperbarui
+
+Tutup agy dan Claude Code dulu, lalu di dalam folder cerita:
+
+```powershell
+git pull
+node install.mjs
+```
+
+Cerita Anda di `cerita/` dan file `.env` tidak tersentuh.
+
+## Berbagi aset baru antar cerita
+
+Latar, barang, dan gerakan baru yang Anda setujui masuk ke folder `library/`. Agar dipakai cerita lain:
+
+1. Di folder tempat aset dibuat, minta AI: "commit dan push aset baru ke GitHub".
+2. Di folder cerita lain: `git pull`, lalu `node install.mjs`.
+
+Ini perlu repo GitHub milik Anda sendiri (yang boleh Anda push).
+
+## Untuk yang ingin tahu lebih jauh
+
+- [INSTALL.md](INSTALL.md): petunjuk pemasangan untuk AI, termasuk masalah umum
+- [docs/PROJECT_OVERVIEW.md](docs/PROJECT_OVERVIEW.md): tujuan dan status proyek
+- [docs/VOICE_GENERATION_GUIDE.md](docs/VOICE_GENERATION_GUIDE.md): suara
+- [docs/SYSTEM_ARCHITECTURE.md](docs/SYSTEM_ARCHITECTURE.md) dan [docs/PRODUCTION_WORKFLOW.md](docs/PRODUCTION_WORKFLOW.md): rancangan awal
