@@ -44,7 +44,8 @@ async function sambung(cerita, server = UJI) {
 }
 // contoh naskah hanya bentuk satu adegan, jadi agent menggantinya dengan naskah lengkap
 const isiNaskah = (l) => (l.alat === 'simpan_naskah' && l.contoh.naskah.adegan.length < 2 ? { naskah: naskah(l.contoh.naskah.episode, l.contoh.naskah.akhir.jenis === 'tuntas' ? l.contoh.naskah.episode : 99) } : l.contoh);
-const isiPemilik = (contoh) => ('kata_pemilik' in contoh ? { ...contoh, kata_pemilik: 'iya setuju' } : contoh);
+// mengisi setiap "<...>" di contoh, seperti agent yang menulis isi sebenarnya
+const isiPemilik = (contoh) => JSON.parse(JSON.stringify(contoh), (kunci, isi) => (typeof isi === 'string' && /^<.*>$/.test(isi) ? (kunci === 'kata_pemilik' ? 'iya setuju' : 'Bimo menemukan dompetnya.') : isi));
 const dipantau = new Set();
 // Panggilan yang disarankan dijalankan sungguhan pada salinan cerita, jadi cerita yang diuji tidak berubah.
 async function diterima(cerita, l) {
@@ -333,7 +334,7 @@ test('alur palsu konsep sampai tutup berhasil di folder berspasi', async () => {
   const fin = await tunggu(k, (await berhasil(k, 'render_episode')).tugas);
   assert.equal(fin.hasil.file, join(ep, 'surat-di-tiang-gang.mp4'));
   assert.equal(fin.l.alat, 'tutup_episode');
-  const tutup = await berhasil(k, 'tutup_episode', fin.l.contoh);
+  const tutup = await berhasil(k, 'tutup_episode', isiPemilik(fin.l.contoh));
   assert.equal(tutup.l.alat, 'simpan_konsep');
   assert.match(tutup.l.tanya_pemilik, /menambah/);
   assert.ok(!existsSync(join(f, 'kerja.lock')));
@@ -776,4 +777,82 @@ test('id contoh pertanyaan tidak bentrok, dan isi per tokoh dikirim sebagai daft
   await setuju(k, 'preview');
   // contoh "g2" sudah dipakai; panggil() membuktikan contoh yang baru diterima
   assert.deepEqual((await tunggu(k, (await berhasil(k, 'render_episode')).tugas)).l.contoh.gantungBaru.map((g) => g.id), ['g1']);
+});
+
+test('menyisipkan shot diam sesudah preview: persetujuan gugur, suara dipasang ulang tanpa biaya dan tanpa ditanyakan', async () => {
+  const f = folderBaru(), k = await sambung(f);
+  await siapNaskah(k);
+  const lama = await sampaiPreview(k, 1, 2);
+  await setuju(k, 'preview');
+  writeFileSync(join(f, 'kuota'), '0');
+  // naskah dibaca kembali, diubah, lalu disimpan
+  const { naskah: tersimpan } = await berhasil(k, 'ingat_cerita', { naskah: 1 });
+  tersimpan.adegan[0].shot.unshift({ kamera: 'lebar', durasi: 2 });
+  const simpan = await berhasil(k, 'simpan_naskah', { naskah: tersimpan });
+  assert.deepEqual([simpan.l.alat, simpan.l.contoh.jenis], ['catat_persetujuan', 'naskah']);
+  assert.match(simpan.l.tanya_pemilik, /tanpa kredit/);
+  await ditolak(/belum disetujui/, k, 'buat_suara');
+  const { l } = await setuju(k, 'naskah');
+  assert.deepEqual([l.alat, l.tanya_pemilik], ['buat_suara', null]);
+  assert.match(l.pesan, /Tidak memakai kredit/);
+  const pasang = await berhasil(k, 'buat_suara', l.contoh);
+  assert.equal(pasang.kredit, 0);
+  assert.equal((await tunggu(k, pasang.tugas)).status, 'selesai');
+  await ditolak(/preview/, k, 'render_episode');
+  const baru = await tunggu(k, (await berhasil(k, 'buka_preview')).tugas);
+  assert.ok(Math.abs(baru.hasil.detik - lama.hasil.detik - 2) < 0.1, `${lama.hasil.detik} -> ${baru.hasil.detik}`);
+
+  // satu kalimat berubah dan shot diam dibuang lagi: hanya kalimat itu yang dibayar, dengan sebabnya
+  rmSync(join(f, 'kuota'));
+  tersimpan.adegan[0].shot.shift();
+  tersimpan.adegan[0].shot[1].dialog.teks += ' Aduh.';
+  assert.match((await berhasil(k, 'simpan_naskah', { naskah: tersimpan })).l.tanya_pemilik, /dengan kredit ElevenLabs/);
+  await setuju(k, 'naskah');
+  const rencana = await berhasil(k, 'buat_suara');
+  assert.deepEqual([rencana.baris.length, rencana.baris[0].huruf, rencana.baris[0].id], [1, rencana.huruf, 'a01-s02']);
+  assert.match(rencana.baris[0].sebab, /teksnya berubah/);
+  assert.ok(rencana.tanpa_biaya.includes('a01-s01') && !rencana.tanpa_biaya.includes('a01-s02'));
+  assert.match(rencana.l.tanya_pemilik, /1 baris, .*tanpa biaya/);
+  assert.match(rencana.l.pesan, /ingat_cerita \{"naskah": 1\}/);
+  assert.equal((await tunggu(k, (await berhasil(k, 'buat_suara', rencana.l.contoh)).tugas)).status, 'selesai');
+});
+
+test('naskah tersimpan bisa dibaca lengkap, juga dari episode yang sudah ditutup, dan menutup episode ditanyakan dulu', async () => {
+  const f = folderBaru(), k = await sambung(f);
+  await siapNaskah(k);
+  await ditolak(/Naskah episode 1 belum ada/, k, 'ingat_cerita', { naskah: 1 });
+  const h = await berhasil(k, 'simpan_naskah', { naskah: naskah(1, 2) });
+  assert.match(h.l.pesan, /ingat_cerita \{"naskah": 1\}/);
+  await setuju(k, 'naskah');
+  const { naskah: isi } = await berhasil(k, 'ingat_cerita', { naskah: 1 });
+  assert.deepEqual(isi, JSON.parse(readFileSync(join(f, 'episodes', 'EP001', 'storyboard.json'), 'utf8')));
+  // dikirim kembali apa adanya: persetujuannya tidak gugur
+  assert.equal((await berhasil(k, 'simpan_naskah', { naskah: isi })).l.alat, 'buat_suara');
+  await sampaiPreview(k, 1, 2);
+  await setuju(k, 'preview');
+  const { l } = await tunggu(k, (await berhasil(k, 'render_episode')).tugas);
+  assert.equal(l.alat, 'tutup_episode');
+  assert.match(l.tanya_pemilik, /surat-di-tiang-gang\.mp4.*tidak bisa diubah lagi/);
+  assert.match(l.pesan, /Tunggu jawaban pemilik.*ingat_cerita \{"naskah": 1\}/);
+  // contoh yang disalin mentah-mentah tidak menutup episode, dan setiap penolakan tetap membawa pertanyaannya
+  for (const isi of [l.contoh, {}, { ...isiPemilik(l.contoh), foo: 1 }, { ...isiPemilik(l.contoh), kejadian: [{ adegan: 'z9', isi: 'x' }] }]) {
+    const h = await ditolak(/./, k, 'tutup_episode', isi);
+    assert.equal(h.l.alat, 'tutup_episode');
+    assert.match(h.l.tanya_pemilik, /tidak bisa diubah lagi/);
+  }
+  assert.match((await ditolak(/contoh/, k, 'tutup_episode', { ...isiPemilik(l.contoh), kejadian: l.contoh.kejadian })).kesalahan[0].lokasi, /kejadian\[0\]\.isi/);
+  // rekam ulang yang ditolak pemilik, konfirmasi yang salah, dan rekam ulang yang gagal
+  const dulu = /tanyakan dulu ke pemilik.*tidak bisa diubah lagi.*tutup_episode/s, ulang = ['a01-s02'];
+  const rencana = await berhasil(k, 'buat_suara', { ulang });
+  assert.match(rencana.l.pesan, dulu);
+  assert.match((await ditolak(/tidak cocok/, k, 'buat_suara', { ulang, konfirmasi_huruf: 1 })).l.pesan, dulu);
+  writeFileSync(join(f, 'kuota'), '0');
+  for (let i = 0; i < 2; i++) {
+    const { l: { contoh } } = await berhasil(k, 'buat_suara', { ulang });
+    assert.match((await tunggu(k, (await berhasil(k, 'buat_suara', contoh)).tugas)).l.pesan, dulu);
+  }
+  await berhasil(k, 'tutup_episode', isiPemilik(l.contoh));
+  // membaca naskah lama tidak dihitung membaca seluruh ingatan
+  const tutup = await berhasil(k, 'ingat_cerita', { naskah: 1 });
+  assert.deepEqual([tutup.naskah, tutup.l.alat, tutup.l.contoh], [isi, 'ingat_cerita', {}]);
 });
