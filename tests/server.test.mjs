@@ -194,8 +194,11 @@ test('pemilik boleh menerima naskah bernilai rendah, tetapi baru sesudah diperba
   assert.doesNotMatch(satu.pesan, /apa adanya/);
   // mengirim ulang naskah yang sama bukan perbaikan
   assert.equal((await ditolak(/nilainya/, k, 'simpan_naskah', simpan())).l.tanya_pemilik, null);
-  await k.close();
+  // mengganti satu emosi juga bukan
   datar.adegan[0].shot[1].dialog.emosi = 'nervous';
+  assert.equal((await ditolak(/nilainya/, k, 'simpan_naskah', simpan())).l.tanya_pemilik, null);
+  await k.close();
+  datar.adegan[0].shot.filter((x) => x.dialog).slice(0, 3).forEach((x) => { x.dialog.teks += ' Serius!'; });
   const k2 = await sambung(f), dua = await ditolak(/nilainya/, k2, 'simpan_naskah', simpan());
   assert.match(dua.l.tanya_pemilik, /apa adanya/);
   assert.match(dua.l.pesan, /kata_pemilik/);
@@ -204,11 +207,20 @@ test('pemilik boleh menerima naskah bernilai rendah, tetapi baru sesudah diperba
   const rusak = structuredClone(datar);
   rusak.adegan[0].latar = 'bulan';
   await ditolak(/Naskah ditolak/, k2, 'simpan_naskah', { naskah: rusak, kata_pemilik: 'simpan saja apa adanya' });
+  // jawaban pemilik hanya berlaku untuk naskah yang dilihatnya
+  const lain = structuredClone(datar);
+  lain.adegan[0].shot.find((x) => x.dialog).dialog.teks = 'Baris ini belum pernah dilihat pemilik.';
+  assert.match((await ditolak(/nilainya/, k2, 'simpan_naskah', { naskah: lain, kata_pemilik: 'simpan saja apa adanya' })).l.tanya_pemilik, /apa adanya/);
+  await ditolak(/nilainya/, k2, 'simpan_naskah', simpan());
   const h = await berhasil(k2, 'simpan_naskah', simpan('simpan saja apa adanya'));
   assert.ok(h.nilai < 75 && h.sebaiknya_diperbaiki.length);
   assert.match(readFileSync(join(f, 'persetujuan.jsonl'), 'utf8'), /"nilai","episode":1,"nilai_naskah":\d+,"kata_pemilik":"simpan saja apa adanya"/);
   // tetap harus disetujui seperti naskah lain
   assert.equal(h.l.contoh.jenis, 'naskah');
+  // hitungan mulai lagi sesudah berhasil disimpan
+  assert.equal((await ditolak(/nilainya/, k2, 'simpan_naskah', { naskah: lain, kata_pemilik: 'simpan saja apa adanya' })).l.tanya_pemilik, null);
+  const bagus = await berhasil(k2, 'simpan_naskah', { naskah: naskah(1, 2) });
+  assert.match(bagus.periksa_cerita, /bentuk.*siapa ingin apa.*salah.*berbeda di akhir/s);
 });
 
 test('cerita yang ditambah episodenya meminta akhir baru, bukan hanya jenis akhir', async () => {

@@ -48,6 +48,8 @@ Panggil `tutup_episode`:
 - Ada pertanyaan lama: isi `dijawab` atau `memajukan` minimal satu.
 - Id pertanyaan baru belum pernah dipakai: `g1`, `g2`, `g3`, dan seterusnya.
 
+Pemilik meminta akhir yang tetap menggantung, dan episode tersisa hanya pembuka musim berikutnya? Berhenti di sini walau server meminta naskahnya. Lanjutkan hanya bila pemilik meminta musim berikutnya.
+
 **Salah:** "Episode berjalan lancar." Itu bukan kejadian.
 **Benar:** "Raka menyembunyikan surat Nek Ipah di saku kemejanya." Episode berikutnya bisa memakainya.
 

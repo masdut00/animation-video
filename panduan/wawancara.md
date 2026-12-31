@@ -67,7 +67,7 @@ Pakai jenis yang berganti-ganti. Empat episode yang semuanya `terpotong` terasa 
 **Episode terakhir:** kata pemilik yang menentukan. Jangan memutuskan sendiri.
 
 - "Selesai": semua pertanyaan dijawab. Akhirnya `tuntas`.
-- "Tetap menggantung": server menganggap episode bernomor terakhir harus `tuntas`. Jadi isi `jumlahEpisode` **satu lebih banyak**, dan tulis garis besar tambahan itu sebagai pembuka musim berikutnya. Jelaskan ini ke pemilik.
+- "Tetap menggantung": server menganggap episode bernomor terakhir harus `tuntas`. Jadi isi `jumlahEpisode` **satu lebih banyak**, dan tulis garis besar tambahan itu sebagai pembuka musim berikutnya. Jelaskan ini ke pemilik. Sesudah episode terakhir yang sebenarnya ditutup, server akan meminta naskah episode tambahan itu. **Berhenti di sana.** Tulis hanya bila pemilik meminta musim berikutnya.
 
 ### Benar dan salah
 

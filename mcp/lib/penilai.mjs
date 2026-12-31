@@ -13,10 +13,10 @@ const LAWAN = {
   sedih: ['happy', 'excited', 'relieved'], marah: ['happy', 'excited', 'relieved'], takut: ['happy', 'excited', 'relieved'],
 };
 // basa-basi dan kabar cuaca sama saja dengan sapaan: belum ada yang terjadi
-const SAPAAN = /^(halo|hai)\b(?!\s*\?)|^(selamat )?(pagi|siang|sore|malam)\s*[,!.]|^(selamat datang|perkenalkan|kenalkan|nama (saya|aku|gue|ku)|namaku|pada suatu|suatu (hari|ketika)|apa kabar|(hari ini )?cuaca(nya)?)\b/i;
+const SAPAAN = /^(halo|hai)\b(?!\s*\?)|^(selamat )?(pagi|siang|sore|malam)\s*[,!.]|^(selamat datang|perkenalkan|kenalkan|nama (saya|aku|gue|ku)|namaku|pada suatu|suatu (hari|ketika)|apa kabar|(hari ini )?cuaca(nya)?( hari ini)?( (lagi|sedang|memang|emang|sangat|enak))? (cerah|bagus|panas))\b/i;
 const BERES = /\b((sudah|udah) beres|(semua|semuanya)( sudah| udah)? (beres|selesai|aman)|akhirnya (ketemu|selesai|beres)|ayo (kita )?pulang|sampai jumpa|tamat)\b/i;
 const KOSONG = /\bapa yang (akan )?terjadi (selanjutnya|berikutnya|nanti)|\bnantikan\b|\bepisode (berikutnya|selanjutnya|depan)\b|\bbagaimana (kelanjutan|kisah)/i;
-const MIMPI = /\b(cuma|hanya|cuman|ternyata|itu) mimpi\b/i;
+const MIMPI = /\b(cuma|hanya|cuman) mimpi\b|\bternyata (semua(nya)? )?((itu|ini) )?mimpi\b/i, SANGKAL = /\?|\bkalau\b|\bbukan (cuma|hanya|cuman)\b/i;
 const TUA = '(?:nek|nenek|kek|kakek|mbah|pak|bapak|bu|ibu|ustaz)';
 // hanya sapaan langsung ("Nek, ..." atau "..., Pak Joko."), bukan cerita tentang orang itu
 const KE_TUA = new RegExp(`(?:^|[,.!?…]\\s*)${TUA}(?:\\s+\\p{Lu}\\p{L}*)?\\s*(?:[,.!?…]|$)`, 'iu');
@@ -85,7 +85,7 @@ export function nilaiNaskah(sb, catalog) {
   const daftarkan = (list) => list.slice(0, 6).join(', ') + (list.length > 6 ? `, dan ${list.length - 6} lagi` : '');
   const adaMusik = (m) => sb.adegan.some((a) => a.musik === m || (m === 'horor' && a.suasana === 'mencekam'));
   const [bukaan, tutupan] = CONTOH_RASA[['horor', 'sedih', 'santai'].find(adaMusik) ?? 'tegang'];
-  const contohTokoh = shots.flatMap((s) => s.adegan.pemain)[0]?.karakter ?? 'bimo', contohBenda = [...catalog.properti.keys()][0];
+  const contohTokoh = shots.flatMap((s) => s.adegan.pemain)[0]?.karakter ?? 'bimo';
 
   // ---------- pancingan ----------
   const awal = shots.filter((s) => s.dari < 3), pertama = awal.find((s) => s.dialog), sapa = pertama && SAPAAN.test(pertama.dialog.teks.trim());
@@ -120,16 +120,18 @@ export function nilaiNaskah(sb, catalog) {
   if (hampir.length) lapor(Math.min(15, 5 * hampir.length), `${hampir[0][0].lok}.dialog.teks`, `${hampir.length} dialog hampir sama dengan dialog lain: "${hampir[0][0].dialog.teks}" dan "${hampir[0][1].dialog.teks}".`, 'Ganti dengan kalimat yang memberi hal baru: fakta, tuduhan, atau keputusan.');
 
   // ---------- peristiwa ----------
-  const latarAwal = catalog.latar.get(shots[0].adegan.latar ?? sb.latar_default)?.titik ?? {};
+  const disebut = (id) => bicara.some((s) => id.split('-').some((k) => s.dialog.teks.toLowerCase().includes(k)));
+  const dipakai = [...shots.flatMap((s) => [s.dasar === 'detail' && s.sasaran, ...s.aksi.map((x) => x.properti)]), ...sb.adegan.flatMap((a) => (a.benda ?? []).map((b) => b.id))];
   const tidakAda = [
     [sb.adegan.length > 1, 'semuanya di satu tempat dan satu waktu'],
-    [shots.some((s) => s.aksi.some((x) => x.gerakan && !DI_TEMPAT.includes(x.gerakan))), 'tokohnya hanya berdiri atau duduk sambil bicara'],
-    [shots.some((s) => s.dasar === 'detail' || s.aksi.some((x) => x.properti)) || sb.adegan.some((a) => a.benda?.length), 'tidak ada benda yang dipegang atau dipakai'],
+    // yang berjalan sudah dihitung sebagai datang atau pergi
+    [shots.some((s) => s.aksi.some((x) => x.gerakan && !x.ke && !DI_TEMPAT.includes(x.gerakan))), 'perbuatannya hanya bicara, duduk, berdiri, atau berjalan'],
+    [dipakai.some((id) => id && disebut(id)), 'tidak ada benda yang dipakai lalu dibicarakan'],
     [shots.some((s) => s.aksi.some((x) => x.ke)) || beda(sb.adegan.map((a) => a.pemain.map((p) => p.karakter).sort().join())).length > 1, 'tidak ada yang datang atau pergi'],
   ].filter(([ada]) => !ada).map(([, isi]) => isi);
-  const contohKe = Object.keys(latarAwal).filter((k) => !shots[0].adegan.pemain.some((p) => p.posisi === k)).at(-1) ?? 'tengah';
-  const ajar = `Ubah penjelasan menjadi kejadian. 1. ${contohTokoh} ingin sesuatu, lalu melakukannya di layar walau dilarang. 2. Akibatnya terlihat sebelum pertengahan, dan ia rugi, malu, atau sakit. 3. Faktanya cukup satu kalimat, sesudah akibat itu. Salah: tokoh bertanya, lalu dijawab. Benar: ia makan kue diam-diam dengan tangan kotor, malamnya ia memegangi perut. Yang bisa ditambahkan: adegan kedua di tempat atau waktu lain; tokoh yang pergi, {"karakter": "${contohTokoh}", "gerakan": "jalan", "ke": "${contohKe}"}; benda di tangan, {"karakter": "${contohTokoh}", "gerakan": "bicara", "properti": "${contohBenda}"}. Baca panduan penulis-cerita, bagian Peristiwa.`;
-  if (tidakAda.length > 2) lapor(tidakAda.length > 3 ? FATAL : 15, 'adegan', `Tidak ada peristiwa, hanya obrolan: ${tidakAda.join(', ')}.`, ajar);
+  // bentuknya sama dengan cerita tenang yang baik, jadi tanda ini saja tidak boleh menolak naskah
+  if (tidakAda.length > 2) lapor(tidakAda.length > 3 ? 20 : 10, 'adegan', `Belum terlihat peristiwa: ${tidakAda.join(', ')}.`,
+    `Bila ceritanya memang tenang, dan di akhir ada yang sudah berbeda dari di awal, biarkan. Bila tokoh hanya bertanya lalu dijawab, ubah menjadi kejadian: ${contohTokoh} ingin sesuatu, melakukannya di layar, lalu menanggung akibatnya. Contoh perbuatan: {"kamera": "rendah", "dialog": {"karakter": "${contohTokoh}", "teks": "Mumpung tidak ada yang lihat... satu saja, kok.", "emosi": "mischievous"}, "aksi": [{"karakter": "${contohTokoh}", "gerakan": "menoleh", "ekspresi": "senang"}]}. Contoh akibatnya, di adegan sesudahnya: {"kamera": "sangat-dekat:${contohTokoh}", "dialog": {"karakter": "${contohTokoh}", "teks": "Perutku sakit... jangan bilang siapa-siapa, ya.", "emosi": "scared"}, "aksi": [{"karakter": "${contohTokoh}", "gerakan": "gemetar", "ekspresi": "takut"}]}. Tulis perbuatan dan akibat dari ceritamu sendiri. Benda atau tokoh yang berjalan hanya dihitung bila mengubah sesuatu: ada yang menanggapinya, dan keadaan sesudahnya berbeda. Baca panduan penulis-cerita, bagian Peristiwa.`);
   else if (tidakAda.length > 1) usul('adegan', `Peristiwanya masih tipis: ${tidakAda.join(', ')}.`, 'Tambah satu perbuatan yang terlihat dan mengubah keadaan, misalnya tokoh merebut benda, pergi, atau datang.');
 
   // ---------- kamera ----------
@@ -239,7 +241,7 @@ export function nilaiNaskah(sb, catalog) {
   }
   const hampa = duaAkhir.find((s) => KOSONG.test(s.dialog.teks));
   if (hampa || KOSONG.test(sb.akhir.teks ?? '')) lapor(12, hampa ? `${hampa.lok}.dialog.teks` : 'akhir.teks', `Pertanyaan kosong: "${hampa?.dialog.teks ?? sb.akhir.teks}". Kalimat ini bisa dipakai di cerita mana pun.`, `Tanyakan satu hal dari cerita ini, dengan nama, benda, atau tempatnya. Contoh: "${tutupan}".`);
-  const mimpi = bicara.slice(-4).find((s) => MIMPI.test(s.dialog.teks));
+  const mimpi = bicara.slice(-4).find((s) => MIMPI.test(s.dialog.teks) && !SANGKAL.test(s.dialog.teks));
   if (mimpi) lapor(15, `${mimpi.lok}.dialog.teks`, `Akhir "cuma mimpi" membatalkan semua kejadian: "${mimpi.dialog.teks}".`, 'Biarkan kejadiannya nyata, lalu beri akibat atau pertanyaan baru.');
 
   // ---------- bahasa dan sisa ----------

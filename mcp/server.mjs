@@ -484,14 +484,17 @@ export const ALAT = {
         if (mutu.nilai < LULUS) {
           // pemilik boleh mengalahkan penilai, tetapi baru sesudah minimal satu perbaikan dicoba
           const lalu = bacaJson(fileNilai(ep)) ?? { ditolak: 0 };
-          diterima = !!kata_pemilik && lalu.ditolak > 1;
+          // kata pemilik hanya berlaku untuk naskah yang dilihatnya
+          diterima = !!kata_pemilik && lalu.ditolak > 1 && JSON.stringify(lalu.naskah) === JSON.stringify(naskah);
           if (diterima) return;
-          // mengirim ulang naskah yang sama bukan perbaikan, jadi tidak dihitung
-          const ditolak = lalu.ditolak + (JSON.stringify(lalu.naskah) !== JSON.stringify(naskah));
-          tulisJson(fileNilai(ep), { ditolak, naskah });
+          // perbaikan berarti nilainya naik atau minimal tiga shot berubah; mengganti satu emosi tidak dihitung
+          const shotLama = new Set(lalu.naskah?.adegan.flatMap((a) => a.shot).map((x) => JSON.stringify(x)));
+          const berubah = naskah.adegan.flatMap((a) => a.shot).filter((x) => !shotLama.has(JSON.stringify(x))).length;
+          const ditolak = lalu.ditolak + (!lalu.naskah || mutu.nilai > lalu.nilai || berubah > 2);
+          tulisJson(fileNilai(ep), { ditolak, nilai: mutu.nilai, naskah });
           const tawar = ditolak > 1 && {
             tanya: `Nilai naskah episode ${ep} masih ${mutu.nilai}, minimal ${LULUS}. Yang paling kurang: ${mutu.masalah[0].pesan} Mau saya perbaiki lagi, atau disimpan apa adanya?`,
-            pesan: ' Hanya bila pemilik menjawab di chat bahwa naskah ini disimpan apa adanya: kirim simpan_naskah lagi dengan "kata_pemilik" berisi kata-katanya.',
+            pesan: ' Hanya bila pemilik menjawab di chat bahwa naskah ini disimpan apa adanya: kirim simpan_naskah lagi dengan naskah yang sama persis dan "kata_pemilik" berisi kata-katanya.',
           };
           throw galat(`Naskah belum disimpan: nilainya ${mutu.nilai}, minimal ${LULUS}. Perbaiki setiap bagian di "kesalahan" (yang teratas paling besar potongannya), lalu kirim lagi naskah lengkap dengan simpan_naskah.`, {
             kesalahan: mutu.masalah, langkah: arah('panduan', `Perbaiki setiap bagian di "kesalahan", lalu kirim lagi naskah lengkap dengan simpan_naskah. Panduan ini menjelaskan cara memperbaikinya.${tawar ? tawar.pesan : ''}`, { contoh: { topik: 'periksa-naskah' }, tanya: tawar ? tawar.tanya : null }),
@@ -501,9 +504,10 @@ export const ALAT = {
       try { hasil = saveScript(FOLDER, ep, naskah, cekMutu); } catch (e) {
         throw e.kesalahan && !e.langkah ? galat('Naskah ditolak. Perbaiki bagian di "kesalahan", lalu kirim lagi naskah lengkap.', { kesalahan: e.kesalahan, alat: 'simpan_naskah', topik: 'periksa-naskah' }) : e;
       }
+      if (bacaJson(fileNilai(ep))) tulisJson(fileNilai(ep), { ditolak: 0 });
       const gagalCatat = diterima ? catatKata({ jenis: 'nilai', episode: ep, nilai_naskah: mutu.nilai, kata_pemilik }) : [];
       const { perkiraan_detik, peringatan } = taksir(naskah, s, catalog);
-      return { file: fileNaskah(ep), nilai: mutu.nilai, sebaiknya_diperbaiki: mutu.masalah, boleh_dibiarkan: mutu.saran, perkiraan_detik, peringatan: [...(gagalCatat ?? []), ...hasil.peringatan.map((p) => `${p.lokasi}: ${p.pesan}`), ...peringatan] };
+      return { file: fileNaskah(ep), nilai: mutu.nilai, periksa_cerita: 'Nilai hanya mengukur bentuk, bukan bagus tidaknya cerita. Sebelum menunjukkannya ke pemilik, periksa sendiri: siapa ingin apa, apa yang salah, dan apa yang berbeda di akhir.', sebaiknya_diperbaiki: mutu.masalah, boleh_dibiarkan: mutu.saran, perkiraan_detik, peringatan: [...(gagalCatat ?? []), ...hasil.peringatan.map((p) => `${p.lokasi}: ${p.pesan}`), ...peringatan] };
     },
   },
   catat_persetujuan: {

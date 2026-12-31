@@ -2,7 +2,7 @@
 
 Baca ini sebelum memanggil `simpan_naskah`, dan setiap kali naskah ditolak: daftar periksa lengkap dan cara memperbaiki tiap kesalahan.
 
-Setiap naskah dinilai 0-100. Nilai di bawah 75 ditolak dan tidak disimpan. Nilai itu hanya menghitung hal yang bisa dihitung. Cerita yang membosankan bisa saja lolos, jadi tetap periksa ceritanya sendiri.
+Setiap naskah dinilai 0-100. Nilai di bawah 75 ditolak dan tidak disimpan. Nilai hanya mengukur **bentuk**: panjang, kamera, emosi, gerakan. Nilai 100 bukan berarti ceritanya bagus. Ceramah yang membosankan pun bisa mendapat nilai tinggi, jadi tetap periksa ceritanya sendiri.
 
 ## Sebelum mengirim: periksa cerita
 
@@ -11,7 +11,7 @@ Jawab dengan jujur. Bila ada satu "tidak", perbaiki dulu.
 1. Bila penonton hanya melihat 3 detik pertama, apakah ia ingin tahu lanjutannya?
 2. Bisakah masalahnya diceritakan dalam satu kalimat?
 3. Bila nama tokoh dihapus dari dialog, apakah masih jelas siapa yang bicara?
-4. Bila suaranya dimatikan, apakah masih terlihat ada yang **terjadi**?
+4. Apa yang **berbeda** di akhir dibanding di awal? Tidak ada? Itu obrolan, bukan cerita.
 5. Apakah kejutannya sudah punya petunjuk di awal?
 6. Apakah baris terakhir membuat penonton menebak-nebak?
 7. Kisah nyata: apakah nama orang, tempat, sekolah, dan kantor sudah diganti?
@@ -19,7 +19,7 @@ Jawab dengan jujur. Bila ada satu "tidak", perbaiki dulu.
 ## Sebelum mengirim: periksa isian
 
 - [ ] 13-15 baris dialog, 25-50 huruf per baris, tidak ada yang lebih dari 90. Jumlahnya 62-75 detik.
-- [ ] Minimal 2 adegan, dan ada benda yang dipakai atau tokoh yang datang atau pergi.
+- [ ] Ada perbuatan yang terlihat, dan akibatnya terlihat di shot atau adegan sesudahnya. Cerita tenang di satu tempat boleh, asal di akhir ada yang berubah.
 - [ ] Tokoh yang diganti namanya selalu disebut dengan nama barunya.
 - [ ] Tidak ada gue atau lu kepada orang yang lebih tua.
 - [ ] Baris pertama bukan sapaan.
@@ -50,7 +50,7 @@ Isi `kesalahan`:
 - `lokasi`: letaknya. `adegan[0].shot[2].kamera` berarti adegan **pertama**, shot **ketiga**, bagian `kamera`. Hitungan mulai dari 0.
 - `pesan`: apa yang salah.
 - `perbaikan`, hanya di macam kedua: apa yang harus diisi.
-- `potong`, hanya di macam kedua: berapa nilai yang hilang. 26 atau 30 berarti kesalahan besar: perbaiki lebih dulu.
+- `potong`, hanya di macam kedua: berapa nilai yang hilang. 20 atau lebih berarti kesalahan besar: perbaiki lebih dulu.
 
 Langkah:
 
@@ -63,9 +63,9 @@ Langkah:
 
 Nilai boleh dikalahkan pemilik. Bentuk yang salah ("Naskah ditolak") tidak.
 
-1. Perbaiki dulu dan kirim lagi. Bila naskah yang sudah diperbaiki masih ditolak, `tanya_pemilik` berisi pertanyaannya.
-2. Tunjukkan dialognya, sampaikan pertanyaan itu, lalu **berhenti dan tunggu**.
-3. Pemilik menjawab "simpan apa adanya"? Kirim `simpan_naskah` lagi dengan naskah yang sama, ditambah `"kata_pemilik": "<salin kata-kata pemilik di chat>"`.
+1. Perbaiki dulu dan kirim lagi. Mengganti satu emosi belum dihitung perbaikan. Bila naskah yang sudah diperbaiki masih ditolak, `tanya_pemilik` berisi pertanyaannya.
+2. Tunjukkan dialog naskah yang **terakhir ditolak**, sampaikan pertanyaan itu, lalu **berhenti dan tunggu**.
+3. Pemilik menjawab "simpan apa adanya"? Kirim `simpan_naskah` lagi dengan naskah yang **sama persis**, ditambah `"kata_pemilik": "<salin kata-kata pemilik di chat>"`. Ada satu huruf saja yang berubah? Naskah itu belum dilihat pemilik, jadi tunjukkan dan tanyakan lagi.
 4. Naskahnya tetap harus disetujui dengan `catat_persetujuan` jenis `naskah`.
 
 Jangan menawarkannya untuk menghindari perbaikan.
@@ -76,7 +76,7 @@ Memperbaiki angka saja tidak memperbaiki cerita.
 
 | Pesan | Perbaikan asal-asalan (salah) | Perbaikan sungguhan (benar) |
 |---|---|---|
-| Tidak ada peristiwa, hanya obrolan | Menambah benda yang tidak dipakai | Ubah penjelasan menjadi kejadian: tokoh berbuat, lalu menanggung akibatnya. Lihat bagian "Peristiwa" di panduan `penulis-cerita` |
+| Belum terlihat peristiwa | Menambah dompet di tangan, atau menyuruh tokoh berjalan | Ubah penjelasan menjadi kejadian: tokoh berbuat, lalu menanggung akibatnya. Cerita yang memang tenang dan berubah di akhirnya boleh dibiarkan. Lihat bagian "Peristiwa" di panduan `penulis-cerita` |
 | Tidak ada pancingan | Menambah bunyi `deg` pada sapaan | Buang sapaan. Mulai dari baris yang berisi masalah |
 | Kamera monoton | Mengganti kamera secara acak | Ubah sebanyak yang disebut `perbaikan`. Tanyakan "apa yang harus dilihat penonton di sini?" |
 | Emosi datar | Memberi emosi bergiliran | Cari titik perubahan: tenang, lalu curiga, lalu takut |
@@ -93,15 +93,16 @@ Memperbaiki angka saja tidak memperbaiki cerita.
 
 ## Bila naskah diterima
 
-1. Lihat dua daftar ini. Kirim perbaikannya **satu kali** saja, lalu lanjut:
+1. Baca lagi ceritanya, bukan nilainya. Jawab tiga pertanyaan di `periksa_cerita`: siapa ingin apa, apa yang salah, dan apa yang berbeda di akhir. Ada yang tidak terjawab? Perbaiki ceritanya dulu.
+2. Lihat dua daftar ini. Kirim perbaikannya **satu kali** saja, lalu lanjut:
 
 | Isi jawaban | Artinya |
 |---|---|
-| `sebaiknya_diperbaiki` | Memotong nilai. Perbaiki semuanya |
+| `sebaiknya_diperbaiki` | Memotong nilai. Perbaiki semuanya, kecuali "Belum terlihat peristiwa" pada cerita yang memang tenang |
 | `boleh_dibiarkan` | Saran tanpa potongan. Perbaiki bila cocok, boleh dibiarkan bila disengaja |
 
-2. Lihat `perkiraan_detik`. Sasarannya 62-75.
-3. Tunjukkan dialognya kepada pemilik seperti ini, **bukan** JSON:
+3. Lihat `perkiraan_detik`. Sasarannya 62-75.
+4. Tunjukkan dialognya kepada pemilik seperti ini, **bukan** JSON:
 
 > **Episode 1: Siapa yang Memakannya?**
 >
@@ -114,7 +115,7 @@ Memperbaiki angka saja tidak memperbaiki cerita.
 >
 > Berakhir dengan: apa yang dimakan Raka?
 
-4. Tanyakan: "Apakah naskah ini sudah setuju, atau ada dialog yang diubah?"
-5. Berhenti dan tunggu.
+5. Tanyakan: "Apakah naskah ini sudah setuju, atau ada dialog yang diubah?"
+6. Berhenti dan tunggu.
 
 Berikutnya: panduan `persetujuan`.

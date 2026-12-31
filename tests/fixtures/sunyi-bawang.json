@@ -1,0 +1,357 @@
+{
+  "episode": 1,
+  "judul": "Bukan Menangis",
+  "latar_default": "ruang-tamu",
+  "adegan": [
+    {
+      "id": "a01",
+      "latar": "ruang-tamu",
+      "suasana": "siang",
+      "musik": "santai",
+      "pemain": [
+        {
+          "karakter": "bimo",
+          "posisi": "tengah"
+        },
+        {
+          "karakter": "raka",
+          "posisi": "kanan"
+        },
+        {
+          "karakter": "nek-ipah",
+          "posisi": "sofa-kiri"
+        }
+      ],
+      "shot": [
+        {
+          "kamera": "dekat:raka",
+          "dialog": {
+            "karakter": "raka",
+            "teks": "Bim, lu nangis? Siapa yang meninggal? Cerita dong!",
+            "emosi": "surprised",
+            "tekanan": [
+              "nangis"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "raka",
+              "gerakan": "kaget",
+              "ekspresi": "panik"
+            }
+          ]
+        },
+        {
+          "kamera": "sangat-dekat:bimo",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Nggak ada! Gue juga bingung kenapa nggak bisa berhenti.",
+            "emosi": "sad",
+            "tekanan": [
+              "berhenti"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "menangis",
+              "ekspresi": "sedih"
+            }
+          ]
+        },
+        {
+          "kamera": "berdua",
+          "dialog": {
+            "karakter": "raka",
+            "teks": "Jujur aja. Ini pasti soal nilai ulangan lu, kan?",
+            "emosi": "curious",
+            "tekanan": [
+              "ulangan"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "raka",
+              "gerakan": "lipat-tangan",
+              "ekspresi": "sinis"
+            },
+            {
+              "karakter": "bimo",
+              "gerakan": "menangis",
+              "ekspresi": "malu",
+              "pada": "akhir"
+            }
+          ]
+        },
+        {
+          "kamera": "rendah",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Gue cuma bantu Nenek ngiris bawang buat sambal!",
+            "emosi": "frustrated",
+            "tekanan": [
+              "bawang"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "bicara",
+              "ekspresi": "marah"
+            },
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "tertawa",
+              "ekspresi": "senang",
+              "pada": "akhir"
+            }
+          ]
+        },
+        {
+          "kamera": "lebar",
+          "durasi": 1.5,
+          "aksi": [
+            {
+              "karakter": "raka",
+              "gerakan": "tertawa",
+              "ekspresi": "senang"
+            },
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "menoleh",
+              "ekspresi": "datar"
+            }
+          ]
+        },
+        {
+          "kamera": "berdua",
+          "dialog": {
+            "karakter": "raka",
+            "teks": "Sama bawang aja kalah? Lemah banget mata lu.",
+            "emosi": "sarcastic",
+            "tekanan": [
+              "Lemah"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "raka",
+              "gerakan": "menunjuk",
+              "ekspresi": "sinis"
+            },
+            {
+              "karakter": "bimo",
+              "gerakan": "lipat-tangan",
+              "ekspresi": "marah",
+              "pada": "akhir"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:bimo",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Ya udah, coba lu cium tangan gue. Yang dekat, ya.",
+            "emosi": "mischievous",
+            "tekanan": [
+              "cium"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "bicara",
+              "ekspresi": "sinis"
+            }
+          ]
+        },
+        {
+          "kamera": "rendah",
+          "dialog": {
+            "karakter": "raka",
+            "teks": "Sini. Gue tahan sepuluh detik tanpa kedip.",
+            "emosi": "confident",
+            "tekanan": [
+              "sepuluh"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "raka",
+              "gerakan": "bicara",
+              "ekspresi": "senang"
+            },
+            {
+              "karakter": "bimo",
+              "gerakan": "tertawa",
+              "ekspresi": "senang",
+              "pada": "akhir"
+            },
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "menoleh",
+              "ekspresi": "senang"
+            }
+          ]
+        },
+        {
+          "kamera": "sangat-dekat:raka",
+          "durasi": 2,
+          "aksi": [
+            {
+              "karakter": "raka",
+              "gerakan": "gemetar",
+              "ekspresi": "panik"
+            }
+          ],
+          "sfx": [
+            {
+              "id": "deg"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:raka",
+          "dialog": {
+            "karakter": "raka",
+            "teks": "Aduh, perih! Mata gue nggak bisa dibuka, Bim!",
+            "emosi": "scared",
+            "tekanan": [
+              "perih"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "raka",
+              "gerakan": "menangis",
+              "ekspresi": "panik"
+            }
+          ]
+        },
+        {
+          "kamera": "lebar",
+          "dialog": {
+            "karakter": "nek-ipah",
+            "teks": "Bawang yang diiris melepas gas. Kena mata, ya perih.",
+            "emosi": "confident",
+            "tekanan": [
+              "gas"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "bicara",
+              "ekspresi": "senang"
+            },
+            {
+              "karakter": "raka",
+              "gerakan": "menoleh",
+              "ekspresi": "malu",
+              "pada": "akhir"
+            }
+          ]
+        },
+        {
+          "kamera": "berdua",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Nah, sekarang mata siapa yang lemah? Ayo ngaku!",
+            "emosi": "happy",
+            "tekanan": [
+              "siapa"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "menunjuk",
+              "ekspresi": "senang"
+            },
+            {
+              "karakter": "raka",
+              "gerakan": "menunduk",
+              "ekspresi": "malu",
+              "pada": "akhir"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:raka",
+          "dialog": {
+            "karakter": "raka",
+            "teks": "Gue nggak nangis. Mata gue lagi nyuci dirinya sendiri.",
+            "emosi": "embarrassed",
+            "tekanan": [
+              "nyuci"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "raka",
+              "gerakan": "bicara",
+              "ekspresi": "malu"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:nek-ipah",
+          "dialog": {
+            "karakter": "nek-ipah",
+            "teks": "Betul itu. Tapi Nenek belum beli bawang sama sekali minggu ini, Nak.",
+            "emosi": "curious",
+            "tekanan": [
+              "belum"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "bicara",
+              "ekspresi": "datar"
+            }
+          ]
+        },
+        {
+          "kamera": "lebar",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Lho... terus yang aku iris di dapur tadi apa, Nek?",
+            "emosi": "scared",
+            "tekanan": [
+              "apa"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "kaget",
+              "ekspresi": "panik"
+            },
+            {
+              "karakter": "raka",
+              "gerakan": "kaget",
+              "ekspresi": "takut",
+              "pada": "akhir"
+            }
+          ]
+        },
+        {
+          "kamera": "sangat-dekat:bimo",
+          "durasi": 2,
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "menoleh",
+              "ekspresi": "takut"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "akhir": {
+    "jenis": "pertanyaan",
+    "teks": "BERSAMBUNG"
+  }
+}

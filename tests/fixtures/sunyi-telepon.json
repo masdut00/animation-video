@@ -1,0 +1,361 @@
+{
+  "episode": 1,
+  "judul": "Telepon Jam Delapan",
+  "latar_default": "ruang-tamu",
+  "adegan": [
+    {
+      "id": "a01",
+      "latar": "ruang-tamu",
+      "suasana": "malam",
+      "musik": "sedih",
+      "pemain": [
+        {
+          "karakter": "nek-ipah",
+          "posisi": "sofa-kiri"
+        },
+        {
+          "karakter": "bimo",
+          "posisi": "kanan"
+        }
+      ],
+      "shot": [
+        {
+          "kamera": "dekat:nek-ipah",
+          "dialog": {
+            "karakter": "nek-ipah",
+            "teks": "Sudah jam delapan. Biasanya Bapakmu sudah menelepon.",
+            "emosi": "sad",
+            "tekanan": [
+              "delapan"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "duduk",
+              "ekspresi": "sedih"
+            }
+          ]
+        },
+        {
+          "kamera": "berdua",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Mungkin sinyalnya jelek, Nek. Di sana kan gunung semua.",
+            "emosi": "nervous",
+            "tekanan": [
+              "sinyalnya"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "garuk-kepala",
+              "ekspresi": "malu"
+            },
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "menoleh",
+              "ekspresi": "sedih",
+              "pada": "akhir"
+            }
+          ]
+        },
+        {
+          "kamera": "lebar",
+          "dialog": {
+            "karakter": "nek-ipah",
+            "teks": "Tiga tahun, Nak. Dia belum pernah telat satu menit pun.",
+            "emosi": "confident",
+            "tekanan": [
+              "telat"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "duduk",
+              "ekspresi": "datar"
+            },
+            {
+              "karakter": "bimo",
+              "gerakan": "menunduk",
+              "ekspresi": "malu",
+              "pada": "akhir"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:bimo",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Nek... kalau malam ini tidak ada telepon, bagaimana?",
+            "emosi": "nervous",
+            "tekanan": [
+              "telepon"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "bicara",
+              "ekspresi": "takut"
+            }
+          ]
+        },
+        {
+          "kamera": "bahu:bimo",
+          "dialog": {
+            "karakter": "nek-ipah",
+            "teks": "Kok kamu seperti sudah tahu dia tidak akan menelepon?",
+            "emosi": "curious",
+            "tekanan": [
+              "tahu"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "bicara",
+              "ekspresi": "datar"
+            }
+          ]
+        },
+        {
+          "kamera": "sangat-dekat:bimo",
+          "durasi": 1.5,
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "menunduk",
+              "ekspresi": "malu"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:bimo",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Tadi sore Bapak meneleponku. Aku disuruh diam saja.",
+            "emosi": "scared",
+            "tekanan": [
+              "diam"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "bicara",
+              "ekspresi": "takut"
+            }
+          ]
+        },
+        {
+          "kamera": "berdua",
+          "dialog": {
+            "karakter": "nek-ipah",
+            "teks": "Diam soal apa, Nak?",
+            "emosi": "surprised",
+            "tekanan": [
+              "apa"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "menoleh",
+              "ekspresi": "panik"
+            },
+            {
+              "karakter": "bimo",
+              "gerakan": "menunduk",
+              "ekspresi": "sedih",
+              "pada": "akhir"
+            }
+          ],
+          "sfx": [
+            {
+              "id": "deg"
+            }
+          ]
+        },
+        {
+          "kamera": "rendah",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Bapak sudah sebulan tidak kerja. Uangnya habis, Nek.",
+            "emosi": "sad",
+            "tekanan": [
+              "habis"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "bicara",
+              "ekspresi": "sedih"
+            },
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "gemetar",
+              "ekspresi": "sedih",
+              "pada": "akhir"
+            }
+          ]
+        },
+        {
+          "kamera": "sangat-dekat:nek-ipah",
+          "durasi": 2,
+          "aksi": [
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "menunduk",
+              "ekspresi": "sedih"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:nek-ipah",
+          "dialog": {
+            "karakter": "nek-ipah",
+            "teks": "Jadi yang dia kirim minggu lalu itu uang terakhirnya?",
+            "emosi": "disappointed",
+            "tekanan": [
+              "terakhirnya"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "bicara",
+              "ekspresi": "sedih"
+            }
+          ]
+        },
+        {
+          "kamera": "berdua",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Iya. Katanya, kalau Nenek tahu, Nenek pasti tidak mau makan.",
+            "emosi": "sad",
+            "tekanan": [
+              "makan"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "bicara",
+              "ekspresi": "sedih"
+            },
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "menangis",
+              "ekspresi": "sedih",
+              "pada": "akhir"
+            }
+          ]
+        },
+        {
+          "kamera": "lebar",
+          "dialog": {
+            "karakter": "nek-ipah",
+            "teks": "Dasar anak itu... dari kecil tidak pandai berbohong.",
+            "emosi": "relieved",
+            "tekanan": [
+              "berbohong"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "tertawa",
+              "ekspresi": "senang"
+            },
+            {
+              "karakter": "bimo",
+              "gerakan": "menoleh",
+              "ekspresi": "sedih",
+              "pada": "akhir"
+            }
+          ]
+        },
+        {
+          "kamera": "bahu:nek-ipah",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Nenek tidak marah?",
+            "emosi": "curious",
+            "tekanan": [
+              "marah"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "bicara",
+              "ekspresi": "sedih"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:nek-ipah",
+          "dialog": {
+            "karakter": "nek-ipah",
+            "teks": "Besok Nenek yang menelepon. Uang itu masih utuh di lemari.",
+            "emosi": "confident",
+            "tekanan": [
+              "utuh"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "bicara",
+              "ekspresi": "senang"
+            }
+          ]
+        },
+        {
+          "kamera": "berdua",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Nek, teleponnya bunyi! Tapi... kok bukan nomor Bapak?",
+            "emosi": "surprised",
+            "tekanan": [
+              "bukan"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "menunjuk",
+              "ekspresi": "panik"
+            },
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "kaget",
+              "ekspresi": "takut",
+              "pada": "akhir"
+            }
+          ]
+        },
+        {
+          "kamera": "sangat-dekat:nek-ipah",
+          "durasi": 2,
+          "aksi": [
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "gemetar",
+              "ekspresi": "takut"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "akhir": {
+    "jenis": "pertanyaan",
+    "teks": "BERSAMBUNG"
+  }
+}

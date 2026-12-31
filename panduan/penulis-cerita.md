@@ -13,7 +13,7 @@ Jangan langsung menulis JSON. Isi dulu tabel rencana di bagian "Rencana", baru t
 | Panjang satu baris | 25-50 huruf, paling banyak 90 |
 | Shot tanpa dialog | 3-4, masing-masing 1.5-2 detik |
 | Masalah | **satu** |
-| Adegan | 2-5, di 1-3 tempat |
+| Adegan | 2-5, di 1-3 tempat. Cerita yang tenang boleh 1 |
 
 Lama satu baris = jumlah huruf dibagi 14, ditambah 0.65 detik. Jadi 15 baris berisi 42 huruf dan 4 shot tanpa dialog kira-kira 63 detik.
 
@@ -24,7 +24,7 @@ Setiap episode, juga edukasi, berisi satu kejadian yang bisa dilihat walau suara
 1. Seseorang **ingin** sesuatu.
 2. Ia **melakukan** sesuatu untuk itu: mengambil, pergi, mengejar, menyembunyikan, membuka.
 3. Usahanya gagal, atau ia **membayar akibatnya**.
-4. Sebelum pertengahan episode, sesuatu yang terlihat sudah **berubah**: tempat, benda yang dipegang, atau siapa yang ada.
+4. Sesudah itu ada yang **berbeda**: tempatnya, orangnya, atau yang ia ketahui.
 
 | Salah: ceramah | Benar: kejadian |
 |---|---|
@@ -34,6 +34,13 @@ Setiap episode, juga edukasi, berisi satu kejadian yang bisa dilihat walau suara
 | Tidak ada yang rugi | Bimo sakit perut, dan besok ada lomba makan kue |
 
 Periksa dirimu: bila semua baris hanya bertanya dan menjawab, itu ceramah. Ulangi dari nomor 1.
+
+**Benda dan langkah kaki bukan peristiwa.** Keduanya hanya berarti bila mengubah sesuatu:
+
+- **Salah:** Bimo memegang dompet sambil bertanya tentang kuman. Tanpa dompet itu, ceritanya sama.
+- **Benar:** Nenek menemukan dompet Bimo di balik sofa. Sekarang Nenek tahu siapa yang bersembunyi di sana.
+
+**Cerita tenang di satu tempat juga boleh**, asal di akhir ada yang tidak bisa kembali seperti semula. Contoh: Nenek menunggu telepon Bapak. Bimo akhirnya mengaku bahwa Bapak sudah tidak bekerja. Tidak ada yang berpindah tempat, tetapi Nenek sekarang tahu.
 
 ## Rencana: isi tabel ini sebelum menulis JSON
 
@@ -55,7 +62,7 @@ Contoh rencana edukasi tentang mencuci tangan:
 
 Benda yang tidak ada di `daftar_pustaka`, seperti kue di contoh ini, cukup disebut dalam dialog. Yang terlihat adalah perbuatannya.
 
-Periksa tabelnya: minimal 4 emosi, 4 jenis kamera, 2 adegan, 1 benda atau tokoh yang bergerak, dan jumlah detik 62 atau lebih. Sudah benar? Tulis dialognya, lalu naskahnya.
+Periksa tabelnya: minimal 4 emosi, 4 jenis kamera, 1 perbuatan beserta akibatnya, dan jumlah detik 62 atau lebih. Sudah benar? Tulis dialognya, lalu naskahnya.
 
 ## Pancingan: 3 detik pertama
 
@@ -156,7 +163,7 @@ Episode 2 dan seterusnya menjawab pertanyaan episode sebelumnya dalam **30 detik
 ## Daftar periksa
 
 - [ ] Ada satu kejadian yang terlihat: ingin, berbuat, menanggung akibat.
-- [ ] Sebelum pertengahan, tempat, benda, atau orangnya sudah berubah.
+- [ ] Ada yang berbeda di akhir dibanding di awal, dan aku bisa menyebutnya dalam satu kalimat.
 - [ ] Tabel rencana berjumlah 62 detik atau lebih, dengan 4 emosi dan 4 jenis kamera.
 - [ ] Kalimat pertama berisi masalah, tanpa sapaan.
 - [ ] Tidak ada gue atau lu kepada orang yang lebih tua.

@@ -86,7 +86,7 @@ test('tidak ada id karangan: setiap kata bertanda kutip kode dikenal server atau
     'terpotong', 'rahasia', 'pilihan', 'pertanyaan', 'tuntas', 'awal', 'akhir', 'konsep', 'gaya', 'pemain', 'naskah', 'preview', 'aset',
     'kuning', 'jingga', 'hijau', 'biru', 'merah-muda', 'sedang', 'kecil', 'besar', 'latar', 'properti', 'gerakan', 'karakter',
     // bagian jawaban server
-    'langkah_berikutnya', 'alat', 'contoh', 'tanya_pemilik', 'pesan', 'kesalahan', 'lokasi', 'perbaikan', 'potong', 'nilai', 'sebaiknya_diperbaiki', 'boleh_dibiarkan', 'gaya_bicara', 'contoh_dialog', 'perkiraan_detik', 'huruf',
+    'langkah_berikutnya', 'alat', 'contoh', 'tanya_pemilik', 'pesan', 'kesalahan', 'lokasi', 'perbaikan', 'potong', 'nilai', 'periksa_cerita', 'sebaiknya_diperbaiki', 'boleh_dibiarkan', 'gaya_bicara', 'contoh_dialog', 'perkiraan_detik', 'huruf',
     'status', 'tugas', 'selesai', 'gagal', 'file', 'hanya_suara', 'dunia', 'sifat', 'keterangan', 'posisi', 'ke', 'pertanyaan_menggantung', 'gantungTerbuka', 'garis_besar_berikutnya',
     'memajukan', 'ulang', 'cari', 'mencekam', 'studio-animasi',
     // panduan aset-baru: kode, bukan isi naskah
@@ -230,10 +230,50 @@ test('penilai: ceramah tanya jawab di satu tempat ditolak, dan pesannya mengajar
   assert.ok(h.nilai < LULUS, String(h.nilai));
   assert.match(m.pesan, /satu tempat.*(berdiri|bicara).*benda.*(datang|pergi)/);
   assert.match(m.perbaikan, /ingin.*akibat/s);
-  for (const pola of [/"gerakan": "jalan", "ke": "[a-z-]+"/, /"properti": "[a-z-]+"/, /adegan kedua/, /penulis-cerita/]) assert.match(m.perbaikan, pola);
+  assert.match(m.perbaikan, /penulis-cerita/);
+  assert.match(m.perbaikan, /hanya dihitung bila mengubah sesuatu/);
+  // yang bisa disalin adalah perbuatan dan akibatnya, bukan benda atau langkah kaki
+  assert.doesNotMatch(m.perbaikan, /"properti"|"ke"|"gerakan": "jalan"/);
+  const [perbuatan, akibat] = [...m.perbaikan.matchAll(/(\{"kamera".*?\}\]\})/g)].map((x) => JSON.parse(x[1]));
+  const salinan = salin(sb);
+  salinan.adegan[0].shot.splice(4, 0, perbuatan);
+  salinan.adegan.push({ id: 'a02', latar: 'ruang-tamu', suasana: 'malam', pemain: salin(sb.adegan[0].pemain), shot: [akibat] });
+  assert.deepEqual(periksa(salinan).kesalahan, []);
+  assert.ok(perbuatan.dialog && akibat.dialog && perbuatan.dialog.teks !== akibat.dialog.teks);
   // menambah kejadian saja sudah menghilangkan masalah ini
   sb.adegan.push({ id: 'a02', latar: 'gang-malam', suasana: 'malam', pemain: [{ karakter: 'bimo', posisi: 'kiri' }], shot: [{ kamera: 'detail:surat', durasi: 1.5, aksi: [{ karakter: 'bimo', gerakan: 'jalan', ke: 'tengah', properti: 'surat' }] }] });
+  sb.adegan[1].shot.push({ kamera: 'dekat:bimo', dialog: { karakter: 'bimo', teks: 'Surat ini... kenapa ada namaku?', emosi: 'scared' } });
   assert.doesNotMatch(pesanDari(nilaiNaskah(sb, catalog)), /peristiwa/i);
+});
+
+test('penilai: benda yang tidak dibicarakan atau satu langkah kaki tidak menyulap ceramah menjadi cerita', () => {
+  const awal = nilaiNaskah(uji('edukasi-1'), catalog).nilai;
+  uji('edukasi-1').adegan[0].shot.forEach((_, i) => {
+    const sisip = (x) => { const sb = uji('edukasi-1'); Object.assign(sb.adegan[0].shot[i].aksi[0], x); return nilaiNaskah(sb, catalog).nilai; };
+    assert.equal(sisip({ properti: 'dompet' }), awal, `dompet di shot ${i}`);
+    // jalan adalah satu tanda, bukan dua
+    assert.ok(sisip({ gerakan: 'jalan', ke: 'tengah' }) <= awal + 10, `jalan di shot ${i}`);
+  });
+});
+
+test('penilai: cerita tenang di satu tempat tetap lulus walau semua tanda peristiwa tidak ada', () => {
+  for (const nama of ['telepon', 'bawang', 'piring']) {
+    const sb = JSON.parse(baca(`tests/fixtures/sunyi-${nama}.json`)), { nilai, masalah } = nilaiNaskah(sb, catalog);
+    assert.deepEqual(periksa(sb), { ok: true, kesalahan: [], peringatan: [] }, nama);
+    assert.ok(nilai >= LULUS, `${nama}: ${nilai} ${JSON.stringify(masalah)}`);
+    const m = masalah.find((x) => /peristiwa/i.test(x.pesan));
+    assert.equal(m.potong, 20, nama);
+    assert.match(m.perbaikan, /tenang.*biarkan/s);
+  }
+});
+
+test('penilai: cuaca yang aneh dan mimpi yang disangkal bukan kesalahan', () => {
+  const pembuka = (teks) => { const sb = salin(CONTOH.lucu); Object.assign(sb.adegan[0].shot[0], { dialog: { karakter: 'bimo', teks, emosi: 'nervous' } }); return pesanDari(nilaiNaskah(sb, catalog)); };
+  for (const teks of ['Cuacanya aneh, hujannya cuma di atas rumah kita.', 'Cuaca di gang ini berubah tiap ada yang berbohong.']) assert.doesNotMatch(pembuka(teks), /basa-basi/, teks);
+  for (const teks of ['Cuacanya cerah ya.', 'Hari ini cuaca sangat bagus.', 'Cuaca hari ini panas sekali.']) assert.match(pembuka(teks), /basa-basi/, teks);
+  const penutup = (teks) => { const sb = salin(CONTOH.lucu); Object.assign(sb.adegan.at(-1).shot.findLast((s) => s.dialog).dialog, { teks, tekanan: [] }); return pesanDari(nilaiNaskah(sb, catalog)); };
+  for (const teks of ['Kalau itu mimpi, kenapa bajuku basah?', 'Kalau cuma mimpi, kenapa bajuku basah?', 'Itu bukan cuma mimpi. Lihat tanganku.']) assert.doesNotMatch(penutup(teks), /mimpi" membatalkan/, teks);
+  for (const teks of ['Syukurlah, ternyata itu mimpi.', 'Untung cuma mimpi.', 'Ternyata semuanya hanya mimpi.']) assert.match(penutup(teks), /mimpi" membatalkan/, teks);
 });
 
 test('penilai: edukasi yang ditulis menurut tabel rencana panduan lulus dengan jelas', () => {
