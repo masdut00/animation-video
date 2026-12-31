@@ -6,7 +6,7 @@
 
 **Architecture:** Agent mengisi storyboard JSON memakai nama dari pustaka. Server MCP (Node) memvalidasi, membuat suara lewat mesin Python yang ada, menyusun `timeline.json`, lalu merender dengan Remotion. Karakter SVG berada di antara dua kanvas Three.js (belakang dan depan), supaya bisa duduk di kursi atau mengintip dari balik benda.
 
-**Tech Stack:** Node >= 20 (ESM, `node --test`), Remotion 4.0.553, three 0.188, @react-three/fiber 9.8, React 19, @modelcontextprotocol/sdk, zod, Python >= 3.10 (mesin suara yang ada, pytest).
+**Tech Stack:** Node >= 22.12 (ESM, `node --test`), Remotion 4.0.553, three 0.188, @react-three/fiber 9.8, React 19, @modelcontextprotocol/sdk, zod, Python >= 3.10 (mesin suara yang ada, pytest).
 
 **Spec:** `docs/superpowers/specs/2026-12-31-animasi-serial-mcp-design.md`. Acuan visual yang disetujui: `docs/referensi-gaya-a/`.
 
@@ -305,7 +305,7 @@ test('scene_id memuat id serial, episode, dan adegan', ...)   // 'kisah-eka-a1b2
 
 **Interfaces:** Produces: `node install.mjs [--dry-run] [--tanpa-agy] [--tanpa-claude]`.
 
-Urutan: periksa Node >= 20 dan Python >= 3.10; `npm ci`; buat `.venv` dan pasang `requirements.txt`; unduh browser Remotion; buat `.env` dari contoh hanya jika belum ada; `agy mcp add studio-animasi node <repo>/mcp/server.mjs`; `claude mcp add -s user` bila Claude ada; salin skill ke `~/.gemini/config/skills/` dan `~/.claude/skills/`; jalankan pemeriksaan diri; cetak langkah berikutnya, termasuk kunci API mana yang masih kosong (nama saja).
+Urutan: periksa Node >= 22.12 dan Python >= 3.10; `npm ci`; buat `.venv` dan pasang `requirements.txt`; unduh browser Remotion; buat `.env` dari contoh hanya jika belum ada; `agy mcp add studio-animasi node <repo>/mcp/server.mjs`; `claude mcp add -s user` bila Claude ada; salin skill ke `~/.gemini/config/skills/` dan `~/.claude/skills/`; jalankan pemeriksaan diri; cetak langkah berikutnya, termasuk kunci API mana yang masih kosong (nama saja).
 
 - [ ] **Step 1: Test gagal** (perintah luar dan folder rumah diganti palsu): `--dry-run tidak menulis apa pun`; `.env yang ada tidak ditimpa`; `skill lain milik pengguna dengan nama sama tidak ditimpa tanpa peringatan`; `dijalankan dua kali hasilnya sama`; `Python tidak ada menghasilkan pesan cara memasangnya`.
 - [ ] **Step 2:** `npm test`. Expected: FAIL. Implementasikan, lalu Expected: PASS.
