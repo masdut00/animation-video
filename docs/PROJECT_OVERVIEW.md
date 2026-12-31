@@ -21,6 +21,8 @@ Sistem ini mencakup 10 pilar proses produksi:
 
 ## 3. Evaluasi Teknologi & Kompatibilitas
 
+> Ini evaluasi awal, sebagian sudah tidak berlaku (misalnya FFmpeg wajib di `PATH` dan TTS gratis). Yang berlaku: Remotion untuk animasi dan render, ElevenLabs untuk suara. Rancangan lengkap ada di [spec](superpowers/specs/2026-12-31-animasi-serial-mcp-design.md), dan bagian 14 di sana menang bila berbeda.
+
 Sesuai rencana teknologi awal, berikut evaluasi kebutuhan dan kompatibilitasnya sebelum instalasi dilakukan:
 
 | Teknologi | Peran dalam Sistem | Evaluasi Kebutuhan & Kompatibilitas | Catatan Penting |
@@ -36,37 +38,12 @@ Sesuai rencana teknologi awal, berikut evaluasi kebutuhan dan kompatibilitasnya 
 - Sistem **tidak mengasumsikan** Google Flow tersedia melalui API.
 - Jika suatu saat aset visual/video dibuat secara manual atau eksternal, aset tersebut cukup dimasukkan ke `assets/references/` atau `assets/characters/` mengikuti standar penamaan dan manifest lokal, sehingga pipeline tetap berjalan 100% melalui CLI.
 
-## 4. Identifikasi Dependency yang Nantinya Diperlukan
+## 4. Status Saat Ini
 
-Dependency berikut **belum dipasang** pada Tahap 1, dan baru akan dipasang secara bertahap sesuai fase implementasi:
+Versi 1 (`studio-animasi`) disusun menurut [rencana v1](superpowers/plans/2026-12-31-studio-animasi-v1.md): mesin animasi, suara, ingatan serial, server MCP, enam skill, pustaka aset, dan pemasang. Satu clone repo untuk satu cerita.
 
-### Runtime & System Tools
-- **Python (>= 3.10)**: Untuk script orkestrasi di `scripts/` dan validasi skema.
-- **Node.js (LTS, >= 18/20) & npm/pnpm**: Hanya diperlukan saat mengaktifkan `engines/animation/` berbasis Remotion.
-- **FFmpeg & FFprobe**: Untuk inspeksi media, penggabungan audio/video, subtitle burn-in, dan encoding output di `engines/rendering/`.
+## 5. Roadmap
 
-### Python Packages (Opsional / Bertahap)
-- `pyyaml` atau `jsonschema`: Untuk membaca konfigurasi di `config/` dan memvalidasi manifest episode/storyboard (dapat ditunda jika cukup menggunakan `json` bawaan Python di awal).
-- `edge-tts` / `piper-tts` / wrapper TTS lokal: Bergantung pada pilihan TTS engine yang disetujui pada fase audio.
-
-### Node.js Packages (Khusus `engines/animation/`)
-- `remotion`, `@remotion/cli`, `@remotion/renderer`, `react`, `react-dom`: Dipasang terisolasi di dalam `engines/animation/` agar tidak mencemari root proyek.
-
-## 5. Tahapan Pengembangan Berikutnya (Roadmap)
-
-Berikut daftar tahapan pengembangan setelah fondasi Tahap 1 selesai:
-
-- **Tahap 2 — Skema Data & Konfigurasi Dasar**:
-  - Menetapkan format standar (JSON/YAML/Markdown) untuk `story-bible`, `character-bible`, `world-building`, `storyboard`, dan `episode manifest`.
-  - Membuat konfigurasi default di `config/` (resolusi 1080x1920 untuk Shorts atau 1920x1080 untuk landscape, FPS, codec).
-- **Tahap 3 — Episode Scaffolding & Story Pipeline (CLI)**:
-  - Membuat script Python di `scripts/` untuk inisialisasi folder episode baru secara otomatis (`production/episodes/EP001-...`).
-  - Membuat custom skill di `.agents/skills/` untuk membantu penulisan naskah dan pembuatan storyboard terstruktur.
-- **Tahap 4 — Audio & Voice Pipeline (`engines/audio/`)**:
-  - Memilih dan menguji TTS engine (prioritas lokal/gratis) serta membuat generator subtitle sinkron (`.srt`/`.json` word/line timestamps).
-- **Tahap 5 — Animation Engine (`engines/animation/`)**:
-  - Menginisialisasi proyek Remotion terisolasi yang membaca `storyboard.json` dan aset dari `assets/` untuk menghasilkan animasi 2D/2.5D.
-- **Tahap 6 — Rendering & Compositing (`engines/rendering/`)**:
-  - Mengintegrasikan FFmpeg untuk menggabungkan hasil render animasi, track suara (dialog + SFX + BGM), dan subtitle ke `output/previews/` dan `output/final/`.
-- **Tahap 7 — Quality Control (QC) & Continuous Production**:
-  - Membuat checklist dan script validasi otomatis (cek durasi, audio clipping, missing assets, konsistensi karakter) sebelum episode dinyatakan final.
+1. **Versi 1:** selesai bila agy memasang dari salinan repo yang bersih lalu membuat serial 2 episode yang menyambung sampai jadi MP4 (uji akhir di rencana v1).
+2. **Uji coba:** pemilik membuat episode sungguhan dan mencatat kekurangannya.
+3. **Perbaikan dan penambahan pustaka** (tokoh, latar, gerakan, bunyi) lewat `/tambah-aset`.

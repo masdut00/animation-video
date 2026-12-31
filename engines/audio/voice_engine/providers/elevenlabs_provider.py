@@ -165,6 +165,10 @@ class ElevenLabsVoiceProvider(BaseVoiceProvider):
         # Eleven v4 hanya punya stability dan similarity; style tidak tersedia
         if model_id.startswith("eleven_v4"):
             del voice_settings["style"]
+        # v3 tidak punya similarity; stability-nya tiga preset (Creative, Natural, Robust)
+        elif model_id.startswith("eleven_v3"):
+            del voice_settings["similarity_boost"]
+            voice_settings["stability"] = round(voice_settings["stability"] * 2) / 2
 
         out_format = str(self.provider_cfg.get("default_output_format", "pcm_24000"))
         try:

@@ -14,7 +14,7 @@ const sha = (...isi) => isi.reduce((h, x) => h.update(x).update('\0'), createHas
 const waktu = (path) => statSync(path, { throwIfNoEntry: false })?.mtimeMs;
 const slug = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 60).replace(/^-|-$/g, '');
 
-function bacaJson(path) {
+export function bacaJson(path) {
   let teks;
   try { teks = readFileSync(path, 'utf8'); } catch (e) {
     if (e.code === 'ENOENT') return null;
@@ -27,7 +27,7 @@ function bacaJson(path) {
   throw new Error(`File "${path}" rusak (bukan JSON yang benar). Perbaiki atau pulihkan dari cadangan, file ini tidak akan ditimpa.`);
 }
 
-function tulisJson(path, data) {
+export function tulisJson(path, data) {
   const sementara = `${path}.${randomUUID()}.tmp`;
   try {
     mkdirSync(dirname(path), { recursive: true });
