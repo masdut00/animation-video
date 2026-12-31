@@ -184,9 +184,9 @@ test('memeluk mendekat ke lawan, bertemu di tengah bila dibalas, dan mundur lagi
     return [poseAt(tl, a.id, t, a), poseAt(tl, b.id, t, b)];
   };
   const [p, q] = jarak([], 3);
-  assert.ok(Math.abs(q.x - p.x - 2.6) < 0.01 && p.hadap === 1 && q.x === 3.3);
+  assert.ok(Math.abs(q.x - p.x - 2.8) < 0.01 && p.hadap === 1 && q.x === 3.3);
   const [r, s] = jarak([{ t: 0.6, gerakan: 'memeluk' }, { t: 4, gerakan: 'bicara' }], 3);
-  assert.ok(Math.abs(s.x - r.x - 2.6) < 0.01 && Math.abs(r.x + s.x - 3.3) < 0.01 && r.z !== s.z);
+  assert.ok(Math.abs(s.x - r.x - 2.8) < 0.01 && Math.abs(r.x + s.x - 3.3) < 0.01 && r.z !== s.z);
   const [u] = jarak([], 7);
   assert.ok(Math.abs(u.x) < 1e-9 && u.hadap === 1, 'mundur ke tempat semula tanpa berbalik badan');
   assert.equal(jarak([], 3, 7)[0].x, 0, 'lawan terlalu jauh');
@@ -204,5 +204,53 @@ test('jatuh dan naik motor bertahan sampai berdiri, lalu berdiri tegak', () => {
     const tl = panggung({ look, aksi: [{ t: 0.5, gerakan }, { t: 2, gerakan: 'bicara' }, { t: 4, gerakan: 'berdiri' }] });
     for (const t of [1.8, 3.5]) assert.ok(Math.abs(tinggi(poseAt(tl, look.id, t, look), look) - tinggiDuduk) < 3, `${look.id} ${gerakan} t=${t}`);
     assert.ok(poseAt(tl, look.id, 6, look).duduk < 0.01);
+  }
+});
+
+test('pelukan yang selesai dilepas tanpa sentakan', () => {
+  const pasangan = looks.flatMap((a) => looks.filter((b) => b !== a).map((b) => [a, b]));
+  const titikDunia = (p, look) => [[0, rangka(look).kepalaY], p.tanganL, p.tanganR].map((v) => { const { x, y } = keRangka(look, p, v); return [p.x * 100 + x, y]; });
+  for (const [a, b] of pasangan) for (const balas of [null, 0.6, 2]) for (const [gerakan, ke] of [[null], ['bicara'], ['diam'], ['duduk'], ['jalan', { x: -3, z: 0 }], ['jalan', { x: 6, z: 0.5 }]]) {
+    const akhir = gerakan ? [{ t: 4, gerakan, ...(ke && { ke }) }] : [];
+    const tl = panggung({ look: a, aksi: [{ t: 0.5, gerakan: 'memeluk' }, ...akhir] }, { look: b, x: 3.3, hadap: -1, aksi: balas ? [{ t: balas, gerakan: 'memeluk' }, { t: 4, gerakan: 'diam' }] : [] });
+    for (const look of balas ? [a, b] : [a]) {
+      const p = rekam(tl, look, 117, 40).map((q) => titikDunia(q, look));
+      p.slice(1).forEach((q, i) => q.forEach(([x, y], k) => {
+        const pindah = Math.hypot(x - p[i][k][0], y - p[i][k][1]);
+        // frame pertama sesudah detik 4 baru berangkat; kepala baru boleh cepat lagi saat turun ke kursi
+        assert.ok(pindah < (i < 4 || (!k && i < 18) ? 25 : 70), `${a.id}+${b.id} balas ${balas} lalu ${gerakan}: ${look.id} ${['kepala', 'tanganL', 'tanganR'][k]} melompat ${pindah.toFixed(0)} pada frame ${118 + i}`);
+      }));
+    }
+  }
+});
+
+test('memeluk memilih orang dan tempat yang benar', () => {
+  const peluk = (t) => [{ t, gerakan: 'memeluk' }];
+  for (const [a, b, c] of [looks, looks.toReversed()]) {
+    // dibalas belakangan: lawan sudah berdiri di depannya, jadi tidak ada yang melangkah lagi
+    for (const t of [1.6, 2.5]) for (const sisi of [1, -1]) {
+      const tl = panggung({ look: a, hadap: sisi, aksi: peluk(0.5) }, { look: b, x: 3.3 * sisi, hadap: -sisi, aksi: peluk(t) });
+      const [p, q] = [a, b].map((l) => poseAt(tl, l.id, 5, l));
+      assert.ok(Math.abs(q.x - 3.3 * sisi) < 0.01 && Math.abs(q.x - p.x - 2.8 * sisi) < 0.01, `balas t=${t}: ${p.x} dan ${q.x}`);
+      assert.ok(p.hadap === sisi && q.hadap === -sisi && p.z !== q.z);
+    }
+    // bertiga: yang ikut memeluk pada detik yang sama didahulukan dari yang sekadar paling dekat
+    for (const [ta, tb] of [[0.5, 0.5], [0.5, 1.2], [1.2, 0.5]]) {
+      const tl = panggung({ look: c, x: -2.8 }, { look: a, hadap: -1, aksi: peluk(ta) }, { look: b, x: 3.6, hadap: -1, aksi: peluk(tb) });
+      const [p, q, r] = [a, b, c].map((l) => poseAt(tl, l.id, 5, l));
+      assert.ok(Math.abs(q.x - p.x - 2.8) < 0.01 && r.x === -2.8, `${ta}/${tb}: ${p.x} dan ${q.x}`);
+      assert.ok(p.hadap === 1 && q.hadap === -1, 'berhadapan');
+    }
+    // lawan yang sudah melangkah ke tempat lain dicari di tempat barunya
+    const tl = panggung({ look: a, aksi: peluk(4) }, { look: b, x: 7, hadap: -1, aksi: [{ t: 0.5, gerakan: 'jalan', ke: { x: 3.5, z: 0 } }] });
+    assert.ok(Math.abs(poseAt(tl, a.id, 7, a).x - 0.7) < 0.01);
+  }
+});
+
+test('kaget cepat: ancang-ancang 2-3 frame, puncak paling lambat frame 8', () => {
+  for (const look of looks) for (const hadap of [1, -1]) {
+    const v = akibat(look, { gerakan: 'kaget' }, tinggi, { hadap, n: 25 });
+    assert.ok(puncak(v) <= 8 && v[puncak(v)] > 50, `${look.id} puncak frame ${puncak(v)}: ${v.map((x) => x.toFixed(0))}`);
+    assert.ok(v[3] > v[2], 'sudah naik pada frame 3');
   }
 });

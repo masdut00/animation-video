@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, mkdirSync, writeFileSync, rmSync, rmdirSync } from 'node:fs';
 import { loadCatalog } from '../library/catalog.mjs';
+import GERAKAN from '../library/gestures/index.js';
 import { validateStoryboard, EMOSI, GAYA, normalKata } from '../mcp/lib/storyboard.mjs';
 
 const contoh = JSON.parse(readFileSync(new URL('fixtures/episode-contoh.json', import.meta.url), 'utf8'));
@@ -58,6 +59,56 @@ test('tokoh yang menutupi tokoh lain ditolak, mengikuti perpindahan tiap shot', 
   for (const s of [1, 2]) assert.deepEqual(cek((sb) => { diam(sb); jalan(sb, 1, 'bimo', 'kanan'); jalan(sb, s, 'nek-ipah', 'kiri'); }).kesalahan, []);
   // satu bentrokan dilaporkan sekali, di tempat terjadinya
   assert.equal(cek((sb) => { diam(sb); jalan(sb, 1, 'nek-ipah', 'kiri'); }).kesalahan.length, 1);
+});
+
+test('memeluk hanya diterima bila ada lawan yang terjangkau', () => {
+  // satu adegan di gang-siang: kiri dan kanan 6.6 satuan, kiri dan tengah 3.3
+  const cekAksi = (posisi, shots, latar = 'gang-siang') => cek((sb) => {
+    sb.adegan[0] = {
+      id: 'a01', latar, pemain: ['bimo', 'raka', 'nek-ipah'].slice(0, posisi.length).map((karakter, i) => ({ karakter, posisi: posisi[i] })),
+      shot: shots.map((s) => ({ kamera: 'lebar', durasi: 3, aksi: s.map(([karakter, gerakan, lain]) => ({ karakter, gerakan, ...lain })) })),
+    };
+  }).kesalahan;
+  const boleh = (...a) => assert.deepEqual(cekAksi(...a), []);
+  const ditolak = (di, pesan, ...a) => {
+    const [k, ...sisa] = cekAksi(...a);
+    assert.deepEqual(sisa, []);
+    assert.equal(k?.lokasi, `adegan[0].shot[${di[0]}].aksi[${di[1]}].gerakan`);
+    assert.match(k.pesan, pesan);
+  };
+  const peluk = ['bimo', 'memeluk'], balas = ['raka', 'memeluk'], ke = (posisi, pada) => ({ ke: posisi, ...(pada && { pada }) });
+  boleh(['kiri', 'tengah'], [[peluk]]);
+  boleh(['kiri', 'tengah'], [[peluk, balas]]);
+  ditolak([0, 0], /terlalu jauh.*"bimo".*"tengah"/, ['kiri', 'kanan'], [[peluk]]);
+  ditolak([0, 0], /tidak ada tokoh lain/i, ['kiri'], [[peluk]]);
+  ditolak([0, 0], /di balik benda.*"tengah"/, ['tiang', 'kiri'], [[peluk]]);
+  ditolak([0, 0], /di balik benda/, ['kiri', 'sofa-kanan'], [[peluk]], 'ruang-tamu');
+  // sikap duduk, motor, dan jatuh bertahan sampai berdiri atau berpindah
+  for (const g of ['duduk', 'naik-motor', 'jatuh']) {
+    ditolak([1, 0], /"raka".*berdiri/, ['kiri', 'tengah'], [[['raka', g]], [peluk]]);
+    ditolak([1, 0], /"bimo".*berdiri/, ['kiri', 'tengah'], [[['bimo', g]], [peluk]]);
+    boleh(['kiri', 'tengah'], [[['raka', g]], [['raka', 'berdiri']], [peluk]]);
+    boleh(['kiri', 'kanan'], [[['raka', g]], [['raka', 'lari', ke('tengah')]], [peluk]]);
+  }
+  // masih di jalan saat pelukan mulai, di shot yang sama atau menyeberang ke shot berikutnya
+  ditolak([0, 1], /masih berjalan/, ['kiri', 'kanan'], [[['raka', 'jalan', ke('tengah')], peluk]]);
+  ditolak([0, 1], /masih berjalan/, ['kiri', 'kanan'], [[['bimo', 'jalan', ke('tengah')], balas]]);
+  ditolak([1, 0], /masih berjalan/, ['kiri', 'kanan'], [[['raka', 'jalan', ke('tengah', 'akhir')]], [peluk]]);
+  boleh(['kiri', 'kanan'], [[['raka', 'jalan', ke('tengah')], ['bimo', 'memeluk', { pada: 'akhir' }]]]);
+  boleh(['kiri', 'kanan'], [[['raka', 'jalan', ke('tengah')]], [peluk]]);
+  // lawan pergi selagi dipeluk; boleh kalau pemeluknya melepas paling lambat pada saat yang sama
+  ditolak([1, 0], /"raka".*selagi.*"bimo"/, ['kiri', 'tengah'], [[peluk], [['raka', 'jalan', ke('kanan')]]]);
+  boleh(['kiri', 'tengah'], [[peluk], [['raka', 'jalan', ke('kanan')], ['bimo', 'diam']]]);
+  boleh(['kiri', 'tengah'], [[peluk], [['bimo', 'bicara']], [['raka', 'jalan', ke('kanan')]]]);
+  // bertiga: cukup satu lawan yang terjangkau, dan yang pergi bukan lawannya
+  boleh(['kiri', 'tengah', 'kanan'], [[peluk], [['nek-ipah', 'jalan', ke('tiang')]]]);
+  // posisi atau gerakan tak dikenal dilaporkan sekali, tanpa menjatuhkan validator
+  assert.equal(cekAksi(['kiri', 'atap'], [[peluk]]).length, 1);
+  assert.equal(cekAksi(['kiri', 'tengah'], [[peluk, ['raka', 'jalan', ke('atap')]]]).length, 1);
+});
+
+test('penanda postur di gerakan.json sama dengan kode gerakannya', () => {
+  for (const [id, g] of katalog.gerakan) assert.equal(!!g.postur, !!GERAKAN[id].postur, id);
 });
 
 test('narator tidak boleh jadi pemain di layar', () => {
