@@ -100,9 +100,12 @@ function cekPeluk(gerak, pemain, latar, katalog, salah, { terisi, tembus }) {
       const ke = depan(p) && Object.keys(titik).filter((q) => depan(q) && dekat(p, q) && !terisi(q) && !tembus(orang.get(siapa).di, q) && !lain.some((r) => bentrok(q, r)));
       if (ke?.length) return `Jalankan "${siapa}" dulu ke posisi ${ke.map((q) => `"${q}"`).join(' atau ')}, lalu mulai memeluk di shot berikutnya.${orang.get(diam).postur ? ` ${bangun(diam)}` : ''}`;
     }
-    const kosong = Object.keys(titik).filter((q) => depan(q) && !terisi(q)), pasangan = kosong.flatMap((p) => kosong.filter((q) => titik[p].x < titik[q].x && dekat(p, q) && !bentrok(p, q)).map((q) => [p, q]))[0];
-    if (!pasangan) return 'Tidak ada dua posisi bersebelahan yang kosong. Taruh bendanya di posisi lain.';
-    return `Jalankan "${a}" dan "${b}" dulu ke dua posisi yang bersebelahan di depan, misalnya "${pasangan[0]}" dan "${pasangan[1]}".`;
+    const lain = [...orang].filter(([k]) => k !== a && k !== b).map(([, o]) => o.di), [dariA, dariB] = [a, b].map((k) => orang.get(k).di);
+    const tujuan = (dari) => Object.keys(titik).filter((q) => depan(q) && !terisi(q) && !tembus(dari, q) && !lain.some((r) => bentrok(q, r)));
+    const jauh = ([p, q]) => pisah(titik[dariA], titik[p]) + pisah(titik[dariB], titik[q]);
+    const [pasangan] = tujuan(dariA).flatMap((p) => tujuan(dariB).filter((q) => dekat(p, q) && !bentrok(p, q)).map((q) => [p, q])).sort((x, y) => jauh(x) - jauh(y));
+    if (!pasangan) return 'Tidak ada dua posisi bersebelahan yang kosong dan bisa dicapai. Taruh bendanya di posisi lain atau kurangi pemain di adegan ini.';
+    return `Jalankan "${a}" ke posisi "${pasangan[0]}" dan "${b}" ke posisi "${pasangan[1]}" dulu, lalu mulai memeluk di shot berikutnya.`;
   };
   const halangan = (a, b, t) => {
     const p = orang.get(a), q = orang.get(b);
@@ -234,33 +237,55 @@ export function validateStoryboard(json, catalog, { episodeTerakhir, adeganLama 
     const pemain = new Set();
     const tempat = new Map(); // karakter -> posisi saat ini
     const menutupi = (p, q) => latar.titik[p]?.menutupi?.includes(q);
-    const bebas = (lain) => Object.keys(latar.titik).filter((n) => !didalam(n) && !penutup(n) && lain.every(([, r]) => r !== n && !menutupi(n, r) && !menutupi(r, n)));
-    const saran = (siapa, pilihan = bebas([...tempat].filter(([k]) => k !== siapa))) => (pilihan.length ? `pindahkan "${siapa}" ke posisi yang kosong: ${pilihan.join(', ')}.` : 'taruh bendanya di posisi lain.');
+    const asal = new Map(); // karakter -> titik awal jalannya; kosong di awal adegan, saat posisi masih bebas dipilih
+    const bebas = (siapa, dari = asal.get(siapa)) => Object.keys(latar.titik).filter((n) => !didalam(n) && !penutup(n) && [...tempat].every(([k, r]) => k === siapa || (r !== n && !menutupi(n, r) && !menutupi(r, n))) && (!dari || n === dari || !tembus(dari, n)));
+    const saran = (siapa, pilihan = bebas(siapa)) => (pilihan.length ? `pindahkan "${siapa}" ke posisi yang kosong: ${pilihan.join(', ')}.` : 'taruh bendanya di posisi lain.');
     const sikap = new Map(); // karakter -> gerakan postur yang sedang berlaku
     const sudahDisebut = new Set();
-    // di akhir tiap shot: yang berada di tempat benda harus menaikinya, dan tidak ada yang tersembunyi di baliknya
+    // di akhir tiap shot: yang berada di tempat kendaraan harus menaikinya, dan tidak ada yang tersembunyi di baliknya
     const cekBenda = (lokasi) => {
       for (const [siapa, p] of tempat) {
         if (!latar?.titik?.[p] || sudahDisebut.has(`${siapa} ${p}`)) continue;
         const b = didalam(p), tutup = penutup(p), { duduk, menyamping } = b ? catalog.properti.get(b.properti) : {};
-        const cara = menyamping ? 'naik-motor' : 'duduk';
         if (tutup) salah(lokasi(siapa), `${sebut(tutup)} menutupi "${siapa}" di posisi "${p}". Sebaiknya ${saran(siapa)}`);
         else if (b && !(duduk && b.posisi === p)) salah(lokasi(siapa), `"${siapa}" di posisi "${p}" menembus ${sebut(b)}. Sebaiknya ${saran(siapa)}`);
-        else if (b && sikap.get(siapa) !== cara) salah(lokasi(siapa), `"${siapa}" berdiri menembus ${sebut(b)}. Beri gerakan "${cara}" di shot ini, atau ${saran(siapa)}`);
+        else if (menyamping && sikap.get(siapa) !== 'naik-motor') salah(lokasi(siapa), `"${siapa}" berdiri menembus ${sebut(b)}. Beri gerakan "naik-motor" di shot ini, atau ${saran(siapa)}`);
         else continue;
         sudahDisebut.add(`${siapa} ${p}`);
       }
     };
-    const tembus = (asal, n) => {
-      const [a, b] = [asal, n].map((i) => tempatTokoh(i, latar, padat, catalog.properti)), rute = [a, a.lewat, b.lewat, b].filter(Boolean);
-      return padat.find((c) => (!c.posisi || ![asal, n].includes(c.posisi)) && rute.slice(1).some((q, i) => terlintas(c, rute[i], q)));
+    const tembus = (dari, n, isi = padat) => {
+      const [a, b] = [dari, n].map((i) => tempatTokoh(i, latar, padat, catalog.properti)), rute = [a, a.lewat, b.lewat, b].filter(Boolean);
+      return isi.find((c) => (!c.posisi || ![dari, n].includes(c.posisi)) && rute.slice(1).some((q, i) => terlintas(c, rute[i], q)));
     };
-    const cekJalan = (lokasi, siapa, asal, tujuan) => {
-      if (!latar?.titik?.[asal] || !latar.titik[tujuan] || asal === tujuan) return;
-      const kena = tembus(asal, tujuan);
+    const cekJalan = (lokasi, siapa, dari, tujuan) => {
+      if (!latar?.titik?.[dari] || !latar.titik[tujuan] || dari === tujuan) return;
+      const kena = tembus(dari, tujuan);
       if (!kena) return;
-      const lain = bebas([...tempat].filter(([k]) => k !== siapa)).filter((n) => n !== asal && !tembus(asal, n));
+      const lain = bebas(siapa, dari).filter((n) => n !== dari);
       salah(lokasi, `"${siapa}" berjalan menembus ${sebut(kena)}. ${lain.length ? `Pilih tujuan lain: ${lain.join(', ')}, atau taruh` : 'Taruh'} bendanya di posisi lain.`);
+    };
+    // naik-motor hanya di motor atau sepeda yang ditaruh lewat "benda"
+    const cekNaik = (lokasi, siapa, p) => {
+      const kendaraan = [...catalog.properti.values()].filter((k) => k.menyamping && k.duduk), jenis = kendaraan.map((k) => k.id);
+      if (!latar?.titik?.[p] || jenis.includes(terpakai.get(p)) || sudahDisebut.has(`naik ${siapa} ${p}`)) return;
+      sudahDisebut.add(`naik ${siapa} ${p}`);
+      // semua posisi yang ditempati tiap orang selama adegan ini, karena bendanya ada di situ sejak awal
+      const rute = adegan.pemain.map((q) => [q.karakter, [q.posisi, ...adegan.shot.flatMap((s) => s.aksi ?? []).filter((x) => x.karakter === q.karakter && x.ke).map((x) => x.ke)].filter((n) => latar.titik[n])]);
+      const muat = (k, n) => {
+        if ([...terpakai.values()].includes(k.id) || terpakai.has(n) || latar.titik[n].lapisan === 'belakang-benda' || !(k.latar ?? [idLatar]).includes(idLatar) || !(k.posisi ?? [n]).includes(n)) return false;
+        const b = taruh({ properti: k.id, posisi: n }, latar, catalog.properti);
+        return !padat.some((c) => c.properti !== k.id && bertabrakan(b, c))
+          && rute.every(([o, r]) => r.every((q, i) => (o === siapa && (q === n || q === p)) || (q !== n && !menutupi(n, q) && !terlintas(b, latar.titik[q]) && !(i && q !== r[i - 1] && tembus(r[i - 1], q, [b])))));
+      };
+      const dari = asal.get(siapa), ke = (n) => !rute.some(([o, r]) => o !== siapa && r.some((q) => q === n || menutupi(n, q) || menutupi(q, n))) && (!dari || (n !== dari && !tembus(dari, n)));
+      const ada = [...terpakai].find(([n, id]) => jenis.includes(id) && ke(n)), pilihan = [p, ...Object.keys(latar.titik).filter((n) => n !== p && ke(n))].flatMap((n) => kendaraan.filter((k) => muat(k, n)).map((k) => [k.id, n]))[0];
+      const cara = [
+        ada && `pindahkan "${siapa}" ke posisi "${ada[0]}", tempat "${ada[1]}" berada`,
+        pilihan && (!ada || pilihan[1] === p) && `tambahkan ${JSON.stringify({ properti: pilihan[0], posisi: pilihan[1] })} ke "benda" adegan ini${pilihan[1] === p ? '' : ` dan pindahkan "${siapa}" ke posisi "${pilihan[1]}"`}`,
+      ].filter(Boolean).join(', atau ') || 'ganti gerakannya, tidak ada tempat untuk motor atau sepeda di sini';
+      const pajangan = padat.find((b) => !b.posisi && jenis.includes(b.properti));
+      salah(lokasi, `"${siapa}" memakai "naik-motor" di posisi "${p}", tetapi tidak ada motor atau sepeda di posisi itu. ${cara[0].toUpperCase()}${cara.slice(1)}.${pajangan ? ` "${pajangan.properti}" yang selalu ada di latar ini hanya pajangan, tidak bisa dinaiki.` : ''}`);
     };
     // datang = karakter -> lokasi kesalahan, untuk yang baru menempati posisinya
     const cekTertutup = (datang) => {
@@ -272,9 +297,9 @@ export function validateStoryboard(json, catalog, { episodeTerakhir, adeganLama 
         for (const [k, q] of lain) {
           if ((datang.has(k) && !sudah.has(k)) || !(p === q || menutupi(p, q) || menutupi(q, p))) continue;
           const [depan, belakang] = menutupi(p, q) ? [siapa, k] : [k, siapa];
-          const kosong = bebas(lain);
+          const kosong = bebas(siapa);
           const bentrok = p === q ? `"${k}" dan "${siapa}" sama-sama di posisi "${p}".` : `"${depan}" di posisi "${tempat.get(depan)}" menutupi "${belakang}" di posisi "${tempat.get(belakang)}".`;
-          salah(lokasi, `${bentrok} ${kosong.length ? `Pindahkan "${siapa}" ke posisi yang kosong: ${kosong.join(', ')}.` : 'Tidak ada posisi kosong, kurangi pemain di adegan ini.'}`);
+          salah(lokasi, `${bentrok} ${kosong.length ? `Pindahkan "${siapa}" ke posisi yang kosong: ${kosong.join(', ')}.` : `Tidak ada posisi kosong${asal.has(siapa) ? ' yang bisa dicapai' : ''}, kurangi pemain di adegan ini.`}`);
         }
       }
     };
@@ -339,7 +364,9 @@ export function validateStoryboard(json, catalog, { episodeTerakhir, adeganLama 
         });
       }
 
-      const datang = new Map();
+      const datang = new Map(), kini = new Map(tempat); // kini = posisi saat tiap aksi berlangsung
+      asal.clear();
+      if (s) tempat.forEach((p, k) => asal.set(k, p));
       shot.aksi?.forEach((aksi, i) => {
         const la = `${lok}.aksi[${i}]`;
         hadir(`${la}.karakter`, aksi.karakter);
@@ -356,6 +383,7 @@ export function validateStoryboard(json, catalog, { episodeTerakhir, adeganLama 
           if (!pindah && aksi.ke !== undefined) salah(`${la}.ke`, '"ke" hanya untuk gerakan yang berpindah, misalnya "jalan".');
           if (pindah && aksi.ke !== undefined && tempat.has(aksi.karakter)) {
             cekJalan(`${la}.ke`, aksi.karakter, tempat.get(aksi.karakter), aksi.ke);
+            asal.set(aksi.karakter, tempat.get(aksi.karakter));
             tempat.set(aksi.karakter, aksi.ke);
             datang.set(aksi.karakter, `${la}.ke`);
           }
@@ -364,10 +392,12 @@ export function validateStoryboard(json, catalog, { episodeTerakhir, adeganLama 
       });
       cekTertutup(datang);
       const urutan = { awal: 0, akhir: 2 };
-      for (const { karakter, gerakan } of (shot.aksi ?? []).toSorted((p, q) => (urutan[p.pada ?? 'awal'] ?? 1) - (urutan[q.pada ?? 'awal'] ?? 1))) {
+      for (const { karakter, gerakan, ke, i } of (shot.aksi ?? []).map((x, i) => ({ ...x, i })).toSorted((p, q) => (urutan[p.pada ?? 'awal'] ?? 1) - (urutan[q.pada ?? 'awal'] ?? 1))) {
         const info = catalog.gerakan.get(gerakan);
         if (info?.postur) sikap.set(karakter, gerakan);
         else if (info?.butuhPosisi || gerakan === 'berdiri') sikap.delete(karakter);
+        if (info?.butuhPosisi && ke) kini.set(karakter, ke);
+        if (gerakan === 'naik-motor') cekNaik(`${lok}.aksi[${i}].gerakan`, karakter, kini.get(karakter));
       }
       cekBenda((siapa) => datang.get(siapa) ?? (s ? `${lok}.aksi` : `${di}.pemain[${adegan.pemain.findIndex((p) => p.karakter === siapa)}].posisi`));
       shot.efek?.forEach((efek, i) => kenal(`${lok}.efek[${i}]`, 'Efek', efek, EFEK));

@@ -1,5 +1,5 @@
 import React, { useId } from 'react';
-import { AbsoluteFill } from 'remotion';
+import { AbsoluteFill, useCurrentFrame } from 'remotion';
 import * as THREE from 'three';
 import { GRADE } from './langit.js';
 import { sekali, tekstur } from './parts.jsx';
@@ -12,6 +12,10 @@ export function matriks({ jenuh, kontras, kali, tambah }, kilat = 0) {
     return [...LUMA.map((l, j) => g * (l * (1 - jenuh) + (i === j ? jenuh : 0))), 0, 0.5 * k * (1 - kontras) + tambah[i] + kilat * [0.02, 0.035, 0.07][i]];
   }).map((b) => b.map((v) => +v.toFixed(5)).join(' ')).concat('0 0 0 1 0').join(' ');
 }
+
+// Chrome kadang membiarkan tokoh dari shot sebelumnya bila seluruh gambarnya kini di luar layar. Penutup tak terlihat yang
+// berbeda di tiap frame membuat seluruh lapisannya digambar ulang.
+export const Penyegar = () => <rect width="1080" height="1920" fillOpacity={((useCurrentFrame() % 97) + 1) * 1e-5} />;
 
 // Warna akhir berlaku sekaligus untuk kanvas dan tokoh SVG. Pembungkusnya selalu ada supaya kanvas tidak dipasang ulang.
 export const WarnaAkhir = ({ grade, kilat, children }) => {

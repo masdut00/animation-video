@@ -20,7 +20,7 @@
   {"id":"mengetuk","durasi":1.5,"keterangan":"Mengetuk tiga kali ke arah hadapnya. Pintu atau dinding harus ada di samping tokoh, sekitar 2 satuan; cocok dengan sfx \"ketuk-pintu\"."},
   {"id":"menelepon","durasi":null,"keterangan":"Ponsel di telinga, isi juga \"properti\": \"hp\"."},
   {"id":"memegang-payung","durasi":null,"keterangan":"Memegang gagang payung, isi juga \"properti\": \"payung\"."},
-  {"id":"naik-motor","durasi":null,"postur":true,"keterangan":"Duduk di atas motor dan memegang setang. Bertahan sampai berdiri, jalan, atau lari."},
+  {"id":"naik-motor","durasi":null,"postur":true,"keterangan":"Duduk di atas motor atau sepeda yang ditaruh lewat \"benda\" di posisi tokoh itu, dan memegang setang. Bertahan sampai berdiri, jalan, atau lari. Kendaraannya tidak ikut bergerak: untuk pergi naik motor, potong ke shot atau adegan lain, dengan suara motor bila ada di daftar sfx."},
   {"id":"jatuh","durasi":null,"postur":true,"keterangan":"Terpeleset dan terduduk di lantai. Bertahan sampai berdiri, jalan, atau lari."},
   {"id":"gemetar","durasi":null,"keterangan":"Memeluk badan sendiri dan gemetar karena takut atau dingin."}
 ]

@@ -1,6 +1,7 @@
 import React, { useId, useLayoutEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
+import { Penyegar } from './akhir.jsx';
 import { project } from './camera.js';
 import { BASAH } from './parts.jsx';
 
@@ -132,6 +133,7 @@ export const PantulanTokoh = ({ cam, x, z, basah, genangan = [], children }) => 
           {basah > 0.2 && tepi.map((d, i) => <path key={i} d={d} fill="#fff" fillOpacity={0.62 * Math.min(1, basah)} />)}
         </mask>
       </defs>
+      <Penyegar />
       <g mask={`url(#${id})`} style={{ filter: 'blur(1.6px)' }}><g transform={`translate(${kaki.x} ${kaki.y}) scale(${kaki.s} ${-kaki.s * tegak})`}>{children}</g></g>
     </svg>
   );

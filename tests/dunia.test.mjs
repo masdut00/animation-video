@@ -9,6 +9,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { keRangka, poseAt } from '../engines/animation/src/rig/pose.js';
 import { kendarai, pemainPada, project, shotCamera, tapak } from '../engines/animation/src/stage/camera.js';
+import { teduh } from '../engines/animation/src/stage/langit.js';
 import { loadCatalog } from '../library/catalog.mjs';
 import { tempatTokoh, terlintas } from '../mcp/lib/benda.mjs';
 import { renderEpisode } from '../mcp/lib/render.mjs';
@@ -195,8 +196,86 @@ test('tokoh yang menutupi, menembus, atau berjalan menembus benda ditolak dengan
   tolak(motor, 'adegan[0].shot[1].aksi[0].gerakan', /Jalankan "bimo" dulu ke posisi "tengah", lalu/, diGang('kanan', peluk));
   tolak(motor, 'adegan[0].shot[1].aksi[0].gerakan', /"bimo" masih dalam gerakan "naik-motor"\. Jalankan "bimo" dulu ke posisi "kanan", lalu/, diGang('tengah', peluk));
   assert.deepEqual(lolos(motor, diGang('tengah', peluk)), []);
-  tolak([{ properti: 'motor', posisi: 'tengah' }], 'adegan[0].shot[0].aksi[0].gerakan', /Tidak ada dua posisi bersebelahan yang kosong\. Taruh bendanya/, diGang('kanan', [{ kamera: 'lebar', durasi: 3, aksi: [{ karakter: 'raka', gerakan: 'memeluk' }] }]));
+  tolak([{ properti: 'motor', posisi: 'tengah' }], 'adegan[0].shot[0].aksi[0].gerakan', /Tidak ada dua posisi bersebelahan yang kosong dan bisa dicapai\. Taruh bendanya/, diGang('kanan', [{ kamera: 'lebar', durasi: 3, aksi: [{ karakter: 'raka', gerakan: 'memeluk' }] }]));
   for (const id of latar.keys()) assert.deepEqual(lolos(undefined, adegan(id, [['bimo', 'kiri']], jalan('kanan'))), [], id);
+});
+
+// kesalahan satu adegan; shot = [[karakter, gerakan, ke, pada], ...] per shot
+const periksa = (latar, pemain, shot, benda) => {
+  const sb = structuredClone(contoh);
+  sb.adegan[0] = { id: 'a01', latar, benda, pemain: pemain.map(([karakter, posisi]) => ({ karakter, posisi })), shot: shot.map((s) => ({ kamera: 'lebar', durasi: 6, aksi: s.map(([karakter, gerakan, ke, pada]) => ({ karakter, gerakan, ke, pada })) })) };
+  return validateStoryboard(sb, katalog, { episodeTerakhir: false }).kesalahan.filter((k) => k.lokasi.startsWith('adegan[0]'));
+};
+const titikDi = (id) => Object.keys(latar.get(id).titik);
+
+test('naik-motor butuh motor atau sepeda di posisi itu, dan benda yang disarankan langsung diterima', () => {
+  const naik = [[['bimo', 'naik-motor']]];
+  for (const id of latar.keys()) for (const p of titikDi(id)) {
+    const [k, ...lain] = periksa(id, [['bimo', p]], naik);
+    assert.equal(k?.lokasi, 'adegan[0].shot[0].aksi[0].gerakan', `${id} ${p}`);
+    assert.deepEqual(lain, []);
+    const benda = k.pesan.match(/\{.*?\}/)?.[0], pindah = k.pesan.match(/pindahkan "bimo" ke posisi "([^"]+)"/i)?.[1];
+    assert.equal(!!benda, properti.get('motor').latar.includes(id), k.pesan);
+    if (benda) assert.deepEqual(periksa(id, [['bimo', pindah ?? p]], naik, [JSON.parse(benda)]), [], k.pesan);
+    assert.equal(/selalu ada di latar ini hanya pajangan/.test(k.pesan), id.startsWith('teras'), k.pesan);
+  }
+  // kendaraannya ada di posisi lain, dan naik sesudah berjalan ke sana diterima
+  const [k] = periksa('gang-siang', [['bimo', 'kiri']], naik, [{ properti: 'motor', posisi: 'kanan' }]);
+  assert.match(k.pesan, /Pindahkan "bimo" ke posisi "kanan", tempat "motor" berada, atau tambahkan \{"properti":"sepeda","posisi":"kiri"\}/);
+  assert.deepEqual(periksa('gang-siang', [['bimo', 'kiri']], [[['bimo', 'jalan', 'kanan'], ['bimo', 'naik-motor', undefined, 'akhir']]], [{ properti: 'motor', posisi: 'kanan' }]), []);
+  // turun lalu pergi di shot yang sama tidak menyembunyikan kesalahannya
+  assert.equal(periksa('gang-siang', [['bimo', 'kiri']], [[['bimo', 'naik-motor'], ['bimo', 'jalan', 'kanan']]]).length, 1);
+});
+
+test('duduk di kursi yang ditaruh lalu berdiri diterima', () => {
+  assert.deepEqual(periksa('gang-siang', [['bimo', 'kiri'], ['raka', 'kanan']], [[['bimo', 'duduk']], [['bimo', 'berdiri']], [['bimo', 'bicara']]], [{ properti: 'kursi', posisi: 'kiri' }]), []);
+});
+
+test('saran untuk memeluk dan saran posisi kosong tidak ditolak lagi saat diikuti', () => {
+  let berdua = 0, kosong = 0;
+  for (const id of latar.keys()) for (const benda of [undefined, ...['kiri', 'tengah', 'kanan'].map((posisi) => [{ properti: 'motor', posisi }])]) {
+    if (benda && !properti.get('motor').latar.includes(id)) continue;
+    const semua = titikDi(id);
+    for (const p of semua) for (const q of semua) for (const r of [undefined, ...semua]) {
+      const pemain = [['bimo', p], ['raka', q], ...(r ? [['nek-ipah', r]] : [])], awal = periksa(id, pemain, [[]], benda);
+      if (awal.length) continue;
+      const jauh = periksa(id, pemain, [[['bimo', 'memeluk']]], benda)[0]?.pesan ?? '', m = jauh.match(/Jalankan "([^"]+)" ke posisi "([^"]+)" dan "([^"]+)" ke posisi "([^"]+)"/);
+      if (m) {
+        berdua++;
+        assert.deepEqual(periksa(id, pemain, [[[m[1], 'jalan', m[2]], [m[3], 'jalan', m[4]]], [[m[1], 'memeluk']]], benda), [], `${id} ${JSON.stringify(benda)} ${pemain}: ${jauh}`);
+      }
+      for (const { pesan } of periksa(id, pemain, [[['bimo', 'jalan', q]]], benda)) for (const ke of pesan.match(/posisi yang kosong: ([^.]*)\./)?.[1].split(', ') ?? []) {
+        kosong++;
+        assert.deepEqual(periksa(id, pemain, [[['bimo', 'jalan', ke]]], benda), [], `${id} ${JSON.stringify(benda)} ${pemain}: ${pesan}`);
+      }
+    }
+  }
+  assert.ok(berdua > 20 && kosong > 100, `${berdua} ${kosong}`);
+});
+
+test('tokoh dan udara di bawah atap tidak kena hujan, dan pantulan tokoh juga digambar ulang tiap frame', async () => {
+  assert.deepEqual([[0, 0.9], [0, 1.1], [-7, 0], [0, -20], [0, -3, 12]].map(([x, z, y]) => teduh(latar.get('teras-rumah').cuaca.atap, x, z, y)), [true, false, false, false, false]);
+  const tiruan = { name: 'tiruan', setup: (b) => {
+    b.onResolve({ filter: /^(remotion|@remotion\/three)$/ }, ({ path }) => ({ path, namespace: 'tiruan' }));
+    b.onLoad({ filter: /.*/, namespace: 'tiruan' }, () => ({ loader: 'js', contents: "import React from 'react'; export const AbsoluteFill = (p) => React.createElement('div', p), ThreeCanvas = () => null, useCurrentFrame = () => 3, staticFile = String;", resolveDir: AKAR }));
+  } };
+  await build({ entryPoints: [join(AKAR, 'engines/animation/src/stage/Stage.jsx')], outfile: join(sementara, 'panggung.mjs'), bundle: true, format: 'esm', packages: 'external', plugins: [tiruan], jsx: 'transform', logLevel: 'error' });
+  globalThis.document = { createElement: () => ({ getContext: kosong }) };
+  const { Stage } = await import(pathToFileURL(join(sementara, 'panggung.mjs')).href);
+  // 3.5 = tebal garis percikan di kepala
+  const gambarHujan = (id, posisi, t, shot = {}, ke) => {
+    const pemain = posisi.map((p, i) => ({ karakter: Object.keys(looks)[i], posisi: p }));
+    const tl = susun(id, { pemain, cuaca: 'hujan', shot: [{ kamera: 'lebar', durasi: 6, ...shot, aksi: ke ? [{ karakter: 'bimo', gerakan: 'jalan', ke }] : [] }] }), orang = pemainPada(tl, t, looks);
+    const html = renderToStaticMarkup(React.createElement(Stage, { shot: tl.shots[0], cam: shotCamera(tl.shots[0], t / 6, orang, latar.get(id)), t, pemain: orang }));
+    return [html.match(/stroke-width="3.5"/g)?.length ?? 0, html.match(/fill-opacity="0.00004"/g)?.length ?? 0];
+  };
+  for (const [id, posisi, basah, shot] of [
+    ['teras-rumah', ['kiri', 'kursi-kanan'], 0], ['teras-keluarga', ['kiri', 'kanan'], 0, { kamera: 'berdua' }], ['teras-rumah', ['kiri', 'kanan'], 0, { kamera: 'bahu:bimo' }],
+    ['warung', ['balik-meja', 'kiri'], 1], ['pos-ronda', ['bale-kiri', 'kanan'], 1], ['gang-siang', ['kiri', 'kanan'], 2],
+  ]) assert.equal(gambarHujan(id, posisi, 2, shot)[0], basah, `${id} ${posisi} ${shot?.kamera}`);
+  assert.deepEqual([0.1, 5.9].map((t) => gambarHujan('warung', ['balik-meja'], t, {}, 'kiri')[0]), [0, 1]);
+  assert.equal(gambarHujan('gang-siang', ['kiri', 'kanan'], 2)[1], 4);
+  delete globalThis.document;
 });
 
 test('penunggang memegang setang dan kaki dekatnya digambar di depan kendaraan, untuk semua badan dan arah', async () => {

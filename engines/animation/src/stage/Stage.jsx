@@ -1,5 +1,5 @@
 import React, { useId, useLayoutEffect, useMemo, useState } from 'react';
-import { AbsoluteFill, useCurrentFrame } from 'remotion';
+import { AbsoluteFill } from 'remotion';
 import { ThreeCanvas } from '@remotion/three';
 import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -8,11 +8,11 @@ import PROPERTI from '../../../../library/props/index.js';
 import { ease, lerp } from '../motion.js';
 import { Character, warnai } from '../rig/Character.jsx';
 import { keRangka, rangka } from '../rig/pose.js';
-import { BerkasJendela, WarnaAkhir } from './akhir.jsx';
+import { BerkasJendela, Penyegar, WarnaAkhir } from './akhir.jsx';
 import { Basahi, PantulanTokoh, TanahBasah } from './basah.jsx';
 import { FOV, LAYAR, aturTempat, kendarai, letak, project, tempatBenda } from './camera.js';
 import { CahayaKilat, DaunTerbang, Hujan, HujanDepan, HujanJendela, Mendung, Redup, Sambaran, TetesAtap, TokohBasah, basahkan, campurWarna, warnaAwan } from './cuaca.jsx';
-import { CUACA, petirPada, pilihGrade } from './langit.js';
+import { CUACA, petirPada, pilihGrade, teduh } from './langit.js';
 import { Angin } from './parts.jsx';
 
 const W = 1080, H = 1920;
@@ -91,10 +91,6 @@ const diLayar = (cam, { look, pose }, titik) => {
   const { x, y, s } = project(cam, pose.x, pose.z), k = keRangka(look, pose, titik);
   return { x: x + k.x * s, y: y + k.y * s, skala: s };
 };
-// Chrome kadang membiarkan tokoh dari shot sebelumnya bila seluruh gambarnya kini di luar layar. Penutup tak terlihat yang
-// berbeda di tiap frame membuat seluruh lapisannya digambar ulang.
-const Penyegar = () => <rect width={W} height={H} fillOpacity={((useCurrentFrame() % 97) + 1) * 1e-5} />;
-
 // kepalan digambar lagi di atas benda, supaya benda tampak digenggam
 const Jari = ({ cam, p, cahaya }) => (
   <Svg>
@@ -195,20 +191,22 @@ export const Stage = ({ shot, cam: kamera, t, pemain: asli }) => {
   // hujan dibagi menurut jarak: di belakang semua tokoh, di antara tokoh, dan di depan
   const zTokoh = benda ? [benda.z] : pemain.filter((p) => !p.punggung).map((p) => p.pose.z), hujanLuar = luar && cuaca.hujan > 0;
   const [zJauh, zDekat] = zTokoh.length ? [Math.min(...zTokoh), Math.max(...zTokoh)] : [0, 0];
-  const tirai = (z, jumlah, benih, tanah) => hujanLuar && <Lapis key={`hujan ${benih}`} {...lapisan}><HujanDepan cam={cam} t={t} cuaca={cuaca} z={z} warna={air} jumlah={jumlah} benih={benih} tanah={tanah} /></Lapis>;
+  const tirai = (z, jumlah, benih, tanah) => hujanLuar && <Lapis key={`hujan ${benih}`} {...lapisan}><HujanDepan cam={cam} t={t} cuaca={cuaca} atap={atap} z={z} warna={air} jumlah={jumlah} benih={benih} tanah={tanah} /></Lapis>;
 
   const lapisan = { warna: udara[0], gelap }, latar = { ...lapisan, kabut: berkabut ? KABUT_LATAR : 0 };
   // makin jauh di belakang makin tenggelam dalam kabut; dihitung dari z, supaya sama di setiap shot
   const jauh = (p) => (berkabut ? 0.12 + 0.5 * (1 - Math.exp(-0.3 * Math.max(0, 0.5 - p.pose.z))) : 0);
   const gambarTokoh = (p, lain) => <Character look={basahkan(p.look, basah)} pose={p.pose} cahaya={cahaya} {...lain} />;
   const tokoh = (p, i, bagian) => {
+    // tempat aslinya, karena kamera bahu memindahkan orang ke dekat kamera
+    const { x, z } = asli.find((q) => q.karakter === p.karakter).pose, kehujanan = hujanLuar && !teduh(atap, x, z);
     const q = project(cam, p.pose.x, p.pose.z), Tangan = !benda && p.properti && ambil(PROPERTI, 'Properti', p.properti).Tangan;
     const gambar = (lain) => (
       <Svg style={p.punggung ? { filter: 'blur(3px) brightness(.72)' } : undefined}>
         <Penyegar />
         <g transform={`translate(${q.x} ${q.y}) scale(${q.s})`}>
           {gambarTokoh(p, { bagian, ...lain })}
-          {hujanLuar && !lain.mataSaja && bagian !== 'jauh' && <TokohBasah kepala={Object.values(keRangka(p.look, p.pose, [0, rangka(p.look).kepalaY]))} lebar={158 * rangka(p.look).kepala} t={t} benih={300 + 50 * i} hujan={cuaca.hujan} warna={air} />}
+          {kehujanan && !lain.mataSaja && bagian !== 'jauh' && <TokohBasah kepala={Object.values(keRangka(p.look, p.pose, [0, rangka(p.look).kepalaY]))} lebar={158 * rangka(p.look).kepala} t={t} benih={300 + 50 * i} hujan={cuaca.hujan} warna={air} />}
         </g>
       </Svg>
     );
@@ -260,7 +258,7 @@ export const Stage = ({ shot, cam: kamera, t, pemain: asli }) => {
             {luar && (berkabut || mendung > 0) && <Mendung warna={berkabut ? tebal : campurWarna(tebal, awan, 0.55 + 0.45 * mendung)} kabut={berkabut} kilat={kilat} t={t} />}
             {luar && kilat > 0 && <Sambaran benih={daftarKilat.findLast((k) => k <= t)} terang={kilat} />}
             {basah > 0 && <TanahBasah t={t} cuaca={cuaca} kilat={kilat} langit={awan} kilau={air} genangan={genangan} onKering={() => setKering(shot.latar)} />}
-            {hujanLuar && <Hujan cam={cam} t={t} cuaca={cuaca} z={[zJauh - 30, zJauh - 0.4]} warna={air} />}
+            {hujanLuar && <Hujan cam={cam} t={t} cuaca={cuaca} atap={atap} z={[zJauh - 30, zJauh - 0.4]} warna={air} />}
             {hujanLuar && <TetesAtap atap={atap} t={t} cuaca={cuaca} warna={air} />}
             {luar && cuaca.angin === 1 && <DaunTerbang cam={cam} t={t} />}
             {!luar && jendela.map((j, i) => (

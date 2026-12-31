@@ -2,7 +2,7 @@ import React, { useLayoutEffect, useMemo, useRef } from 'react';
 import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { LAYAR, letak, project } from './camera.js';
-import { hembus, percikan, tetes, tetesAtap } from './langit.js';
+import { hembus, percikan, teduh, tetes, tetesAtap } from './langit.js';
 import { acak, gradasi, sekali, tekstur, teksturPendar } from './parts.jsx';
 
 // ---------- langit dan cahaya ----------
@@ -123,7 +123,7 @@ const putar = (v, pusat, luas) => pusat + ((((v * luas - pusat) % luas) + luas) 
 const pusatX = (cam) => letak(cam).fokus[0];
 
 // Tirai hujan dan percikan di belakang tokoh. z = [jauh, dekat]
-export const Hujan = ({ cam, t, cuaca, z: [jauh, dekat], warna }) => {
+export const Hujan = ({ cam, t, cuaca, atap, z: [jauh, dekat], warna }) => {
   const { posisi } = letak(cam), x = pusatX(cam), LUAS = 44;
   const tirai = (i) => {
     // lebih banyak tetes di dekat tokoh daripada di ujung gang
@@ -131,6 +131,7 @@ export const Hujan = ({ cam, t, cuaca, z: [jauh, dekat], warna }) => {
     BENDA.position.set(putar(b.u, x, LUAS) - b.geser + 2, b.y, z);
     BENDA.rotation.set(0, 0, -Math.atan(b.miring));
     BENDA.scale.set(Math.max(0.035, (2.6 * d) / (LAYAR * 100)), b.panjang * (0.8 + 0.5 * b.k), 1);
+    if (teduh(atap, BENDA.position.x, z, b.y)) return 0;
     return 0.55 + 0.45 * b.k;
   };
   const pecah = (i) => {
@@ -138,6 +139,7 @@ export const Hujan = ({ cam, t, cuaca, z: [jauh, dekat], warna }) => {
     BENDA.position.set(putar(p.u, x, 24), 0.05 + s * 0.35, z);
     BENDA.rotation.set(0, 0, 0);
     BENDA.scale.set(s * 1.5, s * (1.1 - 0.5 * p.umur), 1);
+    if (teduh(atap, BENDA.position.x, z)) return 0;
     return (1 - p.umur) ** 1.3;
   };
   return (
@@ -189,10 +191,11 @@ export const DaunTerbang = ({ cam, t }) => (
 
 // ---------- butiran di depan dan di antara tokoh ----------
 // SVG, bukan kanvas lagi, karena letaknya harus terselip di antara tokoh SVG. Tetes meruncing supaya tidak tampak seperti goresan.
-export const HujanDepan = ({ cam, t, cuaca, z: [jauh, dekat], warna, jumlah, benih = 0, tanah = false }) => {
+export const HujanDepan = ({ cam, t, cuaca, atap, z: [jauh, dekat], warna, jumlah, benih = 0, tanah = false }) => {
   const x = pusatX(cam), LUAS = 15, garis = [], pecah = [];
   for (let i = 0; i < Math.round(jumlah * cuaca.hujan); i++) {
     const b = tetes(benih + i, t, cuaca), z = jauh + (dekat - jauh) * b.w, wx = putar(b.u, x, LUAS) - b.geser + 2;
+    if (teduh(atap, wx, z, b.y)) continue;
     const p = project(cam, wx, z, b.y), q = project(cam, wx + b.panjang * b.miring, z, b.y + b.panjang), w = Math.min(2.6, 0.9 * p.s * 1.5);
     if (Math.max(p.y, q.y) < 0 || Math.min(p.y, q.y) > 1920 || p.x < -40 || p.x > 1120) continue;
     const mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2;
@@ -200,7 +203,8 @@ export const HujanDepan = ({ cam, t, cuaca, z: [jauh, dekat], warna, jumlah, ben
   }
   if (tanah) {
     for (let i = 0; i < Math.round(26 * cuaca.hujan); i++) {
-      const c = percikan(benih + i, t), z = jauh + (dekat - jauh) * c.w, p = project(cam, putar(c.u, x, LUAS), z), r = (9 + 20 * c.umur) * p.s * (0.7 + 0.6 * c.k);
+      const c = percikan(benih + i, t), z = jauh + (dekat - jauh) * c.w, wx = putar(c.u, x, LUAS), p = project(cam, wx, z), r = (9 + 20 * c.umur) * p.s * (0.7 + 0.6 * c.k);
+      if (teduh(atap, wx, z)) continue;
       const pipih = Math.max(0.16, Math.abs(Math.sin(cam.pitch ?? 0)) + 0.1), h = 24 * p.s * Math.sin(Math.PI * Math.min(1, c.umur * 1.25));
       pecah.push(
         <g key={i} transform={`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`} opacity={(1 - c.umur) ** 1.2}>

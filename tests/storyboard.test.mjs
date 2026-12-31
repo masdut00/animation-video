@@ -90,8 +90,8 @@ test('memeluk hanya diterima bila ada lawan yang terjangkau', () => {
   ditolak([1, 0], /terlalu jauh.*Jalankan "raka" dulu ke posisi "tengah", lalu/, ['kiri', 'kanan'], [[duduk], [peluk]]);
   // keduanya duduk: yang tidak berjalan disuruh berdiri dalam pesan yang sama
   ditolak([1, 0], /Jalankan "bimo" dulu.*"raka" gerakan "berdiri"/, ['kiri', 'kanan'], [[duduk, ['bimo', 'duduk']], [peluk]]);
-  // sikap duduk, motor, dan jatuh bertahan sampai berdiri atau berpindah
-  for (const g of ['duduk', 'naik-motor', 'jatuh']) {
+  // sikap duduk dan jatuh bertahan sampai berdiri atau berpindah; penunggang motor diuji di dunia.test.mjs
+  for (const g of ['duduk', 'jatuh']) {
     ditolak([1, 0], /"raka".*berdiri/, ['kiri', 'tengah'], [[['raka', g]], [peluk]]);
     ditolak([1, 0], /"bimo".*berdiri/, ['kiri', 'tengah'], [[['bimo', g]], [peluk]]);
     boleh(['kiri', 'tengah'], [[['raka', g]], [['raka', 'berdiri']], [peluk]]);
