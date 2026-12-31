@@ -260,6 +260,8 @@ const { RENTANG, rangka, poseAt } = await import(akar + 'engines/animation/src/r
 // panjang tiap kunci pose; 0 = satu angka
 const BENTUK = { tanganL: 2, tanganR: 2 };
 for (const [k, r] of Object.entries(RENTANG)) BENTUK[k] = Array.isArray(r[0]) ? r.length : 0;
+// gerakan memberi x, y, arah; putaran telapak diisi rangka
+BENTUK.kakiL = BENTUK.kakiR = 3;
 const angka = (v, n) => (n ? Array.isArray(v) && v.length === n && v.every(Number.isFinite) : Number.isFinite(v));
 const { default: g } = await import(akar + 'library/gestures/' + id + '.js');
 const salah = new Set();
