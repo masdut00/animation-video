@@ -14,8 +14,13 @@ Daftar gerakan bisa bertambah. Panggil `daftar_pustaka` dengan isi `{"jenis": "g
 | Menuduh | `marah` | `menunjuk` | `angry` atau `frustrated` |
 | Menemukan petunjuk | `datar` | `menunjuk` | `curious` |
 | Senang, berhasil | `senang` | `tepuk-tangan` atau `tertawa` | `happy` atau `excited` |
+| Menangis | `sedih` | `menangis` | `sad`, dengan `"gaya": "crying"` |
+| Menyesal, hormat, kalah | `sedih` atau `malu` | `menunduk` | `embarrassed` atau `sad` |
 | Lemas, menyerah | `sedih` | `bersandar` | `disappointed` atau `sad` |
 | Takut, bersembunyi | `takut` | `mengintip` | `scared` |
+| Gemetar, kedinginan | `takut` | `gemetar` | `scared` |
+| Curiga ada orang di belakang | `takut` | `menoleh` | tanpa dialog |
+| Terpeleset | `panik` | `jatuh` | `surprised` |
 | Terpaku ketakutan | `takut` | `diam` | tanpa dialog |
 | Bicara biasa | menurut isinya | `bicara` | menurut isinya |
 
@@ -54,9 +59,9 @@ Orang yang mendengar tidak pernah seperti patung. Beri reaksi di separuh dialog 
 
 `kata:` hanya berisi **satu** kata, dan hanya di shot yang punya dialog.
 
-## Berjalan
+## Berjalan dan berlari
 
-- Gerakan `jalan` wajib punya `ke`, berisi posisi tujuan yang ada di latar itu.
+- Gerakan `jalan` dan `lari` wajib punya `ke`, berisi posisi tujuan yang ada di latar itu.
 - Posisi tujuan harus kosong.
 - Setelah itu tokoh tetap berada di posisi baru sampai adegan selesai.
 - Pakai kamera `lebar` saat tokoh berjalan.
@@ -67,10 +72,10 @@ Orang yang mendengar tidak pernah seperti patung. Beri reaksi di separuh dialog 
 
 ## Duduk, mengintip, dan memegang benda
 
-- `duduk` hanya di posisi yang punya tempat duduk, misalnya `sofa-kiri`. Tulis di shot pertama adegan. Tokoh tetap duduk sampai ia berjalan.
+- `duduk` hanya di posisi yang punya tempat duduk, misalnya `sofa-kiri`. Tulis di shot pertama adegan. Tokoh tetap duduk sampai diberi `berdiri`, `jalan`, atau `lari`. Begitu juga sesudah `jatuh`.
 - `mengintip` hanya di posisi di balik benda, misalnya `tiang` atau `balik-pintu`.
 - Untuk memegang benda, tulis `"properti": "surat"` di aksi tokoh itu. Benda itu tetap di tangannya sampai adegan selesai atau diambil tokoh lain.
-- Gerakan yang butuh lawan, misalnya berpelukan atau mengetuk pintu, punya syarat di `keterangan`. Baca dulu.
+- `memeluk` dan `mengetuk` punya syarat di `keterangan`. Baca dulu. Yang dipeluk tidak diberi gerakan lain sampai pelukan selesai.
 
 ## Aturan
 
@@ -83,7 +88,7 @@ Orang yang mendengar tidak pernah seperti patung. Beri reaksi di separuh dialog 
 
 - [ ] Setiap pembicara punya `ekspresi` yang searah dengan `emosi`.
 - [ ] Separuh dialog atau lebih ditanggapi pendengar.
-- [ ] Setiap `jalan` punya `ke`.
+- [ ] Setiap `jalan` dan `lari` punya `ke`.
 - [ ] `duduk` dan `mengintip` di posisi yang tepat.
 - [ ] Setiap `kata:` ada di dialognya.
 

@@ -1,6 +1,7 @@
 // Pekerjaan berat (suara, render, gambar contoh, aset) di proses terpisah, satu per satu per cerita: yang lain antre.
 // Bagian atas dipakai server, bagian bawah adalah pekerjanya.
 import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -12,8 +13,9 @@ export const PEKERJA = fileURLToPath(import.meta.url);
 export const dijalankanLangsung = (url) => !!process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(url));
 
 const DENYUT = 2000, BASI = 60_000, DIAM = 6000;
-const ALAT_ULANG = { suara: 'buat_suara', preview: 'buka_preview', render: 'render_episode', aset: 'ajukan_aset', gambar: 'contoh_gambar' };
-const pesanTerputus = (jenis) => `Tugas terputus di tengah jalan (server atau komputer berhenti). Panggil ${ALAT_ULANG[jenis] ?? 'alat yang sama'} lagi.`;
+const TERPUTUS = 'Tugas terputus di tengah jalan (server atau komputer berhenti).';
+// dua server bisa memulai tugas pada milidetik yang sama, dan kunci dikenali dari id
+const idBaru = (awal) => `${awal}-${Date.now().toString(36)}${randomUUID().slice(0, 4)}`;
 const fileKunci = (folder) => join(folder, 'kerja.lock');
 const folderTugas = (folder, ep) => join(folderEpisode(folder, ep), 'tugas');
 
@@ -54,7 +56,7 @@ function luncurkan(pekerja, pesan, siap = () => {}) {
 
 // Dicatat di disk dan dipantau dengan bacaTugas. Mengembalikan id.
 export function mulaiTugas(folder, pekerja, { jenis, ep, data }) {
-  const id = `${jenis}-ep${ep}-${Date.now().toString(36)}`;
+  const id = idBaru(`${jenis}-ep${ep}`);
   luncurkan(pekerja, { folder, id, jenis, ep, data }, (pid) => tulisJson(join(folderTugas(folder, ep), `${id}.json`), {
     id, jenis, ep, ...(jenis === 'aset' && { aset: data }), ulang: data.ulang, pid, status: 'jalan', persen: 0, mulai: new Date().toISOString(),
   }));
@@ -64,7 +66,7 @@ export function mulaiTugas(folder, pekerja, { jenis, ep, data }) {
 // Pekerjaan pendek: hasilnya langsung lewat janji, tanpa catatan di disk.
 export function kerjakan(folder, pekerja, { jenis, data }) {
   mkdirSync(folder, { recursive: true });
-  return luncurkan(pekerja, { folder, id: `${jenis}-${Date.now().toString(36)}`, jenis, data });
+  return luncurkan(pekerja, { folder, id: idBaru(jenis), jenis, data });
 }
 
 export function bacaTugas(folder, id) {
@@ -84,7 +86,7 @@ export function bacaTugas(folder, id) {
   if (t?.status !== 'jalan' || hidup(t.pid, file)) return t;
   // pekerja bisa selesai tepat di antara kedua pemeriksaan
   t = baca();
-  return t.status !== 'jalan' ? t : { ...t, status: 'gagal', antre: undefined, pesan: pesanTerputus(t.jenis) };
+  return t.status !== 'jalan' ? t : { ...t, status: 'gagal', antre: undefined, pesan: TERPUTUS };
 }
 
 // Semua tugas satu episode, yang terakhir dimulai di urutan akhir.
@@ -107,9 +109,13 @@ const MESIN = {
 
 const KERJA = {
   suara: async (mesin, { folder, ep, data }, { maju, signal }) => {
-    const { planVoice } = await import('./voice.mjs');
+    const { pakaiRencana, planVoice, rencanaAda } = await import('./voice.mjs'), rencana = planVoice(folder, ep, { ulang: data.ulang });
+    if (data.ulang && rencana.huruf) {
+      if (rencana.huruf !== data.huruf || !rencanaAda(folder, ep, rencana)) throw new Error('Konfirmasi rekam ulang ini sudah terpakai atau rencananya berubah. Belum ada yang direkam oleh tugas ini.');
+      pakaiRencana(folder, ep);
+    }
     // naskah bisa berganti selama antre; pemilik hanya menyetujui biaya yang ia dengar
-    if (planVoice(folder, ep, { ulang: data.ulang }).huruf > data.huruf) throw new Error('Naskah berubah selama menunggu giliran, jadi biayanya berbeda. Belum ada yang direkam. Panggil buat_suara lagi untuk melihat rencana baru.');
+    if (rencana.huruf > data.huruf) throw new Error('Naskah berubah selama menunggu giliran, jadi biayanya berbeda. Belum ada yang direkam. Panggil buat_suara lagi untuk melihat rencana baru.');
     const h = await mesin.makeVoice(folder, ep, { ulang: data.ulang, signal, onProgress: ({ selesai, total }) => maju(selesai / total) });
     if (h.kurang.length) throw Object.assign(new Error(h.sebab ?? 'Sebagian suara belum jadi. Panggil buat_suara lagi.'), { hasil: h });
     return h;
@@ -186,8 +192,8 @@ export async function pekerja(ganti = {}) {
     console.error(e);
     const sebab = String(e.message || e);
     // pesan pustaka render berbahasa Inggris dan bisa sangat panjang; yang lain sudah punya pesan sendiri
-    const jelas = e.hasil || ['suara', 'aset-setuju'].includes(jenis) ? sebab : `Pekerjaan gagal: ${sebab.split('\n')[0]} Panggil ${ALAT_ULANG[jenis]} sekali lagi; bila gagal lagi, sampaikan pesan ini ke pemilik.`;
-    balas = { galat: signal.aborted ? pesanTerputus(jenis) : jelas };
+    const jelas = e.hasil || ['suara', 'aset-setuju'].includes(jenis) ? sebab : `Pekerjaan gagal: ${sebab.split('\n')[0]}${ep ? '' : ' Panggil contoh_gambar sekali lagi; bila gagal lagi, sampaikan pesan ini ke pemilik.'}`;
+    balas = { galat: signal.aborted ? TERPUTUS : jelas };
     try { catat({ status: 'gagal', antre: undefined, pesan: balas.galat, ...(e.hasil && { hasil: e.hasil }) }); } catch (salah) { console.error(salah); }
   }
   clearInterval(denyut);

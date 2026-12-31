@@ -15,7 +15,7 @@ import { CATATAN, KONSEP, approve, cariIngatan, closeEpisode, fileFinal, folderE
 import { LULUS, nilaiNaskah } from './lib/penilai.mjs';
 import { EFEK, EMOSI, GAYA as GAYA_SUARA, bentuk as NASKAH } from './lib/storyboard.mjs';
 import { UKURAN_SUBTITLE, WARNA_SUBTITLE, buildTimeline, idBaris } from './lib/timeline.mjs';
-import { planVoice } from './lib/voice.mjs';
+import { catatRencana, planVoice, rencanaAda } from './lib/voice.mjs';
 import { readWav } from './lib/wav.mjs';
 
 const AKAR = fileURLToPath(new URL('../', import.meta.url));
@@ -274,9 +274,9 @@ function gambarMcp(file) {
 // ---------- pekerjaan ----------
 const asetSama = (a, b) => a?.jenis === b?.jenis && a?.id === b?.id;
 // jenis yang sama tidak antre dua kali: hasilnya sama, dan suara tidak boleh dibayar dua kali
-function cekBelumJalan(jenis, ep, aset) {
+function cekBelumJalan(jenis, ep, aset, langkah) {
   const ada = semuaTugas(FOLDER, ep).find((t) => t.status === 'jalan' && t.jenis === jenis && asetSama(t.aset, aset));
-  if (ada) throw galat(`Tugas ${ada.id} masih berjalan. Tunggu sampai selesai.`, { langkah: langkahTugas(ada.id, jenis) });
+  if (ada) throw galat(`Tugas ${ada.id} masih berjalan. Tunggu sampai selesai.`, { langkah: langkah || langkahTugas(ada.id, jenis) });
 }
 function jalankanTugas(jenis, ep, data) {
   cekBelumJalan(jenis, ep, jenis === 'aset' ? data : undefined);
@@ -518,11 +518,19 @@ export const ALAT = {
     jalankan({ episode, konfirmasi_huruf, ulang }) {
       const { ep } = episodeIni(episode);
       requireApproved(FOLDER, 'naskah', ep);
-      cekBelumJalan('suara', ep);
-      const { baris, kurang, huruf, peringatan } = rencanaSuara(ep, ulang);
+      const konfirmasiUlang = ulang && konfirmasi_huruf !== undefined;
+      cekBelumJalan('suara', ep, undefined, konfirmasiUlang && arah('status_serial', 'Rekaman masih berjalan dan konfirmasi ini tidak perlu dikirim lagi. Lihat keadaannya dengan status_serial.'));
+      const rencana = rencanaSuara(ep, ulang), { baris, kurang, huruf, peringatan } = rencana;
+      // panggilan dengan konfirmasi tidak pernah mencatat rencana, jadi mengulanginya tidak bisa membayar dua kali
+      if (konfirmasiUlang && (konfirmasi_huruf !== huruf || !rencanaAda(FOLDER, ep, rencana))) {
+        throw galat('Konfirmasi rekam ulang ini sudah terpakai atau tidak cocok dengan rencana yang ditunjukkan. Panggilan ini tidak merekam apa pun.', {
+          langkah: arah('buat_suara', `Hanya bila pemilik masih ingin merekam ulang: panggil buat_suara tanpa "konfirmasi_huruf" untuk melihat rencana baru. Bila tidak, lanjutkan dengan ${langkahCerita().alat}.`, { contoh: { episode: ep, ulang } }),
+        });
+      }
       if (!kurang.length) return { pesan: `Suara episode ${ep} sudah lengkap. Tidak ada kredit yang dipakai. Untuk merekam lagi satu baris, isi "ulang" dengan id-nya.`, baris: baris.map(({ id, nama, teks: isi }) => ({ id, nama, teks: isi })), peringatan };
       // 0 huruf: rekamannya sudah dibayar dan tinggal dipasang, jadi tidak ada biaya untuk ditanyakan
       if (konfirmasi_huruf === huruf || !huruf) return { ...jalankanTugas('suara', ep, { huruf, ulang }), kredit: huruf };
+      if (ulang) catatRencana(FOLDER, ep, rencana);
       const lalu = gagalTerakhir();
       const langkah = arah('buat_suara', `Beri tahu pemilik biayanya. Setelah pemilik setuju, panggil buat_suara dengan contoh ini. Bila pemilik tidak mau, ${ulang ? `rekaman lama tetap dipakai: lanjutkan dengan ${langkahCerita().alat}` : 'pendekkan dialognya dengan simpan_naskah'}.`, {
         contoh: { episode: ep, ...(ulang && { ulang }), konfirmasi_huruf: huruf }, tanya: `${lalu?.jenis === 'suara' ? `Percobaan terakhir gagal: ${lalu.pesan} ` : ''}Suara episode ${ep}: ${kurang.length} baris, ${huruf} huruf, memakai sekitar ${huruf} kredit ElevenLabs. Boleh dibuat sekarang?`,

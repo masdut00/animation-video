@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
 import { loadCatalog } from '../../library/catalog.mjs';
 import { bacaJson, folderEpisode, namaTokoh, openSeries, requireApproved, suaraTokoh, tulisJson } from './series.mjs';
 import { idBaris } from './timeline.mjs';
@@ -175,6 +176,17 @@ export function planVoice(folder, ep, { modelEnv, ulang } = {}) {
   };
 }
 
+// ---------- konfirmasi rekam ulang ----------
+// Baris di `ulang` selalu dihitung perlu, jadi jumlah huruf saja tidak membuktikan persetujuan baru:
+// rencana dicatat saat ditunjukkan ke pemilik dan dihapus sebelum kredit dipakai.
+const fileRencana = (folder, ep) => join(folderEpisode(folder, ep), 'rencana-ulang.json');
+export const catatRencana = (folder, ep, { kurang, huruf }) => tulisJson(fileRencana(folder, ep), { kurang, huruf });
+export function rencanaAda(folder, ep, { kurang, huruf }) {
+  try { return isDeepStrictEqual(bacaJson(fileRencana(folder, ep)), { kurang, huruf }); } catch { return false; }
+}
+// gagal menghapus berarti melempar galat, jadi tidak ada yang direkam
+export const pakaiRencana = (folder, ep) => rmSync(fileRencana(folder, ep));
+
 // ---------- menjalankan Python ----------
 export function spawnPython(args, { signal, onLine = () => {}, python = PYTHON, skrip = SKRIP } = {}) {
   return new Promise((selesai, gagal) => {
@@ -204,7 +216,7 @@ function pesanGalat(galat) {
   ].find(([pola]) => pola.test(isi));
   if (kenal) return kenal[1];
   const jenis = mulai?.[0].split('.').at(-1);
-  return `Pembuatan suara gagal${jenis ? ` (${jenis})` : ''}. Jalankan buat_suara lagi; bila tetap gagal, coba "python engines/audio/scripts/inspect_provider.py" di folder proyek.`;
+  return `Pembuatan suara gagal${jenis ? ` (${jenis})` : ''}. Untuk memeriksa sebabnya: "python engines/audio/scripts/inspect_provider.py" di folder proyek.`;
 }
 
 // Windows: antivirus atau pemutar memegang file sebentar

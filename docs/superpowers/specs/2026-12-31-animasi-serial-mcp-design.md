@@ -27,7 +27,7 @@ Pemilik ingin memproduksi serial animasi pendek untuk pemakaian pribadi, 1-2 epi
 - Gaya B (kartun detail) dan C (figur putih malam). Struktur harus memungkinkan gaya lain ditambahkan, tetapi tidak dibangun sekarang.
 - Unggah otomatis ke media sosial.
 - Lip-sync per huruf. Mulut mengikuti kekerasan suara, seperti contoh.
-- Tampilan web sendiri. Preview memakai Remotion Studio.
+- Tampilan web sendiri. Preview berupa video kecil. Remotion Studio tidak dipakai, karena server-nya bisa membocorkan `.env` ke jaringan lokal.
 
 **Gagal walau secara teknis jalan:** karakter berubah bentuk antar episode, setiap episode terasa sama, atau pemilik harus menjawab belasan pertanyaan setiap hari.
 
@@ -144,7 +144,7 @@ Satu file JSON per episode, divalidasi dengan skema. Contoh bentuknya:
 ### Kecepatan **[usulan]**
 
 - Episode 60 detik selesai dirender maksimal 15 menit di komputer pemilik. Pengukuran awal pada contoh: 60 frame dalam 11 detik, atau perkiraan 5-6 menit per episode.
-- Preview tersedia sebagai video kecil 540x960 yang lancar ditonton, selain halaman Remotion Studio. Persetujuan preview memakai video kecil ini.
+- Preview tersedia sebagai video kecil 540x960 yang lancar ditonton. Persetujuan preview memakai video kecil ini.
 
 ## 8. Pustaka awal **[usulan jumlah]**
 
@@ -174,7 +174,7 @@ Aset lama tidak pernah diubah diam-diam. Perubahan membuat versi baru, supaya ep
 | `simpan_naskah` | Menyimpan dan memeriksa storyboard |
 | `catat_persetujuan` | Mencatat persetujuan konsep, naskah, preview, atau aset |
 | `buat_suara` | Menjalankan mesin suara per adegan |
-| `buka_preview` | Membuat video preview kecil dan membuka Remotion Studio bila diminta |
+| `buka_preview` | Membuat video preview kecil |
 | `render_episode` | Memulai render di latar belakang dan mengembalikan nomor tugas |
 | `cek_tugas` | Kemajuan render atau suara |
 | `tutup_episode` | Memperbarui ringkasan dan pertanyaan menggantung |

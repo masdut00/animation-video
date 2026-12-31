@@ -85,12 +85,22 @@ Dengan 3-4 tokoh:
 
 ## Berpelukan
 
-Cari gerakannya dengan `daftar_pustaka` isi `{"cari": "peluk"}` dan baca syaratnya. Bila tidak ada, pakai tokoh yang berjalan mendekat.
+Pakai gerakan `memeluk`. Beri kedua tokoh gerakan itu di shot yang sama supaya saling memeluk.
 
 1. Keduanya berdiri dan berdekatan. Satu orang di `tengah`. Dari `kiri` ke `kanan` terlalu jauh.
-2. Yang dipeluk tidak diberi gerakan lain sampai pelukan selesai. `ekspresi` boleh.
+2. Selain `memeluk`, yang dipeluk tidak diberi gerakan lain sampai pelukan selesai. `ekspresi` boleh.
 3. Tiga orang berpelukan: semua pelukan selesai di shot yang sama.
 4. Ditolak? Ikuti perbaikan di `pesan`.
+
+```json
+{
+  "id": "a04", "latar": "ruang-tamu", "suasana": "malam", "musik": "sedih",
+  "pemain": [{ "karakter": "bimo", "posisi": "kiri" }, { "karakter": "nek-ipah", "posisi": "tengah" }],
+  "shot": [
+    { "kamera": "berdua", "durasi": 3, "aksi": [{ "karakter": "bimo", "gerakan": "memeluk", "ekspresi": "sedih" }, { "karakter": "nek-ipah", "gerakan": "memeluk", "ekspresi": "senang" }] }
+  ]
+}
+```
 
 ## Mengatur ritme
 
