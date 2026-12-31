@@ -1,0 +1,25 @@
+{
+  "name": "ai-animation-studio",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test",
+    "test:audio": ".venv\\Scripts\\python.exe -m pytest engines/audio/tests -q"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "@react-three/fiber": "9.8.2",
+    "@remotion/bundler": "4.0.553",
+    "@remotion/cli": "4.0.553",
+    "@remotion/renderer": "4.0.553",
+    "@remotion/three": "4.0.553",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.553",
+    "three": "0.188.0",
+    "zod": "4.6.7"
+  }
+}

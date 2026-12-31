@@ -25,10 +25,10 @@ def test_provider_factory_selects_correct_providers():
 
 
 def test_missing_api_keys_handled_safely(monkeypatch):
+    config = load_voice_config(find_project_root())
+    # setelah load, karena pemuat config mengisi ulang kunci dari .env
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     monkeypatch.delenv("ELEVENLABS_API_KEY", raising=False)
-
-    config = load_voice_config(find_project_root())
     gem = ProviderFactory.create("gemini", config)
     elv = ProviderFactory.create("elevenlabs", config)
 
