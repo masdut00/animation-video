@@ -1,0 +1,41 @@
+{
+  "character_id": "narrator",
+  "display_name": "Narrator",
+  "description": "Narator serial animasi yang ekspresif, hangat, menarik, dan mampu membangun suasana dramatis maupun komedi.",
+  "character_role": "narrator",
+  "provider": "gemini",
+  "provider_voice_id": "Kore",
+  "voice_name": "Kore",
+  "language": "id-ID",
+  "accent": "Natural Indonesian storytelling",
+  "gender_presentation": "neutral-warm storyteller",
+  "age_presentation": "ageless storyteller",
+  "pitch_description": "Balanced medium pitch with rich dynamic range for storytelling",
+  "timbre": "clear, warm, resonant",
+  "vocal_texture": "clean, articulate, theatrical yet conversational",
+  "speaking_style": "Engaging cartoon storytelling, dramatic build-up followed by dry comedic twist",
+  "personality": ["expressive storyteller", "engaging", "dramatic when appropriate", "witty"],
+  "default_emotion": "curious",
+  "default_delivery": "cinematic_narration",
+  "speech_rate": "medium",
+  "pitch_preference": "medium",
+  "pronunciation_notes": [
+    "Articulate clearly without sounding like a news anchor.",
+    "Use a brief dramatic pause before comedic twists."
+  ],
+  "vocabulary_preferences": ["begitulah", "petualangan", "luar biasa"],
+  "slang_preferences": [],
+  "sample_dialogue": "Dan begitulah petualangan mereka dimulai. Dua orang dengan kemampuan luar biasa... untuk menciptakan masalah.",
+  "provider_overrides": {
+    "gemini": {
+      "voice_name": "Kore",
+      "style_prefix": "Warm, clear, expressive cartoon storyteller voice"
+    },
+    "elevenlabs": {
+      "voice_id": "JBFqnCBsd6RMkjVDRZzb",
+      "stability": 0.55,
+      "similarity_boost": 0.80,
+      "style": 0.50
+    }
+  }
+}

@@ -1,0 +1,77 @@
+default_provider: gemini
+free_tier_only: true
+allow_paid_provider: false
+default_language: id-ID
+output_format: wav
+sample_rate: 24000
+channels: 1
+bit_depth: 16
+enable_audio_cache: true
+enable_quality_control: true
+enable_auto_mixing: false
+max_requests_per_session: 10
+
+paths:
+  character_profiles_dir: engines/audio/voice_profiles/characters
+  character_schema_path: engines/audio/voice_profiles/schema/character_profile.schema.json
+  output_base_dir: output/audio
+  usage_state_path: config/usage_limits.json
+
+providers:
+  gemini:
+    env_key: GEMINI_API_KEY
+    model_env_key: GEMINI_TTS_MODEL
+    default_model: gemini-3.8-flash-tts
+    # Models known from official docs to have a Free Tier (subject to account verification via API)
+    free_tier_eligible_models:
+      - gemini-3.8-flash-tts
+      - gemini-3.8-flash-lite-tts
+    # Multi-speaker limit per single request (application-level turns are generated independently)
+    max_speakers_per_request: 2
+    supports_speech_metadata: true
+    supports_inline_tags: true
+    supported_inline_tags:
+      - "<laugh>"
+      - "<sigh>"
+      - "<whisper>"
+      - "<short pause>"
+    default_voice_name: Kore
+    available_prebuilt_voices:
+      - Puck
+      - Charon
+      - Kore
+      - Fenrir
+      - Aoede
+      - Leda
+      - Orus
+      - Zephyr
+
+  elevenlabs:
+    env_key: ELEVENLABS_API_KEY
+    model_env_key: ELEVENLABS_MODEL_ID
+    default_model: eleven_v3
+    available_models:
+      - eleven_v3
+      - eleven_multilingual_v2
+      - eleven_flash_v2_5
+    # Inline audio tags supported on eleven_v3
+    audio_tag_models:
+      - eleven_v3
+    default_output_format: pcm_24000
+    fallback_output_format: mp3_44100_128
+    # Default public premade voice IDs (subject to account plan availability)
+    default_voice_id: JBFqnCBsd6RMkjVDRZzb
+
+quality_control:
+  min_duration_sec: 0.15
+  max_duration_sec: 120.0
+  expected_sample_rate: 24000
+  clipping_threshold: 0.99
+  max_unexpected_silence_sec: 3.0
+  silence_amplitude_threshold: 0.005
+
+mixer:
+  default_pause_ms: 350
+  target_loudness_lufs: -16.0
+  bgm_duck_volume: 0.22
+  mp3_bitrate: 192k

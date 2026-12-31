@@ -1,0 +1,41 @@
+{
+  "character_id": "raka",
+  "display_name": "Raka",
+  "description": "Sahabat Bimo yang tenang, cerdas, sarkastik, dan sering jengkel melihat tingkah laku konyol Bimo.",
+  "character_role": "deuteragonist",
+  "provider": "gemini",
+  "provider_voice_id": "Charon",
+  "voice_name": "Charon",
+  "language": "id-ID",
+  "accent": "Natural Indonesian urban (dry, deadpan casual)",
+  "gender_presentation": "male-coded fictional cartoon character",
+  "age_presentation": "young adult cartoon",
+  "pitch_description": "Medium-low pitch, steady and grounded with subtle deadpan drops",
+  "timbre": "warm-low, dry, controlled",
+  "vocal_texture": "smooth with occasional dry sighing undertone",
+  "speaking_style": "Measured, relaxed, deadpan comedic timing, crisp emphasis on sarcastic punchlines",
+  "personality": ["calm", "intelligent", "sarcastic", "occasionally annoyed"],
+  "default_emotion": "sarcastic",
+  "default_delivery": "relaxed",
+  "speech_rate": "medium_slow",
+  "pitch_preference": "medium_low",
+  "pronunciation_notes": [
+    "Keep 'Hebat banget, Bim' dry and unimpressed, not shouting.",
+    "Pause briefly before dry comedic observations."
+  ],
+  "vocabulary_preferences": ["hebat", "luar biasa", "jelas", "memang"],
+  "slang_preferences": ["banget", "udah", "aja", "nih"],
+  "sample_dialogue": "Hebat banget, Bim. Baru juga keluar rumah, udah bikin masalah.",
+  "provider_overrides": {
+    "gemini": {
+      "voice_name": "Charon",
+      "style_prefix": "Calm, medium-low deadpan sarcastic cartoon voice"
+    },
+    "elevenlabs": {
+      "voice_id": "nPczCjzI2devNBz1zQrb",
+      "stability": 0.65,
+      "similarity_boost": 0.80,
+      "style": 0.35
+    }
+  }
+}

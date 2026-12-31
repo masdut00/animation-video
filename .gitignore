@@ -1,0 +1,10 @@
+.env
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+*.pyo
+*.pyd
+output/audio/**/*.wav
+output/audio/**/*.mp3
+!output/audio/**/.gitkeep

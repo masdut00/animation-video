@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CharacterVoiceProfile",
+  "description": "Schema for data-driven character voice acting profiles in AI Animation Studio.",
+  "type": "object",
+  "required": [
+    "character_id",
+    "display_name",
+    "description",
+    "character_role",
+    "provider",
+    "provider_voice_id",
+    "voice_name",
+    "language",
+    "accent",
+    "gender_presentation",
+    "age_presentation",
+    "pitch_description",
+    "timbre",
+    "vocal_texture",
+    "speaking_style",
+    "personality",
+    "default_emotion",
+    "default_delivery",
+    "speech_rate",
+    "pitch_preference",
+    "pronunciation_notes",
+    "vocabulary_preferences",
+    "slang_preferences",
+    "sample_dialogue"
+  ],
+  "properties": {
+    "character_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]+$",
+      "description": "Unique lowercase snake_case identifier."
+    },
+    "display_name": { "type": "string", "minLength": 1 },
+    "description": { "type": "string", "minLength": 1 },
+    "character_role": {
+      "type": "string",
+      "enum": ["protagonist", "deuteragonist", "antagonist", "narrator", "supporting", "background"]
+    },
+    "provider": {
+      "type": "string",
+      "enum": ["gemini", "elevenlabs"]
+    },
+    "provider_voice_id": { "type": "string", "minLength": 1 },
+    "voice_name": { "type": "string", "minLength": 1 },
+    "language": { "type": "string", "minLength": 2 },
+    "accent": { "type": "string" },
+    "gender_presentation": { "type": "string" },
+    "age_presentation": { "type": "string" },
+    "pitch_description": { "type": "string" },
+    "timbre": { "type": "string" },
+    "vocal_texture": { "type": "string" },
+    "speaking_style": { "type": "string" },
+    "personality": {
+      "type": "array",
+      "items": { "type": "string" },
+      "minItems": 1
+    },
+    "default_emotion": { "type": "string" },
+    "default_delivery": { "type": "string" },
+    "speech_rate": { "type": "string" },
+    "pitch_preference": { "type": "string" },
+    "pronunciation_notes": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "vocabulary_preferences": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "slang_preferences": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "sample_dialogue": { "type": "string", "minLength": 1 },
+    "provider_overrides": {
+      "type": "object",
+      "properties": {
+        "gemini": {
+          "type": "object",
+          "properties": {
+            "voice_name": { "type": "string" },
+            "style_prefix": { "type": "string" }
+          }
+        },
+        "elevenlabs": {
+          "type": "object",
+          "properties": {
+            "voice_id": { "type": "string" },
+            "stability": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+            "similarity_boost": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+            "style": { "type": "number", "minimum": 0.0, "maximum": 1.0 }
+          }
+        }
+      }
+    }
+  },
+  "additionalProperties": true
+}

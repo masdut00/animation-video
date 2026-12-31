@@ -1,0 +1,41 @@
+{
+  "character_id": "bimo",
+  "display_name": "Bimo",
+  "description": "Karakter utama yang energik, kocak, ceroboh, mudah panik, dan sangat ekspresif dengan gaya kartun 2D/2.5D.",
+  "character_role": "protagonist",
+  "provider": "gemini",
+  "provider_voice_id": "Puck",
+  "voice_name": "Puck",
+  "language": "id-ID",
+  "accent": "Natural Indonesian urban (Jakarta-casual)",
+  "gender_presentation": "male-coded fictional cartoon character",
+  "age_presentation": "young adult cartoon",
+  "pitch_description": "Slightly high-pitched cartoon voice with wide upward inflections when excited or panicked",
+  "timbre": "bright, bouncy, animated",
+  "vocal_texture": "crisp, expressive, slightly breathless during fast comedy lines",
+  "speaking_style": "Fast bursts of energy, dramatic comic pauses, exaggerated reactions",
+  "personality": ["energetic", "funny", "clumsy", "easily panicked", "expressive"],
+  "default_emotion": "excited",
+  "default_delivery": "cartoon_exaggerated",
+  "speech_rate": "slightly_fast",
+  "pitch_preference": "medium_high",
+  "pronunciation_notes": [
+    "Pronounce 'gue' naturally as conversational Indonesian ('gu-e' / 'gw'), never stiff.",
+    "Hit exclamations like 'Waduh!' and 'Gawat!' with comic punch."
+  ],
+  "vocabulary_preferences": ["waduh", "gawat", "seriusan", "aduh"],
+  "slang_preferences": ["gue", "banget", "sih", "nih"],
+  "sample_dialogue": "Waduh! Gawat, gawat! Gue baru sadar kalau dompet gue ketinggalan di rumah!",
+  "provider_overrides": {
+    "gemini": {
+      "voice_name": "Puck",
+      "style_prefix": "Playful, slightly high-pitched animated cartoon voice"
+    },
+    "elevenlabs": {
+      "voice_id": "TX3LPaxmHKxFdv7VOQHJ",
+      "stability": 0.35,
+      "similarity_boost": 0.75,
+      "style": 0.65
+    }
+  }
+}
