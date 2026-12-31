@@ -1,6 +1,6 @@
 // Ingatan serial di disk: satu folder = satu cerita.
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { z } from 'zod';
 import { loadCatalog } from '../../library/catalog.mjs';
@@ -48,7 +48,13 @@ function tulisJson(path, data) {
 
 export const folderEpisode = (folder, ep) => join(folder, 'episodes', `EP${String(ep).padStart(3, '0')}`);
 const fileNaskah = (folder, ep) => join(folderEpisode(folder, ep), 'storyboard.json');
-const bacaNaskah = (folder, ep) => bacaJson(fileNaskah(folder, ep));
+function bacaNaskah(folder, ep) {
+  const sb = bacaJson(fileNaskah(folder, ep));
+  if (sb && !(typeof sb.judul === 'string' && sb.akhir && Array.isArray(sb.adegan) && sb.adegan.every((a) => Array.isArray(a?.shot)))) {
+    throw new Error(`File "${fileNaskah(folder, ep)}" rusak (bentuknya bukan naskah). Perbaiki atau pulihkan dari cadangan, file ini tidak akan ditimpa.`);
+  }
+  return sb;
+}
 
 export function fileFinal(folder, ep) {
   let nama = slug(bacaNaskah(folder, ep)?.judul ?? '');
@@ -57,7 +63,8 @@ export function fileFinal(folder, ep) {
   return join(folderEpisode(folder, ep), `${nama}.mp4`);
 }
 
-const barisSuara = (folder, ep, sb) => sb.adegan.flatMap((a) => a.shot.flatMap((s, i) => (s.dialog ? [join(folderEpisode(folder, ep), 'suara', `${idBaris(a.id, i)}.wav`)] : [])));
+const dialog = (folder, ep, sb) => sb.adegan.flatMap((a) => a.shot.flatMap((s, i) => (s.dialog ? [{ karakter: s.dialog.karakter, file: join(folderEpisode(folder, ep), 'suara', `${idBaris(a.id, i)}.wav`) }] : [])));
+const barisSuara = (folder, ep, sb) => dialog(folder, ep, sb).map((d) => d.file);
 
 // preview hanya berlaku bila dibuat sesudah naskah dan semua suaranya
 function previewBaru(folder, ep, sb) {
@@ -126,9 +133,9 @@ export function saveConcept(folder, konsep) {
   return s;
 }
 
-const SUARA = z.union([teks, z.strictObject({ penyedia: teks, profil: teks })]);
+const SUARA = z.union([teks, z.strictObject({ penyedia: teks, profil: teks })], { error: 'isi dengan voice_id berupa teks, atau {"penyedia": "...", "profil": "..."}' });
 const PEMAIN = z.array(z.strictObject({ id: teks, nama: teks.optional(), suara: SUARA.optional() }));
-const KHUSUS = z.array(z.looseObject({ id: teks, dasar: teks, nama: teks }));
+const KHUSUS = z.array(z.looseObject({ id: teks, dasar: teks, nama: teks, suara: SUARA.optional() }));
 
 export function setCast(folder, pemain, pemain_khusus) {
   const s = wajib(folder);
@@ -137,6 +144,14 @@ export function setCast(folder, pemain, pemain_khusus) {
   const id = [...s.pemain, ...s.pemain_khusus].map((p) => p.id);
   const ganda = id.find((x, i) => id.indexOf(x) !== i);
   if (ganda) throw new Error(`Id pemain "${ganda}" tercantum dua kali.`);
+  const { karakter } = loadCatalog();
+  const asing = [...s.pemain.map((p) => p.id), ...s.pemain_khusus.map((p) => p.dasar)].find((x) => !karakter.has(x));
+  if (asing) throw new Error(`Karakter "${asing}" tidak ada di pustaka. Pilihan: ${[...karakter.keys()].join(', ')}.`);
+  // yang belum terdengar belum terkunci, jadi catatan suaranya ikut berganti
+  const terkunci = terdengar(folder, s);
+  for (const x of new Set([...id, ...Object.keys(s.persetujuan.suaraPemain ?? {})])) {
+    if (!terkunci.has(x) && s.persetujuan.suaraPemain) s.persetujuan.suaraPemain[x] = suaraTokoh(s, x, { karakter });
+  }
   simpan(folder, s);
   return s;
 }
@@ -144,12 +159,41 @@ export function setCast(folder, pemain, pemain_khusus) {
 export const namaTokoh = (serial, id, catalog) => [...(serial?.pemain ?? []), ...(serial?.pemain_khusus ?? [])].find((p) => p.id === id && p.nama)?.nama
   ?? catalog.karakter.get(id)?.nama ?? id;
 
+// ---------- suara terkunci ----------
+// suara yang berlaku sekarang; bandingkan dengan suara yang dicatat saat merekam (belum dicatat di sini)
+export function suaraTokoh(serial, id, catalog) {
+  const khusus = serial.pemain_khusus.find((p) => p.id === id);
+  return serial.pemain.find((p) => p.id === id)?.suara ?? khusus?.suara ?? catalog.karakter.get(khusus?.dasar ?? id)?.suara_bawaan ?? null;
+}
+
+// tokoh yang rekamannya sudah ada di salah satu episode
+function terdengar(folder, s) {
+  const id = new Set();
+  for (let ep = 1; ep <= s.jumlahEpisode; ep++) {
+    const sb = bacaNaskah(folder, ep);
+    if (sb) for (const d of dialog(folder, ep, sb)) if (waktu(d.file) !== undefined) id.add(d.karakter);
+  }
+  return id;
+}
+
+function suaraBerganti(folder, s) {
+  const catalog = loadCatalog(), disetujui = s.persetujuan.suaraPemain ?? {};
+  return [...terdengar(folder, s)].filter((id) => JSON.stringify(suaraTokoh(s, id, catalog))
+    !== JSON.stringify(disetujui[id] ?? catalog.karakter.get(id)?.suara_bawaan ?? null)).map((id) => namaTokoh(s, id, catalog));
+}
+const pesanSuara = (nama) => `Suara ${nama.join(', ')} diganti padahal sudah terdengar di cerita ini. Tanyakan pemilik: "Apakah suara baru ${nama.join(', ')} sudah setuju?" Setelah setuju, panggil catat_persetujuan jenis "pemain" (atau kembalikan suara lama dengan atur_pemain).`;
+function cekSuara(folder, s) {
+  const nama = suaraBerganti(folder, s);
+  if (nama.length) throw new Error(pesanSuara(nama));
+}
+
 // ---------- naskah dan persetujuan ----------
 export function saveScript(folder, ep, storyboard) {
   const s = wajib(folder);
   cekGiliran(s, ep);
   const ada = bacaNaskah(folder, ep);
   requireApproved(folder, 'konsep');
+  cekSuara(folder, s);
   if (ep === 1 && !ada) for (const jenis of ['gaya', 'pemain']) requireApproved(folder, jenis);
   const hasil = validateStoryboard(storyboard, loadCatalog(), { episodeTerakhir: ep === s.jumlahEpisode });
   if (hasil.ok && storyboard.episode !== ep) hasil.kesalahan.push({ lokasi: 'episode', pesan: `Naskah berisi episode ${storyboard.episode}, padahal disimpan sebagai episode ${ep}.` });
@@ -170,7 +214,7 @@ function sidik(folder, s, jenis, ep) {
   if (!JENIS.includes(jenis)) throw new Error(`Jenis persetujuan "${jenis}" tidak dikenal. Pilihan: ${JENIS.join(', ')}.`);
   if (jenis === 'konsep') return s.garisBesar.length < s.jumlahEpisode ? null : sha(JSON.stringify(ISI_KONSEP.map((k) => s[k] ?? null)));
   if (jenis === 'gaya') return s.gaya ? sha(JSON.stringify(s.gaya)) : null;
-  if (jenis === 'pemain') return s.pemain.length ? sha(JSON.stringify([tanpaNama(s.pemain), tanpaNama(s.pemain_khusus)])) : null;
+  if (jenis === 'pemain') return s.pemain.length || s.persetujuan.suaraPemain ? sha(JSON.stringify([tanpaNama(s.pemain), tanpaNama(s.pemain_khusus)])) : null;
   cekEp(s, ep);
   const sb = bacaNaskah(folder, ep);
   if (!sb) return null;
@@ -178,7 +222,7 @@ function sidik(folder, s, jenis, ep) {
   if (!sudahTutup(s, ep) && !akhirCocok(s, ep, sb)) throw new Error(pesanAkhir(s, ep));
   if (jenis === 'naskah') return sha(JSON.stringify(sb));
   if (!previewBaru(folder, ep, sb)) return null;
-  return sha(JSON.stringify(sb), readFileSync(join(folderEpisode(folder, ep), 'preview.mp4')));
+  return sha(JSON.stringify(sb), ...[join(folderEpisode(folder, ep), 'preview.mp4'), ...barisSuara(folder, ep, sb)].map((f) => readFileSync(f)));
 }
 const disetujui = (folder, s, jenis, ep) => {
   const h = sidik(folder, s, jenis, ep);
@@ -191,15 +235,26 @@ export function approve(folder, jenis, ep) {
   const s = wajib(folder);
   if (jenis === 'preview') requireApproved(folder, 'naskah', ep);
   const h = sidik(folder, s, jenis, ep);
+  if (h === null && jenis === 'konsep') throw new Error(`Konsep belum bisa disetujui: "garisBesar" harus berisi satu isi per episode (${s.garisBesar.length} dari ${s.jumlahEpisode}). Lengkapi dengan simpan_konsep.`);
   if (h === null) {
     throw new Error(`Belum ada ${sebutan(jenis, ep)} yang bisa disetujui.${jenis === 'preview' ? ' Preview belum dibuat atau lebih lama dari naskah/suara: buat lagi dengan buka_preview.' : ''}`);
   }
   s.persetujuan[kunci(jenis, ep)] = h;
+  if (jenis === 'pemain') {
+    const berganti = suaraBerganti(folder, s).length, catalog = loadCatalog();
+    s.persetujuan.suaraPemain = Object.fromEntries([...s.pemain, ...s.pemain_khusus].map((p) => [p.id, suaraTokoh(s, p.id, catalog)]));
+    const terbuka = s.episode.length + 1;
+    // naskah ditandai baru supaya preview bersuara lama harus dibuat ulang (rekaman tidak dihapus)
+    if (berganti && waktu(fileNaskah(folder, terbuka)) !== undefined) utimesSync(fileNaskah(folder, terbuka), new Date(), new Date());
+  }
   simpan(folder, s);
 }
 
 export function requireApproved(folder, jenis, ep) {
-  if (!disetujui(folder, wajib(folder), jenis, ep)) {
+  const s = wajib(folder);
+  // episode tertutup tidak dibuka lagi
+  if (perEpisode(jenis) && !sudahTutup(s, ep)) cekSuara(folder, s);
+  if (!disetujui(folder, s, jenis, ep)) {
     throw new Error(`${sebutan(jenis, ep)} belum disetujui, atau isinya berubah sejak disetujui. Tunjukkan ke pemilik, lalu catat dengan catat_persetujuan.`);
   }
 }
@@ -321,6 +376,8 @@ export function nextStep(folder) {
 
   if (s.garisBesar.length < s.jumlahEpisode) return langkah('konsep', ep, `Tulis garis besar semua episode (${s.jumlahEpisode} isi, satu per episode), lalu simpan dengan simpan_konsep "garisBesar".`);
   if (!ok('konsep')) return minta('konsep', 'konsep dan garis besar semua episode');
+  const berganti = suaraBerganti(folder, s);
+  if (berganti.length) return langkah('pemain', ep, pesanSuara(berganti));
   const sb = bacaNaskah(folder, ep);
   if (ep === 1 && !sb) {
     if (!s.gaya) return langkah('gaya', ep, 'Tawarkan pilihan gaya (latar, palet warna, subtitle) dengan contoh_gambar, lalu simpan pilihan pemilik dengan simpan_konsep "gaya".');

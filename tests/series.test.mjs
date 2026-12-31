@@ -341,3 +341,108 @@ test('serial.json rusak dilaporkan dan tidak ditimpa', () => {
   }
   assert.ok(existsSync(join(f, 'serial.json')));
 });
+
+const mundurkan = (f, ep, sb) => {
+  const dir = folderEpisode(f, ep);
+  tua(join(dir, 'storyboard.json'), 300);
+  for (const a of sb.adegan) a.shot.forEach((s, i) => { if (s.dialog) tua(join(dir, 'suara', `${idBaris(a.id, i)}.wav`), 200); });
+  tua(join(dir, 'preview.mp4'), 100);
+};
+const pemainAwal = (lain = {}) => [{ id: 'bimo', ...lain }, { id: 'raka', nama: 'Udin' }];
+
+test('mengganti suara tokoh yang sudah terdengar butuh persetujuan pemain lagi', () => {
+  const f = siap();
+  sampaiRender(f, 1, 3);
+  mundurkan(f, 1, naskah(1, 3));
+  setCast(f, pemainAwal({ nama: 'Joko' }));
+  requireApproved(f, 'preview', 1);
+
+  setCast(f, pemainAwal({ suara: 'suara-baru' }));
+  for (const panggil of [() => requireApproved(f, 'preview', 1), () => approve(f, 'preview', 1), () => requireApproved(f, 'naskah', 1), () => saveScript(f, 1, naskah(1, 3))]) {
+    assert.throws(panggil, /Bimo/);
+  }
+  const h = nextStep(f);
+  assert.equal(h.langkah, 'pemain');
+  assert.match(h.pesan, /Bimo.*catat_persetujuan jenis "pemain"/s);
+
+  approve(f, 'pemain');
+  // rekaman lama masih suara lama, jadi kembali ke suara dan preview, bukan render
+  assert.equal(nextStep(f).langkah, 'preview');
+  assert.match(nextStep(f).pesan, /buat_suara/);
+  assert.throws(() => requireApproved(f, 'preview', 1));
+  preview(f, 1, 'preview suara baru');
+  approve(f, 'preview', 1);
+  assert.equal(nextStep(f).langkah, 'render');
+});
+
+test('tokoh yang tidak tercantum di pemain juga terkunci setelah terdengar', () => {
+  const f = siap();
+  sampaiRender(f, 1, 3);
+  setCast(f, [...pemainAwal(), { id: 'narrator', suara: 'lain' }]);
+  assert.equal(nextStep(f).langkah, 'pemain');
+  assert.match(nextStep(f).pesan, /Narator/);
+  setCast(f, pemainAwal());
+  requireApproved(f, 'preview', 1);
+  // mengosongkan daftar pemain sesudah suara diganti tetap bisa disetujui, tidak buntu
+  setCast(f, [{ id: 'narrator', suara: 'lain' }]);
+  approve(f, 'pemain');
+  setCast(f, []);
+  approve(f, 'pemain');
+  assert.notEqual(nextStep(f).langkah, 'pemain');
+});
+
+test('tokoh yang belum pernah terdengar bebas ganti suara', () => {
+  const f = siap();
+  saveScript(f, 1, naskah(1, 3));
+  setCast(f, pemainAwal({ suara: 'suara-baru' }));
+  approve(f, 'naskah', 1);
+  assert.equal(nextStep(f).langkah, 'suara');
+  suara(f, 1, naskah(1, 3));
+  assert.equal(nextStep(f).langkah, 'preview');
+  preview(f, 1);
+  approve(f, 'preview', 1);
+  requireApproved(f, 'preview', 1);
+});
+
+test('isi WAV yang berubah menggugurkan persetujuan preview walau waktunya lebih lama', () => {
+  const f = siap();
+  sampaiRender(f, 1, 3);
+  const wav = join(folderEpisode(f, 1), 'suara', `${idBaris('a01', 0)}.wav`);
+  writeFileSync(wav, 'wav lain');
+  tua(wav, 1000);
+  assert.throws(() => requireApproved(f, 'preview', 1), /belum disetujui|berubah/);
+});
+
+test('id pemain dan dasar harus ada di katalog, suara salah diberi contoh bentuk', () => {
+  const f = siap();
+  assert.throws(() => setCast(f, [{ id: 'bimoo' }]), /bimoo.*bimo, /s);
+  assert.throws(() => setCast(f, [], [{ id: 'adik', dasar: 'bimoo', nama: 'Sari' }]), /bimoo.*bimo, /s);
+  assert.throws(() => setCast(f, [{ id: 'bimo', suara: { profil: 'raka' } }]), /voice_id.*penyedia.*profil/s);
+});
+
+test('storyboard.json yang bentuknya salah dilaporkan sebagai file rusak', () => {
+  const f = siap();
+  saveScript(f, 1, naskah(1, 3));
+  const file = join(folderEpisode(f, 1), 'storyboard.json');
+  for (const isi of ['{}', '[]', '{"judul":"a","akhir":{},"adegan":[{}]}']) {
+    writeFileSync(file, isi);
+    assert.throws(() => nextStep(f), /storyboard\.json.*rusak/s);
+    assert.equal(readFileSync(file, 'utf8'), isi);
+  }
+});
+
+test('approve konsep dengan garis besar kurang menjelaskan sebabnya', () => {
+  const f = baru();
+  saveConcept(f, konsep(3, { garisBesar: ['satu'] }));
+  assert.throws(() => approve(f, 'konsep'), /garisBesar.*satu isi per episode/);
+});
+
+test('episode tertutup tidak dibuka lagi saat suara diganti', () => {
+  const f = siap();
+  tutupSatu(f);
+  setCast(f, pemainAwal({ suara: 'suara-baru' }));
+  requireApproved(f, 'preview', 1);
+  assert.deepEqual([nextStep(f).langkah, nextStep(f).ep], ['pemain', 2]);
+  approve(f, 'pemain');
+  assert.equal(nextStep(f).langkah, 'naskah');
+});
