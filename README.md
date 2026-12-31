@@ -96,13 +96,13 @@ git pull
 node install.mjs
 ```
 
-Cerita Anda di `cerita/` dan file `.env` tidak tersentuh.
+Cerita Anda di `cerita/` dan file `.env` tidak tersentuh. Setiap pembaruan mengunduh ulang paket dan browser render, jadi perlu internet.
 
 ## Berbagi aset baru antar cerita
 
 Latar, barang, dan gerakan baru yang Anda setujui masuk ke folder `library/`. Agar dipakai cerita lain:
 
-1. Di folder tempat aset dibuat, minta AI: "commit dan push aset baru ke GitHub".
+1. Di folder tempat aset dibuat, minta AI: "tarik dulu perubahan (git pull), lalu commit dan push aset baru ke GitHub".
 2. Di folder cerita lain: `git pull`, lalu `node install.mjs`.
 
 Ini perlu repo GitHub milik Anda sendiri (yang boleh Anda push).

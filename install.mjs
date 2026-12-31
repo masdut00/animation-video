@@ -10,6 +10,7 @@ const NAMA = 'studio-animasi';
 const PILIHAN = ['--dry-run', '--tanpa-agy', '--tanpa-claude'];
 const SETELAN = ['ELEVENLABS_MODEL_ID', 'DEFAULT_TTS_PROVIDER', 'FREE_TIER_ONLY'];
 const TANDA = '.studio-animasi';
+const SEDANG = 'sedang-disalin';
 
 const jalankanAsli = (cmd, args, { cwd, tangkap }) => spawnSync(cmd, args, { cwd, encoding: 'utf8', stdio: tangkap ? 'pipe' : 'inherit' });
 const cukup = (versi, [a, b]) => { const [x, y] = versi.split('.').map(Number); return x > a || (x === a && y >= b); };
@@ -43,7 +44,7 @@ function daftarkan(path, entri, { dry, log }) {
   else {
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(`${path}.tmp`, hasil);
-    renameSync(`${path}.tmp`, path);
+    try { renameSync(`${path}.tmp`, path); } finally { rmSync(`${path}.tmp`, { force: true }); }
     log(`Mendaftarkan ${NAMA} di ${path}`);
   }
   return true;
@@ -62,18 +63,22 @@ function salinSkill(sumber, tujuan, { dry, log }) {
   const ada = lstatSync(tujuan, { throwIfNoEntry: false });
   const lama = ada?.isDirectory() ? sidik(tujuan) : null;
   const tercatat = existsSync(tanda) ? bacaTeks(tanda).trim() : null;
-  if (ada && lama !== baru && (!lama || lama !== tercatat)) {
+  if (ada && lama !== baru && (!lama || (tercatat !== lama && tercatat !== SEDANG))) {
     log(`PERINGATAN: ${tujuan} sudah ada dengan isi lain, jadi tidak ditimpa. Ganti namanya lalu jalankan lagi bila ingin memakai skill bawaan studio.`);
     return;
   }
   if (lama === baru && tercatat === baru) return;
   if (dry) return void log(`(dry-run) akan menyalin skill ke ${tujuan}`);
   if (lama !== baru) {
-    rmSync(tujuan, { recursive: true, force: true });
-    for (const f of daftarFile(sumber)) {
+    // ditandai lebih dulu: bila terputus, jalan berikutnya tahu folder ini boleh diperbaiki
+    mkdirSync(tujuan, { recursive: true });
+    writeFileSync(tanda, `${SEDANG}\n`);
+    const isi = daftarFile(sumber);
+    for (const f of isi) {
       mkdirSync(dirname(join(tujuan, f)), { recursive: true });
       copyFileSync(join(sumber, f), join(tujuan, f));
     }
+    for (const f of daftarFile(tujuan)) if (!isi.includes(f)) rmSync(join(tujuan, f));
   }
   writeFileSync(tanda, `${baru}\n`);
   log(`Skill dipasang: ${tujuan}`);
@@ -114,8 +119,10 @@ export function periksaServer(file, { cwd, batas = 60_000 }) {
       if (usai) return;
       usai = true;
       clearTimeout(jam);
+      // tunggu sampai benar-benar mati: di Windows prosesnya masih memegang folder kerja
+      if (!anak.pid || anak.exitCode !== null || anak.signalCode !== null) return fn(nilai);
+      anak.once('exit', () => fn(nilai));
       anak.kill();
-      fn(nilai);
     };
     const jam = setTimeout(() => tutup(gagal, new Error(`Server tidak menjawab dalam ${batas / 1000} detik.`)), batas);
     const kirim = (pesan) => anak.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', ...pesan })}\n`);
@@ -201,8 +208,17 @@ export async function pasang({
   if (!nama.length) log('PERINGATAN: folder skills/ kosong, tidak ada skill yang dipasang.');
   let beres = true;
   for (const [folder, config, isi] of klien) {
-    beres = daftarkan(config, isi, opsi) && beres;
-    for (const n of nama) salinSkill(join(skills, n), join(root, folder, 'skills', n), opsi);
+    const coba = (apa, fn) => {
+      try { return fn(); } catch (e) {
+        log(`GAGAL: ${apa} tidak bisa ditulis (${e.code ?? e.message}). Tutup agy dan Claude Code, lalu jalankan node install.mjs lagi.`);
+        return false;
+      }
+    };
+    if (coba(config, () => daftarkan(config, isi, opsi)) === false) beres = false;
+    for (const n of nama) {
+      const tujuan = join(root, folder, 'skills', n);
+      if (coba(tujuan, () => salinSkill(join(skills, n), tujuan, opsi)) === false) beres = false;
+    }
   }
 
   if (dry) log('(dry-run) pemeriksaan diri dilewati. Tidak ada yang diubah.');

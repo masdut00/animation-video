@@ -21,6 +21,8 @@ Sistem ini mencakup 10 pilar proses produksi:
 
 ## 3. Evaluasi Teknologi & Kompatibilitas
 
+> Ini evaluasi awal, sebagian sudah tidak berlaku (misalnya FFmpeg wajib di `PATH` dan TTS gratis). Yang berlaku: Remotion untuk animasi dan render, ElevenLabs untuk suara. Rancangan lengkap ada di [spec](superpowers/specs/2026-12-31-animasi-serial-mcp-design.md), dan bagian 14 di sana menang bila berbeda.
+
 Sesuai rencana teknologi awal, berikut evaluasi kebutuhan dan kompatibilitasnya sebelum instalasi dilakukan:
 
 | Teknologi | Peran dalam Sistem | Evaluasi Kebutuhan & Kompatibilitas | Catatan Penting |
@@ -37,8 +39,6 @@ Sesuai rencana teknologi awal, berikut evaluasi kebutuhan dan kompatibilitasnya 
 - Jika suatu saat aset visual/video dibuat secara manual atau eksternal, aset tersebut cukup dimasukkan ke `assets/references/` atau `assets/characters/` mengikuti standar penamaan dan manifest lokal, sehingga pipeline tetap berjalan 100% melalui CLI.
 
 ## 4. Status Saat Ini
-
-> Bagian 3 di atas adalah evaluasi awal. Keputusan yang berlaku: Remotion untuk animasi dan render, ElevenLabs untuk suara. Rancangan lengkap ada di [spec](superpowers/specs/2026-12-31-animasi-serial-mcp-design.md), dan bagian 14 di sana menang bila berbeda.
 
 Versi 1 (`studio-animasi`) disusun menurut [rencana v1](superpowers/plans/2026-12-31-studio-animasi-v1.md): mesin animasi, suara, ingatan serial, server MCP, enam skill, pustaka aset, dan pemasang. Satu clone repo untuk satu cerita.
 

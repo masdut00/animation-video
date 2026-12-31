@@ -94,11 +94,11 @@ test('pilihan salah ketik ditolak tanpa menjalankan apa pun', async (t) => {
 
 test('.env yang ada tidak ditimpa, dan kunci tidak pernah dicetak', async (t) => {
   const root = clone(t), p = palsu();
-  const isi = '\uFEFFELEVENLABS_API_KEY="sk_rahasia_palsu"\r\nexport ELEVENLABS_MODEL_ID=eleven_v3\r\nDEFAULT_TTS_PROVIDER=\'gemini\' # lama\r\n';
+  const isi = '\uFEFFELEVENLABS_API_KEY="rahasia-palsu-123"\r\nexport ELEVENLABS_MODEL_ID=eleven_v3\r\nDEFAULT_TTS_PROVIDER=\'gemini\' # lama\r\n';
   writeFileSync(join(root, '.env'), isi);
   assert.equal(await jalan(root, p), 0);
   assert.equal(baca(join(root, '.env')), isi);
-  assert.doesNotMatch(p.teks(), /sk_rahasia_palsu|eleven_v3|gemini #|=gemini/);
+  assert.doesNotMatch(p.teks(), /rahasia-palsu-123|eleven_v3|gemini #|=gemini/);
   for (const baris of ['ELEVENLABS_MODEL_ID=eleven_v4', 'DEFAULT_TTS_PROVIDER=elevenlabs']) assert.ok(p.teks().includes(baris), baris);
   assert.doesNotMatch(p.teks(), /ELEVENLABS_API_KEY/);
 });
@@ -122,6 +122,34 @@ test('skill pasangan sendiri diperbarui, kecuali sudah diubah pengguna', async (
   assert.equal(baca(agy), 'versi 2\n');
   assert.equal(baca(claude), 'diubah pengguna\n');
   assert.match(p.teks(), /PERINGATAN.*lanjut/);
+});
+
+test('penyalinan skill yang terputus diperbaiki saat dijalankan lagi', async (t) => {
+  const root = clone(t), tujuan = join(root, '.claude', 'skills', 'lanjut');
+  tulis(join(tujuan, 'SKILL.md'), 'setengah');
+  tulis(join(tujuan, '.studio-animasi'), 'sedang-disalin\n');
+  const p = palsu();
+  assert.equal(await jalan(root, p), 0);
+  assert.equal(baca(join(tujuan, 'SKILL.md')), 'versi 1\n');
+  assert.doesNotMatch(p.teks(), /PERINGATAN/);
+});
+
+test('file yang tidak bisa ditulis dilaporkan tanpa crash', async (t) => {
+  const root = clone(t), p = palsu();
+  mkdirSync(join(root, '.mcp.json.tmp'));
+  writeFileSync(join(root, '.claude'), 'ini file, bukan folder');
+  assert.equal(await jalan(root, p), 1);
+  assert.match(p.teks(), /GAGAL:.*\.mcp\.json/);
+  assert.match(p.teks(), /GAGAL:.*lanjut/);
+  assert.ok(existsSync(join(root, '.agents', 'skills', 'lanjut', 'SKILL.md')));
+});
+
+test('linux memakai npm, python3, dan .venv/bin/python', async (t) => {
+  const root = clone(t), p = palsu();
+  await jalan(root, p, { platform: 'linux' });
+  assert.ok(p.perintah.includes('npm ci'), p.perintah.join('\n'));
+  assert.ok(p.perintah.includes('python3 -m venv .venv'));
+  assert.ok(p.perintah.some((c) => c.startsWith(join(root, '.venv', 'bin', 'python') + ' -m pip')));
 });
 
 test('dijalankan dua kali hasilnya sama', async (t) => {

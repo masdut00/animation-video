@@ -46,7 +46,9 @@ Setelah itu minta pemilik mengisi `ELEVENLABS_API_KEY` di `.env` sendiri (izin k
 
 ## 4. Memperbarui
 
-Tutup agy dan Claude Code yang membuka folder ini, lalu `git pull` dan `node install.mjs`.
+Tutup agy dan Claude Code yang membuka folder ini, lalu `git pull` dan `node install.mjs`. `npm ci` menghapus `node_modules`, termasuk browser Remotion, jadi keduanya diunduh ulang.
+
+Saat berbagi aset: `git pull` dulu, baru push. Bila `library/*/index.js` konflik (file itu dibuat otomatis), pertahankan kedua aset lalu jalankan `node library/registri.mjs`.
 
 ## 5. Masalah umum
 
