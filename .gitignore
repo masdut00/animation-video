@@ -13,3 +13,7 @@ cerita/
 engines/audio/voice_profiles/characters/*__*.json
 library/drafts/*
 !library/drafts/.gitkeep
+.mcp.json
+.agents/mcp_config.json
+.agents/skills/
+.claude/skills/
