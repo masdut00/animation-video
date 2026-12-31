@@ -155,3 +155,16 @@ test('draft hanya ikut dengan includeDrafts dan tidak menimpa aset lama', () => 
     try { rmdirSync(new URL('../library/drafts/props/', import.meta.url)); } catch { /* masih ada draf lain */ }
   }
 });
+
+test('dua pemain di posisi yang sama ditolak, di awal adegan dan sesudah "ke"', () => {
+  // adegan[1]: bimo di sofa-kiri, raka di sofa-kanan, nek-ipah masuk dari balik-pintu
+  const diam = (sb) => { sb.adegan[1].shot.forEach((sh) => { sh.aksi = sh.aksi?.filter((a) => a.gerakan !== 'jalan'); }); };
+  const jalan = (sb, s, karakter, ke) => { (shot(sb, 1, s).aksi ??= []).push({ karakter, gerakan: 'jalan', ke }); };
+  const teks = /"raka" dan "nek-ipah" sama-sama di posisi "sofa-kanan".*kosong: /;
+  tolak((sb) => { diam(sb); sb.adegan[1].pemain[2].posisi = 'sofa-kanan'; }, 'adegan[1].pemain[2].posisi', teks);
+  tolak((sb) => { diam(sb); jalan(sb, 2, 'nek-ipah', 'sofa-kanan'); }, `adegan[1].shot[2].aksi[${contoh.adegan[1].shot[2].aksi.length}].ke`, teks);
+  // bertukar tempat di shot yang sama boleh
+  assert.deepEqual(cek((sb) => { diam(sb); jalan(sb, 1, 'bimo', 'sofa-kanan'); jalan(sb, 1, 'raka', 'sofa-kiri'); }).kesalahan, []);
+  // latar tak dikenal tidak membuat validator jatuh
+  assert.equal(cek((sb) => { sb.adegan[1].latar = 'tak-ada'; sb.adegan[1].pemain[2].posisi = 'sofa-kanan'; }).ok, false);
+});

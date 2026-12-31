@@ -117,7 +117,6 @@ export function validateStoryboard(json, catalog, { episodeTerakhir }) {
     const titik = (lokasi, id) => { if (latar) kenal(lokasi, 'Posisi', id, Object.keys(latar.titik ?? {})); };
 
     const pemain = new Set();
-    const terisi = new Set();
     const tempat = new Map(); // karakter -> posisi saat ini
     // datang = karakter -> lokasi kesalahan, untuk yang baru menempati posisinya
     const cekTertutup = (datang) => {
@@ -127,18 +126,17 @@ export function validateStoryboard(json, catalog, { episodeTerakhir }) {
         sudah.add(siapa);
         const lain = [...tempat].filter(([k]) => k !== siapa), p = tempat.get(siapa);
         for (const [k, q] of lain) {
-          if ((datang.has(k) && !sudah.has(k)) || !(menutupi(p, q) || menutupi(q, p))) continue;
+          if ((datang.has(k) && !sudah.has(k)) || !(p === q || menutupi(p, q) || menutupi(q, p))) continue;
           const [depan, belakang] = menutupi(p, q) ? [siapa, k] : [k, siapa];
-          const kosong = Object.keys(latar.titik).filter((n) => lain.every(([, r]) => r !== n && !menutupi(n, r) && !menutupi(r, n)));
-          salah(lokasi, `"${depan}" di posisi "${tempat.get(depan)}" menutupi "${belakang}" di posisi "${tempat.get(belakang)}". ${kosong.length ? `Pindahkan "${siapa}" ke posisi yang kosong: ${kosong.join(', ')}.` : 'Tidak ada posisi kosong, kurangi pemain di adegan ini.'}`);
+          const kosong = Object.keys(latar?.titik ?? {}).filter((n) => lain.every(([, r]) => r !== n && !menutupi(n, r) && !menutupi(r, n)));
+          const bentrok = p === q ? `"${k}" dan "${siapa}" sama-sama di posisi "${p}".` : `"${depan}" di posisi "${tempat.get(depan)}" menutupi "${belakang}" di posisi "${tempat.get(belakang)}".`;
+          salah(lokasi, `${bentrok} ${kosong.length ? `Pindahkan "${siapa}" ke posisi yang kosong: ${kosong.join(', ')}.` : 'Tidak ada posisi kosong, kurangi pemain di adegan ini.'}`);
         }
       }
     };
     adegan.pemain.forEach((p, i) => {
       const lok = `${di}.pemain[${i}]`;
       titik(`${lok}.posisi`, p.posisi);
-      if (terisi.has(p.posisi)) ingat(`${lok}.posisi`, `Posisi "${p.posisi}" dipakai lebih dari satu pemain.`);
-      terisi.add(p.posisi);
       if (!kenal(`${lok}.karakter`, 'Karakter', p.karakter, catalog.karakter.keys())) return;
       if (catalog.karakter.get(p.karakter).hanyaSuara) salah(`${lok}.karakter`, `"${p.karakter}" hanya suara, tidak bisa tampil sebagai pemain.`);
       if (pemain.has(p.karakter)) salah(`${lok}.karakter`, `"${p.karakter}" tercantum dua kali di adegan ini.`);
