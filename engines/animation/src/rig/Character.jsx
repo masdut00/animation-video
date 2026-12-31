@@ -87,8 +87,9 @@ const RAMBUT = {
   ),
   cepak: ({ c }) => (
     <g>
-      <Bentuk d="M-156 -34C-162 -84 -156 -132 -134 -176Q0 -200 134 -176C156 -132 162 -84 156 -34C146 -64 132 -88 114 -98Q0 -116 -114 -98C-132 -88 -146 -64 -156 -34Z" cat={c.rambut} />
-      <Kilap d="M-108 -148Q-70 -162 -22 -164" />
+      <Dua><path d="M156 0C158 -30 152 -52 142 -66L116 -80C130 -56 138 -30 140 0Z" fill={c.rambut} opacity=".55" /></Dua>
+      <Bentuk d="M-146 -61L-146 -83L-129 -95L-123 -116L-102 -126L-88 -142L-64 -144L-45 -157L-22 -154L0 -162L22 -154L45 -157L64 -144L88 -142L102 -126L123 -116L129 -95L146 -83L146 -61Q92 -98 0 -100Q-92 -98 -146 -61Z" cat={c.rambut} />
+      <Kilap d="M-92 -134Q-60 -152 -22 -156" />
     </g>
   ),
   mangkok: ({ p, c }) => (
@@ -488,10 +489,10 @@ const BAJU = {
     },
   },
   gamis: {
-    rok: true, kaki: 'kulit', lengan: 0.86, bentuk: rok(0.84, 98),
+    rok: true, kaki: 'kulit', lengan: 0.86, bentuk: rok(0.84, 138),
     Isi: ({ p, c, b }) => (
       <g>
-        <KainRok p={p} c={c} b={b} panjang={0.84} garis={[-58, -22, 22, 58]} datar={[0.86, 0.95]} cat={c.baju2} warna={c.motif} kuat={0.6} />
+        <KainRok p={p} c={c} b={b} panjang={0.84} garis={[-72, -28, 28, 72]} datar={[0.86, 0.95]} cat={c.baju2} warna={c.motif} kuat={0.6} />
         <path d="M-130 -66Q0 -46 130 -66V-46Q0 -26 -130 -46Z" fill={c.motif} />
       </g>
     ),
@@ -701,7 +702,7 @@ export const Character = ({ look, pose: asli, skala = 1, mataSaja = false, pungg
             </g>
           )}
           {topi && rambut}
-          {aksesori('Kepala')}
+          {!berkerudung && aksesori('Kepala')}
         </g>
         {punggung && Belakang && <g transform={keKepala}><Belakang p={p} c={c} fx={fx} /></g>}
         {[['tanganL', -1, c.baju], ['tanganR', 1, c.baju2]].map(([k, s, warna]) => {

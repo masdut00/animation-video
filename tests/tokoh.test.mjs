@@ -91,12 +91,13 @@ test('nama yang diganti tampil di subtitle dan ingatan, id tetap', () => {
   writeFileSync(join(folderEpisode(f, 1), 'preview.mp4'), 'p');
   approve(f, 'preview', 1);
   writeFileSync(fileFinal(f, 1), 'f');
-  closeEpisode(f, 1, { ringkasan: 'Dompet hilang.', kejadian: [{ adegan: sb.adegan[0].id, isi: 'Dompet jatuh', tokoh: ['raka'] }], faktaTokoh: { raka: ['suka teh'] }, gantungBaru: [{ id: 'g', pertanyaan: 'Siapa?', rencanaEpisode: 2 }] });
+  closeEpisode(f, 1, { ringkasan: 'Dompet hilang.', kejadian: [{ adegan: sb.adegan[0].id, isi: 'Dompet jatuh', tokoh: ['raka', 'hansip'] }], faktaTokoh: { raka: ['suka teh'] }, gantungBaru: [{ id: 'g', pertanyaan: 'Siapa?', rencanaEpisode: 2 }] });
   const m = ingatan(f);
   assert.deepEqual(m.faktaTokoh, { raka: ['suka teh'] });
   assert.equal(m.nama.raka, 'Udin');
   assert.equal(m.nama.bimo, 'Bimo');
-  assert.deepEqual(cariIngatan(f, 'udin').map((h) => h.tokoh), [['raka'], ['raka']]);
+  assert.equal(m.nama.hansip, 'Pak Slamet', 'tokoh di luar daftar pemain juga bernama');
+  assert.deepEqual(cariIngatan(f, 'udin').map((h) => h.tokoh), [['raka', 'hansip'], ['raka']]);
   assert.equal(katalog.karakter.get('raka').nama, 'Raka');
 });
 

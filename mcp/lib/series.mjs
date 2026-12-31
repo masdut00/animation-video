@@ -368,7 +368,9 @@ export function ingatan(folder) {
   }
   return {
     episode: semua.map(({ ep, judul, ringkasan, kejadian }) => ({ ep, judul, ringkasan, kejadian })),
-    nama: Object.fromEntries([...(s?.pemain ?? []), ...(s?.pemain_khusus ?? [])].map((p) => [p.id, namaTokoh(s, p.id, catalog)])),
+    // tokoh yang pernah disebut ikut, walau tidak ada di daftar pemain
+    nama: Object.fromEntries([...new Set([...(s?.pemain ?? []), ...(s?.pemain_khusus ?? [])].map((p) => p.id).concat(
+      semua.flatMap((c) => [...c.kejadian.flatMap((k) => k.tokoh), ...Object.keys(c.faktaTokoh), ...Object.keys(c.keadaanTokoh)])))].map((id) => [id, namaTokoh(s, id, catalog)])),
     faktaTokoh,
     keadaanTokoh,
     gantungTerbuka: (s?.gantung ?? []).filter((g) => g.status === 'terbuka')
