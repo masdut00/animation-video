@@ -155,7 +155,7 @@ const pilih = (peta, jenis, nama) => {
 };
 
 // Digambar dengan telapak kaki di (0,0). Pose sudah dicerminkan menurut hadap, jadi jangan dibalik lagi.
-export const Character = ({ look, pose: p, skala = 1, mataSaja = false, cahaya, tangan }) => {
+export const Character = ({ look, pose: p, skala = 1, mataSaja = false, punggung = false, cahaya, tangan }) => {
   const u = useId(), b = rangka(look), w = (hex) => warnai(hex, cahaya);
   const motif = look.warna.motif ?? campur(look.warna.baju, '#ffffff', 0.85);
   const c = Object.fromEntries(Object.entries({ ...look.warna, motif }).map(([k, v]) => [k, w(v)]));
@@ -228,20 +228,28 @@ export const Character = ({ look, pose: p, skala = 1, mataSaja = false, cahaya, 
       {kakiDepan && Kaki}
       <g transform={keBadan}>
         <g transform={keKepala}>
-          <ellipse rx="158" ry="146" fill={`url(#${u}h)`} stroke={INK} strokeWidth="13" />
-          <path d="M-128 -40Q-112 -104 -50 -122" fill="none" stroke="#fff" strokeWidth="9" opacity=".55" />
-          {[-96, 96].map((x) => <ellipse key={x} cx={x + fx * 0.8} cy="42" rx={24 + 6 * p.pipi} ry={14 + 5 * p.pipi} fill={w('#ff6f5e')} opacity={0.32 + 0.38 * p.pipi} />)}
-          {mata}
-          <g transform={`translate(${fx} 0)`}>
-            {look.aksesori.map((a) => { const A = pilih(AKSESORI, 'Aksesori', a); return <A key={a} p={p} w={w} />; })}
-          </g>
-          <g transform={`translate(${fx * 1.12 + 8 * p.serong} 62) rotate(${-11 * p.serong})`}><Mulut p={p} w={w} /></g>
+          <ellipse rx="158" ry="146" fill={punggung ? c[look.rambut] ?? c.rambut : `url(#${u}h)`} stroke={INK} strokeWidth="13" />
+          {!punggung && (
+            <g>
+              <path d="M-128 -40Q-112 -104 -50 -122" fill="none" stroke="#fff" strokeWidth="9" opacity=".55" />
+              {[-96, 96].map((x) => <ellipse key={x} cx={x + fx * 0.8} cy="42" rx={24 + 6 * p.pipi} ry={14 + 5 * p.pipi} fill={w('#ff6f5e')} opacity={0.32 + 0.38 * p.pipi} />)}
+              {mata}
+              <g transform={`translate(${fx} 0)`}>
+                {look.aksesori.map((a) => { const A = pilih(AKSESORI, 'Aksesori', a); return <A key={a} p={p} w={w} />; })}
+              </g>
+              <g transform={`translate(${fx * 1.12 + 8 * p.serong} 62) rotate(${-11 * p.serong})`}><Mulut p={p} w={w} /></g>
+            </g>
+          )}
           <g transform={`translate(0 -96) rotate(${look.rambut === 'kerudung' ? 0 : p.rambut}) translate(0 96)`}><Rambut p={p} c={c} fx={fx} /></g>
-          {[-1, 1].map((s) => <path key={s} d="M-26 0Q0 -9 26 0" transform={`translate(${s * 48 + fx * 1.08} ${-60 - p.alis - 8 * Math.max(0, p.serong * s)}) rotate(${-s * p.alisMiring})`} fill="none" stroke={INK} strokeWidth="11" />)}
-          {p.keringat > 0.05 && [0, 1].map((k) => {
-            const v = (p.t * 1.5 + k * 0.5) % 1;
-            return <path key={k} d="M0 -20Q15 4 0 12Q-15 4 0 -20Z" transform={`translate(${(k ? 1 : -1) * (150 + v * 34)} ${-86 + v * 110}) rotate(${k ? -22 : 22}) scale(1.25)`} fill={w('#8fdcff')} stroke={INK} strokeWidth="5" opacity={p.keringat * Math.sin(v * Math.PI)} />;
-          })}
+          {punggung ? <ellipse cy="6" rx="148" ry="138" fill={c[look.rambut] ?? c.rambut} /> : (
+            <g>
+              {[-1, 1].map((s) => <path key={s} d="M-26 0Q0 -9 26 0" transform={`translate(${s * 48 + fx * 1.08} ${-60 - p.alis - 8 * Math.max(0, p.serong * s)}) rotate(${-s * p.alisMiring})`} fill="none" stroke={INK} strokeWidth="11" />)}
+              {p.keringat > 0.05 && [0, 1].map((k) => {
+                const v = (p.t * 1.5 + k * 0.5) % 1;
+                return <path key={k} d="M0 -20Q15 4 0 12Q-15 4 0 -20Z" transform={`translate(${(k ? 1 : -1) * (150 + v * 34)} ${-86 + v * 110}) rotate(${k ? -22 : 22}) scale(1.25)`} fill={w('#8fdcff')} stroke={INK} strokeWidth="5" opacity={p.keringat * Math.sin(v * Math.PI)} />;
+              })}
+            </g>
+          )}
         </g>
         {[['tanganL', -1, c.baju], ['tanganR', 1, c.baju2]].map(([k, s, warna]) => {
           const [ex, ey] = p[k], a = lengan(s * b.bahuX, b.bahuY, p[k], s, b.lengan);

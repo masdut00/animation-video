@@ -76,7 +76,7 @@ export const posisiTangan = (look, p, sisi = p.hadap > 0 ? 'R' : 'L') => keRangk
 export const shotPada = (timeline, t) =>
   timeline.shots.findLast((s) => s.dari <= t + EPS) ?? timeline.shots[0];
 
-function adeganPada({ shots }, shot) {
+export function adeganPada({ shots }, shot) {
   const i = shots.indexOf(shot);
   let a = i, b = i;
   while (shots[a - 1]?.adegan === shot.adegan) a--;

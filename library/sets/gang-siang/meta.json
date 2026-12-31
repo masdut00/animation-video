@@ -1,11 +1,12 @@
 {
   "id": "gang-siang",
-  "keterangan": "Gang kampung yang sama saat terang: rumah berwarna, pot tanaman, tiang listrik.",
+  "keterangan": "Gang kampung yang sama saat terang: rumah berwarna, pot tanaman, tiang listrik dengan tumpukan peti.",
   "suasana": ["siang","senja"],
   "titik": {
-    "kiri": {"x":-1.4,"z":0.3,"lapisan":"tengah"},
-    "kanan": {"x":2.45,"z":-0.3,"lapisan":"tengah"},
-    "tengah": {"x":0.4,"z":0,"lapisan":"tengah"},
-    "tiang": {"x":-3,"z":-0.9,"lapisan":"belakang-benda"}
-  }
+    "kiri": {"x":-3,"z":0.1,"lapisan":"tengah"},
+    "kanan": {"x":3.4,"z":0.2,"lapisan":"tengah"},
+    "tengah": {"x":0.2,"z":0.1,"lapisan":"tengah"},
+    "tiang": {"x":-7.2,"z":-1.6,"lapisan":"belakang-benda"}
+  },
+  "permukaan": {"x":-1.2,"y":0,"z":1.8}
 }

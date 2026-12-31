@@ -1,0 +1,182 @@
+import React, { useId, useLayoutEffect, useMemo } from 'react';
+import { AbsoluteFill } from 'remotion';
+import { ThreeCanvas } from '@remotion/three';
+import { useThree } from '@react-three/fiber';
+import * as THREE from 'three';
+import LATAR from '../../../../library/sets/index.js';
+import PROPERTI from '../../../../library/props/index.js';
+import { ease, lerp } from '../motion.js';
+import { Character, warnai } from '../rig/Character.jsx';
+import { keRangka, rangka } from '../rig/pose.js';
+import { FOV, aturTempat, letak, project, tempatBenda } from './camera.js';
+
+const W = 1080, H = 1920;
+const ambil = (peta, jenis, id) => {
+  if (!peta[id]) throw new Error(`${jenis} "${id}" tidak ada di pustaka. Jalankan: node library/registri.mjs`);
+  return peta[id];
+};
+
+const Kamera = ({ cam }) => {
+  const kamera = useThree((s) => s.camera);
+  useLayoutEffect(() => {
+    const { posisi, fokus } = letak(cam);
+    kamera.position.set(...posisi);
+    kamera.lookAt(...fokus);
+    kamera.updateMatrixWorld(true);
+    kamera.updateProjectionMatrix();
+  });
+  return null;
+};
+const Kanvas = ({ cam, kabut, bayangan, buram, children }) => {
+  const kamera = useMemo(() => Object.assign(new THREE.PerspectiveCamera(FOV, W / H, 0.1, 400), { manual: true }), []);
+  return (
+    <AbsoluteFill>
+      <ThreeCanvas width={W} height={H} dpr={1} shadows={bayangan} camera={kamera} style={buram ? { filter: `blur(${buram}px)`, transform: 'scale(1.015)' } : undefined}>
+        <Kamera cam={cam} />
+        <fog attach="fog" args={kabut} />
+        {children}
+      </ThreeCanvas>
+    </AbsoluteFill>
+  );
+};
+const Svg = ({ children, style }) => <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} style={{ position: 'absolute', inset: 0, ...style }}>{children}</svg>;
+
+// Tubuh tak terlihat yang mengikuti pose, supaya karakter 2D menjatuhkan bayangan 3D.
+const TAK_TERLIHAT = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+const BOLA = new THREE.SphereGeometry(1, 16, 12);
+const TubuhBayangan = ({ look, pose }) => {
+  const b = rangka(look), t = (x, y) => { const q = keRangka(look, pose, [x, y]); return [q.x / 100, -q.y / 100]; };
+  const badan = t(0, -110 * b.tinggi), kepala = t(0, b.kepalaY), pinggul = t(0, 0)[1];
+  const bagian = [
+    [badan, 0.95 * b.lebar, 1.25 * b.tinggi], [kepala, b.kepalaRX / 100, 1.55 * b.kepala],
+    ...[pose.kakiL, pose.kakiR].map(([x, y]) => [[x / 100, (pinggul - y / 100) / 2], 0.17, pinggul / 2 + 0.1]),
+    ...[pose.tanganL, pose.tanganR].map(([x, y]) => [t(x, y), 0.3, 0.3]),
+  ];
+  return (
+    <group position={[pose.x, 0, pose.z]}>
+      {bagian.map(([[x, y], rx, ry], i) => <mesh key={i} geometry={BOLA} material={TAK_TERLIHAT} position={[x, y, 0]} scale={[rx, ry, 0.4]} castShadow />)}
+    </group>
+  );
+};
+
+// titik badan karakter di layar
+const diLayar = (cam, { look, pose }, titik) => {
+  const { x, y, s } = project(cam, pose.x, pose.z), k = keRangka(look, pose, titik);
+  return { x: x + k.x * s, y: y + k.y * s, skala: s };
+};
+// kepalan digambar lagi di atas benda, supaya benda tampak digenggam
+const Jari = ({ cam, p, cahaya }) => (
+  <Svg>
+    {[p.pose.tanganL, p.pose.tanganR].map((h, i) => {
+      const { x, y, skala } = diLayar(cam, p, h);
+      return <circle key={i} cx={x} cy={y} r={18 * skala} fill={warnai(p.look.warna.kulit, cahaya)} stroke="#1d1a2b" strokeWidth={5 * skala} />;
+    })}
+  </Svg>
+);
+
+const getar = (cam, s) => {
+  const a = (4 + 15 * Math.exp(-s * 2.2)) / cam.zoom;
+  return { ...cam, x: cam.x + a * Math.sin(s * 71), y: cam.y + a * Math.cos(s * 83) };
+};
+// listrik berkedip sebentar, lalu padam
+const GELAP_PENUH = 0.45;
+const redup = (s) => (s >= GELAP_PENUH ? 0.93 : Math.sin(s * 47) > 0.1 ? 0.5 : 0);
+
+const GarisKejut = ({ x, y, s }) => {
+  const kuat = lerp(0.25, 1, ease((1.3 - s) / 0.7)), acakan = Math.floor(s * 12);
+  return (
+    <Svg>
+      {Array.from({ length: 44 }, (_, i) => {
+        const r = (n) => { const v = Math.sin((i + acakan * 44) * 12.9898 + n) * 43758.5453; return v - Math.floor(v); };
+        const a = ((i + r(1) * 0.8) / 44) * Math.PI * 2, d = 520 + 170 * r(2) + 200 * (1 - kuat), l = 0.01 + 0.022 * r(3);
+        const p = (jari, sudut) => `${x + Math.cos(sudut) * jari * 0.85} ${y + Math.sin(sudut) * jari * 1.35}`;
+        return <path key={i} d={`M${p(d, a)}L${p(2300, a - l)}L${p(2300, a + l)}Z`} fill={i % 3 ? '#fff8dc' : '#ffe27a'} opacity={kuat * 0.9} />;
+      })}
+    </Svg>
+  );
+};
+
+const KabutRendah = ({ warna, t }) => {
+  const id = useId();
+  return (
+    <Svg>
+      <defs><radialGradient id={id}><stop offset="0" stopColor={warna} stopOpacity=".75" /><stop offset="1" stopColor={warna} stopOpacity="0" /></radialGradient></defs>
+      {Array.from({ length: 7 }, (_, i) => (
+        <ellipse key={i} cx={((i * 397 + t * (22 + 9 * (i % 3))) % 1900) - 400} cy={1330 + 85 * (i % 4) + 12 * Math.sin(t * 0.7 + i)} rx={520} ry={130 + 30 * (i % 3)} fill={`url(#${id})`} />
+      ))}
+    </Svg>
+  );
+};
+
+// shot = timeline.shots[i], cam = shotCamera(shot, u, pemain, meta), t = detik sejak awal video, pemain = pemainPada(timeline, t, looks)
+export const Stage = ({ shot, cam: kamera, t, pemain: asli }) => {
+  const { Belakang, Depan, Cahaya, SUASANA, meta } = ambil(LATAR, 'Latar', shot.latar);
+  const { cahaya, kabut, tebal } = ambil(SUASANA, `Suasana latar ${shot.latar}`, shot.suasana);
+  const s = t - shot.dari, ada = (id) => shot.efek.includes(id);
+  const cam = ada('getar') ? getar(kamera, s) : kamera;
+  const berkabut = ada('kabut'), gelap = ada('gelap') ? redup(s) : 0;
+  const udara = berkabut ? [tebal, 9, 75] : kabut;
+
+  const semua = aturTempat(shot, asli);
+  const benda = shot.kamera === 'detail' && { ...tempatBenda(shot, semua, meta), ...ambil(PROPERTI, 'Properti', shot.sasaran) };
+  // pada kamera detail hanya pemegang bendanya yang perlu digambar
+  const pemain = (benda ? semua.filter((p) => benda.dipegang && p.properti === shot.sasaran) : semua).toSorted((a, b) => a.pose.z - b.pose.z);
+  const tertutup = pemain.filter((p) => !benda && p.pose.lapisan === 'belakang-benda');
+  const terbuka = pemain.filter((p) => !tertutup.includes(p));
+  // diputuskan per shot, supaya kanvas tidak muncul di tengah gambar
+  const pakaiDepan = !benda && Depan && shot.pemain.some((p) => [p, p.posisiBerikut].some((q) => q?.lapisan === 'belakang-benda'));
+  const buram = ['dekat', 'sangat-dekat', 'bahu'].includes(shot.kamera) || benda?.dipegang ? 4 : 0;
+
+  const terdekat = Math.max(...pemain.filter((p) => !p.punggung).map((p) => p.pose.z));
+  const lapis = (daftar, mataSaja) => daftar.map((p) => {
+    const q = project(cam, p.pose.x, p.pose.z), Tangan = !benda && p.properti && ambil(PROPERTI, 'Properti', p.properti).Tangan;
+    // makin jauh di belakang makin tenggelam dalam kabut
+    const jauh = berkabut && !mataSaja ? 0.12 + 0.5 * (1 - Math.exp(-0.3 * Math.max(0, terdekat - p.pose.z))) : 0;
+    return (
+      <React.Fragment key={p.karakter}>
+        <Svg style={p.punggung ? { filter: 'blur(3px) brightness(.72)' } : undefined}>
+          <g transform={`translate(${q.x} ${q.y}) scale(${q.s})`}>
+            <Character look={p.look} pose={p.pose} punggung={p.punggung} mataSaja={mataSaja} cahaya={cahaya} tangan={Tangan && <Tangan cat={(hex) => warnai(hex, cahaya)} />} />
+          </g>
+        </Svg>
+        {jauh > 0 && <AbsoluteFill style={{ background: udara[0], opacity: jauh }} />}
+      </React.Fragment>
+    );
+  });
+
+  const Benda = benda?.Benda;
+  const bendanya = benda && (
+    <group position={[benda.x, benda.y, benda.z]} rotation={benda.dipegang ? [1.3, 0, 0] : [0, -0.3, 0]}><Benda t={t} /></group>
+  );
+  const sasaran = pemain.find((p) => p.karakter === shot.sasaran);
+  const pusat = sasaran ? diLayar(cam, sasaran, [0, rangka(sasaran.look).kepalaY]) : { x: W / 2, y: 760 };
+  // garis mengitari wajah tetapi tetap menyentuh keempat tepi layar
+  pusat.y = (pusat.y + H / 2) / 2;
+
+  return (
+    <AbsoluteFill style={{ background: '#000', overflow: 'hidden' }}>
+      <Kanvas key={shot.latar} cam={cam} kabut={udara} bayangan buram={buram}>
+        <Cahaya t={t} suasana={shot.suasana} />
+        <Belakang t={t} suasana={shot.suasana} />
+        {pemain.map((p) => <TubuhBayangan key={p.karakter} {...p} />)}
+        {benda && !benda.dipegang && bendanya}
+      </Kanvas>
+      {lapis(tertutup)}
+      {pakaiDepan && (
+        <Kanvas key={`${shot.latar} depan`} cam={cam} kabut={udara}><Cahaya t={t} suasana={shot.suasana} /><Depan t={t} suasana={shot.suasana} /></Kanvas>
+      )}
+      {lapis(terbuka)}
+      {benda?.dipegang && (
+        <>
+          <Kanvas key="benda" cam={cam} kabut={udara}><Cahaya t={t} suasana={shot.suasana} />{bendanya}</Kanvas>
+          <Jari cam={cam} p={pemain[0]} cahaya={cahaya} />
+        </>
+      )}
+      {berkabut && <KabutRendah warna={udara[0]} t={t} />}
+      <AbsoluteFill style={{ background: 'radial-gradient(ellipse at 50% 45%, transparent 52%, rgba(8,10,30,.5) 100%)' }} />
+      {gelap > 0 && <AbsoluteFill style={{ background: '#050814', opacity: gelap }} />}
+      {gelap > 0.9 && lapis(pemain.filter((p) => !p.punggung), true)}
+      {ada('garis-kejut') && <GarisKejut {...pusat} s={s} />}
+    </AbsoluteFill>
+  );
+};
