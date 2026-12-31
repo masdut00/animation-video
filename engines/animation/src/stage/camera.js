@@ -3,7 +3,7 @@ import { adeganPada, poseAt, rangka, shotPada } from '../rig/pose.js';
 
 // Satu satuan dunia = 100 satuan rangka. Kamera melihat ke titik (x, y) di bidang z = 0; y = 1400 adalah tanah.
 export const FOV = 50;
-const LAYAR = 9.6 / Math.tan((FOV * Math.PI) / 360);
+export const LAYAR = 9.6 / Math.tan((FOV * Math.PI) / 360);
 
 function sumbu(yaw, pitch) {
   const [sy, cy, sp, cp] = [Math.sin(yaw), Math.cos(yaw), Math.sin(pitch), Math.cos(pitch)];

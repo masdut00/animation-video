@@ -244,7 +244,7 @@ function pasang(akar, jenis, draf, id) {
 // Salinan repo di build/, supaya draf bisa dirender tanpa menyentuh pustaka asli.
 function buatPanggung() {
   const akar = join(AKAR, 'build', `uji-${randomUUID().slice(0, 8)}`);
-  for (const f of ['package.json', 'package-lock.json', 'engines/animation', 'library', 'mcp/lib/render.mjs', 'mcp/lib/wav.mjs']) {
+  for (const f of ['package.json', 'package-lock.json', 'engines/animation', 'library', 'mcp/lib/render.mjs', 'mcp/lib/campur.mjs', 'mcp/lib/wav.mjs']) {
     cpSync(join(AKAR, f), join(akar, f), { recursive: true, filter: (dari) => basename(dari) !== 'drafts' && !dari.endsWith('.wav') });
   }
   return akar;

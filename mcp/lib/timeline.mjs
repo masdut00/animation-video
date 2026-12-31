@@ -1,3 +1,5 @@
+import { TRANSISI } from '../../engines/animation/src/musik.js';
+import { CUACA, jadwalPetir } from '../../engines/animation/src/stage/langit.js';
 import { normalKata } from './storyboard.mjs';
 
 const FPS = 30;
@@ -5,6 +7,10 @@ const JEDA = 0.35;
 const KARTU = 1.6;
 const MAKS_FRASA = 42;
 const VOLUME_BUNYI = 0.8;
+// di dalam rumah cuaca terdengar dari balik dinding
+const VOLUME_GUNTUR = 0.7, DALAM = 0.35;
+// guntur sekeras itu menyamai suara tokoh, jadi mengecil selama ada yang bicara; 4.5 = panjang bunyinya
+const GUNTUR_DIALOG = 0.5, LAMA_GUNTUR = 4.5;
 
 // indeks mulai dari 0, nomor di nama file mulai dari 1
 export const idBaris = (adeganId, shotIndex) => `${adeganId}-s${String(shotIndex + 1).padStart(2, '0')}`;
@@ -99,6 +105,7 @@ export function buildTimeline(storyboard, suara, catalog) {
   const sub = [];
   const bunyi = [];
   const musik = [];
+  const alam = [];
   const peringatan = [];
   let t = 0;
 
@@ -111,6 +118,7 @@ export function buildTimeline(storyboard, suara, catalog) {
     };
     const posisi = new Map(adegan.pemain.map((p) => [p.karakter, tempat(p.posisi)]));
     const mulaiAdegan = t;
+    const cuaca = adegan.cuaca ?? 'cerah', kilat = [], redam = latar.luar === false ? DALAM : 1;
 
     adegan.shot.forEach((shot, indeks) => {
       const { dialog } = shot;
@@ -166,6 +174,9 @@ export function buildTimeline(storyboard, suara, catalog) {
         indeks,
         latar: idLatar,
         suasana: adegan.suasana ?? latar.suasana[0],
+        cuaca,
+        kilat,
+        kilasBalik: !!adegan.kilas_balik,
         kamera,
         sasaran: sasaran.join(':') || null,
         gerakKamera: shot.gerak_kamera ?? 'tetap',
@@ -182,6 +193,20 @@ export function buildTimeline(storyboard, suara, catalog) {
       if (lama > 6 && !shot.aksi?.length) peringatan.push(`Shot ${id} lebih dari 6 detik tanpa aksi.`);
     });
 
+    const petir = jadwalPetir({ id: adegan.id, dari: mulaiAdegan, sampai: t, cuaca, shot: shots.filter((s) => s.dari >= mulaiAdegan) });
+    kilat.push(...petir.map((p) => p.t));
+    bunyi.push(...petir.map((p) => ({ t: p.guntur, file: catalog.sfx.get('guntur').file, volume: VOLUME_GUNTUR * redam })));
+    for (const [id, kuat] of [['hujan', CUACA[cuaca].hujan && 0.3 + 0.6 * CUACA[cuaca].hujan], ['angin', CUACA[cuaca].angin]]) {
+      if (!kuat) continue;
+      const { file } = catalog.sfx.get(id), volume = kuat * redam, lalu = alam.findLast((a) => a.file === file);
+      if (lalu?.sampai === mulaiAdegan && lalu.volume === volume) lalu.sampai = t;
+      else if (lalu?.sampai === mulaiAdegan) {
+        // volume berubah: keduanya bertumpuk selama satu transisi, supaya hujan tidak hilang sejenak di sambungan
+        lalu.sampai += TRANSISI / 2;
+        alam.push({ dari: mulaiAdegan - TRANSISI / 2, sampai: t, file, volume });
+      } else alam.push({ dari: mulaiAdegan, sampai: t, file, volume });
+    }
+
     if (adegan.musik) {
       const { file } = catalog.musik.get(adegan.musik);
       const lalu = musik.at(-1);
@@ -192,8 +217,9 @@ export function buildTimeline(storyboard, suara, catalog) {
 
   const { jenis, teks } = storyboard.akhir;
   const akhir = { dari: t, sampai: t + KARTU, teks: teks ?? (jenis === 'tuntas' ? 'TAMAT' : 'BERSAMBUNG'), jenis };
-  // musik adegan terakhir ikut mengiringi kartu penutup
-  if (musik.at(-1)?.sampai === t) musik.at(-1).sampai = akhir.sampai;
+  for (const g of bunyi) if (g.file === catalog.sfx.get('guntur')?.file && baris.some((b) => b.dari < g.t + LAMA_GUNTUR && b.sampai > g.t)) g.volume *= GUNTUR_DIALOG;
+  // musik dan suara cuaca adegan terakhir ikut mengiringi kartu penutup
+  for (const m of [...musik, ...alam]) if (m.sampai === t) m.sampai = akhir.sampai;
 
   const total = akhir.sampai;
   const frames = Math.round(total * FPS);
@@ -212,6 +238,7 @@ export function buildTimeline(storyboard, suara, catalog) {
     sub,
     bunyi: bunyi.sort(urut),
     musik,
+    alam,
     akhir,
     peringatan,
   };
