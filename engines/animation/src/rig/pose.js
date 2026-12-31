@@ -182,7 +182,7 @@ function susunGerak(adegan, aksi, jalan, karakter) {
   const hadapPada = (t) => {
     const shot = adegan.findLast((s) => s.dari <= t + EPS);
     const j = jalan.findLast((w) => w.mulai <= t);
-    if (j && (t < j.selesai || shot.dari < j.selesai)) return j.hadap;
+    if (j && (t < j.selesai || shot.dari < j.selesai)) return (t >= j.selesai && j.ke.hadap) || j.hadap;
     return shot.pemain.find((p) => p.karakter === karakter).hadap;
   };
   const babak = (g, t, duduk = false) => ({ id: g.id ?? (duduk ? 'duduk' : 'diam'), t, mulai: g.t, duduk, hadap: hadapPada(t) });
@@ -292,6 +292,6 @@ export function poseAt(timeline, karakter, t, look) {
   return {
     ...p, t, x: posisi.x, z: posisi.z, lapisan: posisi.lapisan,
     hadap: gerak.findLast((g) => g.t <= t + EPS).hadap,
-    dudukan: pemain.dudukan ?? DUDUKAN,
+    dudukan: (jalan.some((j) => j.selesai <= t && j.mulai >= shot.dari - EPS) ? pemain.posisiBerikut ?? pemain : pemain).dudukan ?? DUDUKAN,
   };
 }

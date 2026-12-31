@@ -1,0 +1,23 @@
+{
+  "id": "pos-ronda",
+  "keterangan": "Pos ronda di tepi jalan kampung: bale bambu beratap genteng, kentongan, dan papan catur. Kiri menutupi bale-kiri dan tengah menutupi bale-kanan. Balik-karung untuk bersembunyi.",
+  "suasana": ["siang","senja","malam","mencekam"],
+  "luar": true,
+  "permukaan": {"x":-1.65,"y":1.42,"z":-1.5},
+  "titik": {
+    "kiri": {"x":-3.3,"z":0.5,"lapisan":"tengah","menutupi":["bale-kiri"]},
+    "tengah": {"x":0.4,"z":0.5,"lapisan":"tengah","menutupi":["bale-kanan"]},
+    "kanan": {"x":4.2,"z":0.4,"lapisan":"tengah"},
+    "bale-kiri": {"x":-3.45,"z":-0.8,"lapisan":"belakang-benda","dudukan":1.4},
+    "bale-kanan": {"x":0.15,"z":-0.8,"lapisan":"belakang-benda","dudukan":1.4},
+    "balik-karung": {"x":8.9,"z":-2.6,"lapisan":"belakang-benda","lewat":{"x":5.2,"z":0.2}}
+  },
+  "barang": {
+    "senter": {"x":1.9,"y":1.42,"z":-1.6,"putar":0.5},
+    "kursi": {"x":6.2,"z":-2.6,"putar":-0.5}
+  },
+  "cuaca": {
+    "genangan": [{"x":-3.6,"z":5,"r":1.7},{"x":3.6,"z":6.2,"r":1.9}],
+    "atap": [{"x1":-6.9,"x2":3.7,"y":8.7,"z":0.2}]
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "nek-ipah": {
+    "luar": {"dinding":"#f3cf9b","atap":"#dd6a3f","atap2":"#a3432f","tirai":"#e0574f","warnaPintu":["#a34a3a","#bb5c48"]},
+    "dalam": {"dinding":"#f3c48d","samping":"#ebb27a","garis":"#eab072","plafon":"#f4dfc0","tirai":["#c9503f","#d9604a"],"warnaPintu":["#a34a3a","#bb5c48"]}
+  },
+  "keluarga": {
+    "luar": {"dinding":"#7fb3b8","atap":"#b9524a","atap2":"#7d3338","tirai":"#f1d27a","warnaPintu":["#8a4f35","#a8674a"]},
+    "dalam": {"dinding":"#a9d3cc","samping":"#97c4bd","garis":"#9bcbc3","plafon":"#eef0e2","tirai":["#e0b94f","#f1d27a"],"warnaPintu":["#8a4f35","#a8674a"]}
+  }
+}

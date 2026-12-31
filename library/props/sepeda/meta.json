@@ -1,0 +1,23 @@
+{
+  "id": "sepeda",
+  "keterangan": "Sepeda kumbang tua. Bisa diduduki.",
+  "besar": true,
+  "ukuran": {
+    "panjang": 6,
+    "lebar": 1.8
+  },
+  "duduk": {
+    "x": -0.75,
+    "y": 2.5,
+    "z": 0
+  },
+  "putar": -0.4,
+  "menyamping": true,
+  "latar": [
+    "gang-siang",
+    "gang-malam",
+    "jalan-kampung",
+    "warung",
+    "pos-ronda"
+  ]
+}

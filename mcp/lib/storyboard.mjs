@@ -29,6 +29,7 @@ const bentuk = z.strictObject({
     suasana: nama.optional(),
     musik: nama.optional(),
     pemain: z.array(z.strictObject({ karakter: nama, posisi: nama })),
+    benda: z.array(z.strictObject({ properti: nama, posisi: nama })).optional(),
     shot: z.array(z.strictObject({
       kamera: nama,
       gerak_kamera: nama.optional(),
@@ -116,6 +117,22 @@ export function validateStoryboard(json, catalog, { episodeTerakhir }) {
     if (adegan.musik !== undefined) kenal(`${di}.musik`, 'Musik', adegan.musik, catalog.musik.keys());
     const titik = (lokasi, id) => { if (latar) kenal(lokasi, 'Posisi', id, Object.keys(latar.titik ?? {})); };
 
+    const besar = (id) => catalog.properti.get(id)?.besar, ditaruh = [...catalog.properti.keys()].filter(besar);
+    const terpakai = new Map(); // posisi -> properti
+    adegan.benda?.forEach(({ properti, posisi }, i) => {
+      const lok = `${di}.benda[${i}]`, p = catalog.properti.get(properti);
+      titik(`${lok}.posisi`, posisi);
+      if (latar?.titik?.[posisi]?.lapisan === 'belakang-benda') {
+        salah(`${lok}.posisi`, `Posisi "${posisi}" bukan tempat menaruh benda. Pilihan: ${Object.keys(latar.titik).filter((n) => latar.titik[n].lapisan !== 'belakang-benda').join(', ')}.`);
+      }
+      if (terpakai.has(posisi)) salah(`${lok}.posisi`, `Posisi "${posisi}" sudah dipakai "${terpakai.get(posisi)}".`);
+      if (!p) return void kenal(`${lok}.properti`, 'Properti', properti, ditaruh);
+      if (!p.besar) salah(`${lok}.properti`, `"${properti}" benda kecil, berikan ke tokoh lewat "properti" di aksi. Yang bisa ditaruh: ${ditaruh.join(', ')}.`);
+      if (p.latar && latar && !p.latar.includes(idLatar)) salah(`${lok}.properti`, `"${properti}" tidak muat di latar "${idLatar}". Pilihan latar: ${p.latar.join(', ')}.`);
+      if ([...terpakai.values()].includes(properti)) salah(`${lok}.properti`, `"${properti}" sudah ditaruh di adegan ini.`);
+      terpakai.set(posisi, properti);
+    });
+
     const pemain = new Set();
     const tempat = new Map(); // karakter -> posisi saat ini
     // datang = karakter -> lokasi kesalahan, untuk yang baru menempati posisinya
@@ -163,7 +180,9 @@ export function validateStoryboard(json, catalog, { episodeTerakhir }) {
           else if (dasar === 'berdua' && pemain.size < 2) salah(`${lok}.kamera`, 'Kamera "berdua" butuh minimal 2 pemain di adegan ini.');
         } else if (!sasaran) salah(`${lok}.kamera`, `Kamera "${dasar}" butuh sasaran: "${dasar}:<${target}>".`);
         else if (target === 'karakter') hadir(`${lok}.kamera`, sasaran);
-        else kenal(`${lok}.kamera`, 'Properti', sasaran, catalog.properti.keys());
+        else if (kenal(`${lok}.kamera`, 'Properti', sasaran, catalog.properti.keys()) && besar(sasaran)) {
+          salah(`${lok}.kamera`, `"${sasaran}" terlalu besar untuk kamera "${dasar}". Pakai "lebar", "rendah", atau "atas".`);
+        }
       }
       if (shot.gerak_kamera !== undefined) kenal(`${lok}.gerak_kamera`, 'Gerak kamera', shot.gerak_kamera, catalog.gerakKamera.keys());
 
@@ -189,7 +208,9 @@ export function validateStoryboard(json, catalog, { episodeTerakhir }) {
         hadir(`${la}.karakter`, aksi.karakter);
         if (aksi.gerakan === undefined && aksi.ekspresi === undefined && aksi.properti === undefined) salah(la, 'Aksi butuh "gerakan", "ekspresi", atau "properti".');
         if (aksi.ekspresi !== undefined) kenal(`${la}.ekspresi`, 'Ekspresi', aksi.ekspresi, catalog.ekspresi.keys());
-        if (aksi.properti !== undefined) kenal(`${la}.properti`, 'Properti', aksi.properti, catalog.properti.keys());
+        if (aksi.properti !== undefined && kenal(`${la}.properti`, 'Properti', aksi.properti, catalog.properti.keys()) && besar(aksi.properti)) {
+          salah(`${la}.properti`, `"${aksi.properti}" terlalu besar untuk dipegang. Taruh lewat "benda" di adegan ini.`);
+        }
         if (aksi.ke !== undefined) titik(`${la}.ke`, aksi.ke);
         if (aksi.gerakan === undefined || kenal(`${la}.gerakan`, 'Gerakan', aksi.gerakan, catalog.gerakan.keys())) {
           const pindah = catalog.gerakan.get(aksi.gerakan)?.butuhPosisi;

@@ -1,0 +1,22 @@
+{
+  "id": "warung",
+  "keterangan": "Warung kampung dari depan: toples kerupuk, jajanan gantung, dan bangku panjang di kanan. Penjual di balik-meja; tengah menutupinya.",
+  "suasana": ["siang","senja","malam","mencekam"],
+  "luar": true,
+  "permukaan": {"x":-1.6,"y":3.12,"z":-1.5},
+  "titik": {
+    "kiri": {"x":-4,"z":0.9,"lapisan":"tengah"},
+    "tengah": {"x":0.2,"z":0.9,"lapisan":"tengah","menutupi":["balik-meja"]},
+    "kanan": {"x":4.5,"z":0.6,"lapisan":"tengah"},
+    "balik-meja": {"x":0.1,"z":-2.9,"lapisan":"belakang-benda","lewat":{"x":4.6,"z":-2.7}},
+    "bangku": {"x":8.7,"z":0.3,"lapisan":"belakang-benda","dudukan":1.4}
+  },
+  "barang": {
+    "kursi": {"x":-7.4,"z":-1.2,"putar":0.35},
+    "uang": {"x":0.55,"y":3.12,"z":-1.4,"putar":0.3}
+  },
+  "cuaca": {
+    "genangan": [{"x":-2.4,"z":5.4,"r":1.8},{"x":4.4,"z":7.4,"r":1.5}],
+    "atap": [{"x1":-6.2,"x2":6.6,"y":9.1,"z":0.3}]
+  }
+}

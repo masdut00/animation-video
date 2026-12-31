@@ -105,10 +105,10 @@ export function aturTempat(shot, pemain, genggam = [[-50, 0], [50, 0]]) {
   return pemain;
 }
 
-// Titik benda pada kamera detail: di antara kedua tangan pemegang, atau di permukaan latar (meta.permukaan).
+// Titik benda pada kamera detail: di antara kedua tangan pemegang, di tempat tetapnya, atau di permukaan latar (meta.permukaan).
 export function tempatBenda(shot, pemain, meta) {
   const p = pemain.find((q) => q.properti === shot.sasaran);
-  if (!p) return { ...meta.permukaan, dipegang: false };
+  if (!p) return { ...meta.permukaan, ...shot.benda?.find((b) => b.properti === shot.sasaran), dipegang: false };
   const b = rangka(p.look);
   return { x: p.pose.x, y: (lerp(b.kaki, p.pose.dudukan * 100, p.pose.duduk) - tinggiBenda(b)) / 100, z: p.pose.z, dipegang: true };
 }

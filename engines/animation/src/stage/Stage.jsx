@@ -96,6 +96,15 @@ const Jari = ({ cam, p, cahaya }) => (
   </Svg>
 );
 
+// apakah benda b yang ditaruh bisa berada di depan tokoh yang ada di salah satu tempat itu
+const menghalangi = (b, tempat) => {
+  const { ukuran } = ambil(PROPERTI, 'Properti', b.properti).meta;
+  if (!ukuran) return false;
+  const [s, c] = [Math.sin(b.putar), Math.cos(b.putar)].map(Math.abs), { panjang, lebar } = ukuran;
+  const rx = (c * panjang + s * lebar) / 2 + 1.9, xs = tempat.map((p) => p.x);
+  return Math.min(...xs) < b.x + rx && Math.max(...xs) > b.x - rx && tempat.some((p) => p.z < b.z + (s * panjang + c * lebar) / 2);
+};
+
 const getar = (cam, s) => {
   const a = (4 + 15 * Math.exp(-s * 2.2)) / cam.zoom;
   return { ...cam, x: cam.x + a * Math.sin(s * 71), y: cam.y + a * Math.cos(s * 83) };
@@ -145,11 +154,12 @@ export const Stage = ({ shot, cam: kamera, t, pemain: asli }) => {
   // pada kamera detail hanya pemegang bendanya yang perlu digambar
   const pemain = (benda ? semua.filter((p) => benda.dipegang && p.properti === shot.sasaran) : semua).toSorted((a, b) => a.pose.z - b.pose.z);
   // termasuk yang sedang berjalan ke atau dari balik benda; diputuskan per shot, supaya kanvas tidak muncul di tengah gambar
-  const tertutup = pemain.filter((p) => {
-    const q = shot.pemain.find((r) => r.karakter === p.karakter);
-    return Depan && !benda && !p.punggung && [q, q.posisiBerikut, p.pose].some((r) => r?.lapisan === 'belakang-benda');
-  });
+  const jejak = (p) => { const q = shot.pemain.find((r) => r.karakter === p.karakter); return [q, q.posisiBerikut, p.pose].filter(Boolean); };
+  const tertutup = pemain.filter((p) => Depan && !benda && !p.punggung && jejak(p).some((r) => r.lapisan === 'belakang-benda'));
   const terbuka = pemain.filter((p) => !tertutup.includes(p));
+  // barang yang sedang dipegang tidak ada lagi di tempatnya
+  const ditaruh = (shot.benda ?? []).filter((b) => !asli.some((p) => p.properti === b.properti));
+  const terhalang = (p) => !benda && !p.punggung && ditaruh.some((b) => menghalangi(b, jejak(p)));
   const buram = ['dekat', 'sangat-dekat', 'bahu'].includes(shot.kamera) || benda?.dipegang ? 4 : 0;
 
   const lapisan = { warna: udara[0], gelap }, latar = { ...lapisan, kabut: berkabut ? KABUT_LATAR : 0 };
@@ -164,17 +174,22 @@ export const Stage = ({ shot, cam: kamera, t, pemain: asli }) => {
     );
     return (
       <React.Fragment key={p.karakter}>
-        <Lapis {...lapisan} kabut={jauh(p)}>{gambar({ punggung: p.punggung, tangan: Tangan && <Tangan cat={(hex) => warnai(hex, cahaya)} /> })}</Lapis>
+        <Lapis {...lapisan} kabut={jauh(p)}>{gambar({ punggung: p.punggung, tangan: Tangan && <Tangan cat={(hex) => warnai(hex, cahaya)} pose={p.pose} /> })}</Lapis>
         {gelap > 0.9 && !p.punggung && gambar({ mataSaja: true })}
       </React.Fragment>
     );
   };
-  const depan = (id, z) => (
+  const barang = ditaruh.map((b) => {
+    const { Benda } = ambil(PROPERTI, 'Properti', b.properti);
+    return <group key={b.properti} position={[b.x, b.y, b.z]} rotation={[b.miring ?? 0, b.putar, 0]}><Benda t={t} /></group>;
+  });
+  const depan = (id, z, Latar = Depan) => (
     <Lapis key={`${shot.latar} ${id}`} {...latar}>
       <Kanvas cam={cam} kabut={udara}>
         <Cahaya t={t} suasana={shot.suasana} />
         {z !== undefined && <mesh geometry={BIDANG} material={KEDALAMAN} position={[0, 0, z]} renderOrder={-1} />}
-        <Depan t={t} suasana={shot.suasana} />
+        {Latar && <Latar t={t} suasana={shot.suasana} />}
+        {barang}
       </Kanvas>
     </Lapis>
   );
@@ -195,12 +210,13 @@ export const Stage = ({ shot, cam: kamera, t, pemain: asli }) => {
           <Cahaya t={t} suasana={shot.suasana} />
           <Belakang t={t} suasana={shot.suasana} />
           {pemain.map((p) => <TubuhBayangan key={p.karakter} {...p} />)}
-          {benda && !benda.dipegang && bendanya}
+          {barang}
+          {benda && !benda.dipegang && !ditaruh.some((b) => b.properti === shot.sasaran) && bendanya}
         </Kanvas>
       </Lapis>
       {tertutup.length > 0 && depan('semua')}
       {tertutup.map((p) => <React.Fragment key={p.karakter}>{tokoh(p)}{depan(p.karakter, p.pose.z)}</React.Fragment>)}
-      {terbuka.map(tokoh)}
+      {terbuka.map((p) => <React.Fragment key={p.karakter}>{tokoh(p)}{terhalang(p) && depan(p.karakter, p.pose.z, null)}</React.Fragment>)}
       {benda?.dipegang && (
         <Lapis key="benda" {...lapisan} kabut={jauh(pemain[0])}>
           <Kanvas cam={cam} kabut={udara}><Cahaya t={t} suasana={shot.suasana} />{bendanya}</Kanvas>

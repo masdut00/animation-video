@@ -19,7 +19,7 @@ function susun(latar, orang, shot = {}) {
   const tl = {
     shots: [{ dari: 0, sampai: 4, adegan: 'a01', indeks: 0, latar, kamera: 'lebar', sasaran: null, gerakKamera: 'tetap', pembicara: null, efek: [], pemain, ...shot }],
     baris: [],
-    aksi: orang.flatMap(([karakter, posisi, aksi]) => [{ t: 0, karakter, gerakan: posisi.startsWith('sofa') ? 'duduk' : 'diam' }, ...(aksi ? [{ t: 0, karakter, ...aksi }] : [])]),
+    aksi: orang.flatMap(([karakter, posisi, aksi]) => [{ t: 0, karakter, gerakan: posisi.startsWith('sofa') || meta.titik[posisi].dudukan ? 'duduk' : 'diam' }, ...(aksi ? [{ t: 0, karakter, ...aksi }] : [])]),
   };
   const pada = (u) => {
     const daftar = pemainPada(tl, u * 3.99, looks);
@@ -90,7 +90,7 @@ test('kaki semua pemain di atas area subtitle pada kamera lebar', () => {
 });
 
 test('setiap latar punya titik kiri, kanan, tengah, dan minimal satu titik di balik benda', () => {
-  assert.equal(katalog.latar.size, 3);
+  assert.equal(katalog.latar.size, 12);
   for (const [id, { titik, permukaan }] of katalog.latar) {
     for (const n of ['kiri', 'kanan', 'tengah']) assert.ok(titik[n], `${id} ${n}`);
     assert.ok(titik.kiri.x < titik.tengah.x && titik.tengah.x < titik.kanan.x, id);

@@ -14,6 +14,7 @@ export function loadCatalog({ includeDrafts = false } = {}) {
   const katalog = {
     karakter: peta(isi('characters/').filter((f) => f.name.endsWith('.json')).map((f) => baca(`characters/${f.name}`))),
     latar: folder('sets/'),
+    dunia: peta(baca('dunia.json').tempat),
     gerakan: peta(baca('gestures/gerakan.json')),
     ekspresi: peta(baca('expressions.json')),
     kamera: peta(kamera),

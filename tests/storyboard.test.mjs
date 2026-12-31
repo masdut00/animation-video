@@ -124,13 +124,13 @@ test('baris lebih dari 90 huruf hanya peringatan', () => {
 
 test('katalog lengkap dan setiap emosi punya tepat satu ekspresi bawaan', () => {
   const ukuran = Object.fromEntries(Object.entries(katalog).map(([k, v]) => [k, v.size]));
-  assert.deepEqual(ukuran, { karakter: 4, latar: 3, gerakan: 12, ekspresi: 8, kamera: 8, gerakKamera: 6, properti: 3, sfx: 7, musik: 4 });
+  assert.deepEqual(ukuran, { karakter: 4, latar: 12, gerakan: 12, ekspresi: 8, kamera: 8, gerakKamera: 6, properti: 15, sfx: 7, musik: 4, dunia: 12 });
   assert.deepEqual([...katalog.ekspresi.values()].flatMap((e) => e.emosi).sort(), [...EMOSI].sort());
   for (const [id, latar] of katalog.latar) {
     for (const t of ['kiri', 'kanan', 'tengah']) assert.ok(latar.titik[t], `${id} ${t}`);
     assert.ok(Object.values(latar.titik).some((t) => t.lapisan === 'belakang-benda'), id);
   }
-  for (const map of Object.values(katalog)) for (const [id, m] of map) if (map !== katalog.karakter) assert.ok(m.keterangan, id);
+  for (const map of Object.values(katalog)) for (const [id, m] of map) if (map !== katalog.karakter && map !== katalog.dunia) assert.ok(m.keterangan, id);
 });
 
 test('draft hanya ikut dengan includeDrafts dan tidak menimpa aset lama', () => {
