@@ -210,7 +210,7 @@ function terdengar(folder, s) {
 }
 
 function suaraBerganti(folder, s) {
-  const catalog = loadCatalog(), disetujui = s.persetujuan.suaraPemain ?? {};
+  const catalog = katalogCerita(s), disetujui = s.persetujuan.suaraPemain ?? {};
   return [...terdengar(folder, s)].filter((id) => JSON.stringify(suaraTokoh(s, id, catalog))
     !== JSON.stringify(disetujui[id] ?? catalog.karakter.get(id)?.suara_bawaan ?? null)).map((id) => namaTokoh(s, id, catalog));
 }

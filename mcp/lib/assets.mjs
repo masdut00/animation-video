@@ -146,7 +146,7 @@ export function bentukUbah() {
 
 export function bentukKarakter(data) {
   const umum = {
-    nama: teks, sifat: teks, keterangan: teks, emosi: z.enum(EMOSI), hanyaSuara: z.boolean().optional(),
+    nama: teks, sifat: teks, keterangan: teks, peran: teks.optional(), gaya_bicara: teks.optional(), contoh_dialog: z.array(teks).optional(), emosi: z.enum(EMOSI), hanyaSuara: z.boolean().optional(),
     suara_bawaan: z.strictObject({ penyedia: z.literal('elevenlabs'), profil: z.string().regex(/^[a-z0-9-]+$/) }),
   };
   if (data?.hanyaSuara) return z.looseObject(umum);

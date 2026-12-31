@@ -11,7 +11,7 @@ import { z } from 'zod';
 import { CUACA } from '../engines/animation/src/stage/langit.js';
 import { loadCatalog } from '../library/catalog.mjs';
 import { PEKERJA, bacaTugas, dijalankanLangsung, kerjakan, mulaiTugas, semuaTugas } from './lib/jobs.mjs';
-import { CATATAN, KONSEP, approve, cariIngatan, closeEpisode, fileFinal, folderEpisode, bacaJson, ingatan, namaTokoh, nextStep, openSeries, requireApproved, saveConcept, saveScript, setCast, tulisJson } from './lib/series.mjs';
+import { CATATAN, KONSEP, approve, cariIngatan, closeEpisode, fileFinal, folderEpisode, bacaJson, ingatan, katalogCerita, namaTokoh, nextStep, openSeries, requireApproved, saveConcept, saveScript, setCast, tulisJson } from './lib/series.mjs';
 import { EFEK, EMOSI, GAYA as GAYA_SUARA, bentuk as NASKAH } from './lib/storyboard.mjs';
 import { UKURAN_SUBTITLE, WARNA_SUBTITLE, buildTimeline, idBaris } from './lib/timeline.mjs';
 import { catatRencana, planVoice, rencanaAda } from './lib/voice.mjs';
@@ -158,10 +158,10 @@ const contohGaya = () => ({ subtitle_warna: 'kuning', subtitle_ukuran: 'sedang',
 const contohAkhir = (s, ep) => ({ jenis: ep === (s?.jumlahEpisode ?? 1) ? 'tuntas' : 'terpotong' });
 function duaTokoh(s, catalog) {
   const ada = tampil(catalog);
-  return [...new Set([...(s?.pemain ?? []).map((p) => p.id).filter((id) => ada.includes(id)), ...ada])].slice(0, 2);
+  return [...new Set([...[...(s?.pemain ?? []), ...(s?.pemain_khusus ?? [])].map((p) => p.id).filter((id) => ada.includes(id)), ...ada])].slice(0, 2);
 }
 function contohNaskah() {
-  const s = serialAtauNull(), ep = terbuka(s), catalog = loadCatalog(), [a, b] = duaTokoh(s, catalog), [latar] = catalog.latar.values();
+  const s = serialAtauNull(), ep = terbuka(s), catalog = katalogCerita(s), [a, b] = duaTokoh(s, catalog), [latar] = catalog.latar.values();
   return {
     episode: ep, judul: 'Judul episode', latar_default: latar.id,
     adegan: [{
@@ -213,7 +213,7 @@ function susunTimeline(ep, s) {
     return dialog ? [[id, { file, ...readWav(join(mediaDir, file)) }]] : [];
   })));
   try {
-    return { timeline: buildTimeline(sb, suara, loadCatalog(), s.gaya), mediaDir };
+    return { timeline: buildTimeline(sb, suara, katalogCerita(s), s.gaya), mediaDir };
   } catch (e) {
     throw galat(`${e.message}. Tambah dialog atau shot di naskah episode ${ep}, lalu simpan_naskah lagi.`, { langkah: arah('simpan_naskah', 'Kirim lagi naskah lengkap dengan dialog atau shot tambahan. Suara yang sudah jadi tidak dibuat ulang.', { contoh: { naskah: sb } }) });
   }
@@ -222,7 +222,7 @@ function susunTimeline(ep, s) {
 // shot tambahan 60 detik: batas minimal durasi tidak berlaku untuk satu gambar
 const PENGISI = { kamera: 'lebar', durasi: 60 };
 function timelineContoh({ jenis, id, suasana, gaya: dicoba, adegan, shot }) {
-  const s = serialAtauNull(), catalog = loadCatalog(), gaya = gabungGaya(s, dicoba, catalog);
+  const s = serialAtauNull(), catalog = katalogCerita(s), gaya = gabungGaya(s, dicoba, catalog);
   const butuh = (nilai, nama, jelas) => { if (nilai === undefined) throw galat(`Untuk jenis "${jenis}", isi "${nama}": ${jelas}.`, { ulang: true }); };
   const satu = (latar, isi, pemain = []) => ({ adegan: [{ id: 'c', latar, ...isi, pemain, shot: isi.shot ?? [PENGISI] }], akhir: { jenis: 'tuntas' } });
   if (suasana !== undefined) cekPilihan('Suasana', suasana, semuaSuasana(catalog));
@@ -320,12 +320,12 @@ const ISI_CUACA = {
   cerah: 'Tanpa hujan dan kabut.', berangin: 'Angin kencang dengan bunyinya.', berkabut: 'Kabut tipis, langit agak gelap.', gerimis: 'Hujan ringan, tanah basah.',
   hujan: 'Hujan deras dengan genangan dan bunyi hujan.', petir: 'Hujan deras dengan kilat dan guntur.',
 };
-export function pustaka(s, c = loadCatalog()) {
+export function pustaka(s, c = katalogCerita(s)) {
   const ringkas = (peta) => [...peta.values()].map(({ id, keterangan }) => ({ id, keterangan })), nama = (daftar) => daftar.map((id) => ({ id }));
   return {
     // tempat tetap dengan pemilik dan tetangganya
     ...(c.dunia && { dunia: [...(c.dunia.tempat ?? c.dunia).values()] }),
-    karakter: [...c.karakter.values()].map((k) => ({ id: k.id, nama: namaTokoh(s, k.id, c), sifat: k.sifat, keterangan: k.keterangan, ...(k.hanyaSuara && { hanya_suara: true }) })),
+    karakter: [...c.karakter.values()].map((k) => ({ id: k.id, nama: namaTokoh(s, k.id, c), dasar: k.dasar, peran: k.peran, sifat: k.sifat, keterangan: k.keterangan, gaya_bicara: k.gaya_bicara, contoh_dialog: k.contoh_dialog, ...(k.hanyaSuara && { hanya_suara: true }) })),
     latar: [...c.latar.values()].map((l) => ({ id: l.id, keterangan: l.keterangan, suasana: l.suasana, posisi: Object.keys(l.titik) })),
     cuaca: Object.keys(CUACA).map((id) => ({ id, keterangan: ISI_CUACA[id] })),
     gerakan: [...c.gerakan.values()].map((g) => ({ id: g.id, keterangan: g.keterangan, ...(g.butuhPosisi && { butuh_ke: true }) })),
@@ -398,7 +398,7 @@ export const ALAT = {
     },
   },
   daftar_pustaka: {
-    uraian: 'Panggil sebelum menulis naskah untuk mengetahui nama karakter, latar, cuaca, posisi, gerakan, ekspresi, kamera, properti, bunyi, musik, dan pilihan gaya yang tersedia. Tanpa isi: semua nama. Dengan "jenis": rincian satu jenis. Dengan "cari": rincian yang cocok. Sesudahnya: pakai nama itu persis di naskah.',
+    uraian: 'Panggil sebelum menulis naskah untuk mengetahui nama karakter, latar, cuaca, posisi, gerakan, ekspresi, kamera, properti, bunyi, musik, dan pilihan gaya yang tersedia. Tanpa isi: semua nama. Dengan "jenis": rincian satu jenis. Dengan "cari": rincian yang cocok. Rincian karakter memuat peran, logat dan gaya bicara, serta contoh dialog: tulis dialognya seperti itu. Sesudahnya: pakai nama itu persis di naskah.',
     skema: z.strictObject({ jenis: z.enum(JENIS_PUSTAKA).optional(), cari: teks.optional().describe('Kata yang dicari, misalnya "gang"') }),
     contoh: () => ({ jenis: 'latar' }),
     jalankan({ jenis, cari }) {
@@ -454,12 +454,12 @@ export const ALAT = {
     jalankan({ naskah }) {
       const s = wajib(), ep = naskah.episode;
       if (ep === terbuka(s) && belumIngat(ep)) throw galat(`Baca ingatan cerita dulu dengan ingat_cerita sebelum menulis naskah episode ${ep}.`);
-      // Task 12: nilaiNaskah(naskah, loadCatalog()) dari lib/penilai.mjs dipanggil di sini; lempar galat(pesan, { kesalahan, alat: 'simpan_naskah' }) bila nilainya kurang
+      // Task 12: nilaiNaskah(naskah, katalogCerita(s)) dari lib/penilai.mjs dipanggil di sini; lempar galat(pesan, { kesalahan, alat: 'simpan_naskah' }) bila nilainya kurang
       let hasil;
       try { hasil = saveScript(FOLDER, ep, naskah); } catch (e) {
         throw e.kesalahan ? galat('Naskah ditolak. Perbaiki bagian di "kesalahan", lalu kirim lagi naskah lengkap.', { kesalahan: e.kesalahan, alat: 'simpan_naskah' }) : e;
       }
-      const { perkiraan_detik, peringatan } = taksir(naskah, s, loadCatalog());
+      const { perkiraan_detik, peringatan } = taksir(naskah, s, katalogCerita(s));
       return { file: fileNaskah(ep), perkiraan_detik, peringatan: [...hasil.peringatan.map((p) => `${p.lokasi}: ${p.pesan}`), ...peringatan] };
     },
   },
@@ -501,7 +501,7 @@ export const ALAT = {
     skema: z.strictObject({ episode: EPISODE, ulang: z.array(teks).min(1).optional().describe('Id baris yang direkam lagi walau tidak berubah, misalnya ["a01-s02"]'), konfirmasi_huruf: z.int().positive().optional().describe('Jumlah huruf dari rencana, setelah pemilik tahu biayanya') }),
     contoh: () => ({ episode: terbuka(serialAtauNull()) }),
     jalankan({ episode, konfirmasi_huruf, ulang }) {
-      const { ep } = episodeIni(episode);
+      const { s, ep } = episodeIni(episode);
       requireApproved(FOLDER, 'naskah', ep);
       const konfirmasiUlang = ulang && konfirmasi_huruf !== undefined;
       cekBelumJalan('suara', ep, undefined, konfirmasiUlang && arah('status_serial', 'Rekaman masih berjalan dan konfirmasi ini tidak perlu dikirim lagi. Lihat keadaannya dengan status_serial.'));
@@ -523,7 +523,7 @@ export const ALAT = {
       if (konfirmasi_huruf !== undefined) throw galat(`konfirmasi_huruf ${konfirmasi_huruf} tidak cocok dengan rencana sekarang (${huruf}). Belum ada yang direkam.`, { langkah });
       return {
         baris: baris.filter((b) => b.perlu).map(({ id, nama, teks: isi, tanda, huruf: n }) => ({ id, nama, teks: isi, ...(tanda.length && { tanda }), huruf: n })),
-        huruf, kredit: huruf, peringatan: [...peringatan, ...taksir(bacaJson(fileNaskah(ep)), wajib(), loadCatalog()).peringatan], langkah,
+        huruf, kredit: huruf, peringatan: [...peringatan, ...taksir(bacaJson(fileNaskah(ep)), s, katalogCerita(s)).peringatan], langkah,
       };
     },
   },

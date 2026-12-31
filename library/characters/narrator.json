@@ -1,6 +1,7 @@
 {
   "id": "narrator",
   "nama": "Narator",
+  "peran": "Narator, hanya suara",
   "sifat": "Pencerita yang hangat dan dramatis.",
   "keterangan": "Hanya suara, tidak pernah tampil di layar.",
   "gaya_bicara": "Bahasa Indonesia bercerita yang hangat, dengan kejutan lucu di akhir kalimat.",

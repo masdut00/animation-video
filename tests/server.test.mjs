@@ -694,3 +694,45 @@ test('id contoh pertanyaan tidak bentrok, dan isi per tokoh dikirim sebagai daft
   // contoh "g2" sudah dipakai; panggil() membuktikan contoh yang baru diterima
   assert.deepEqual((await tunggu(k, (await berhasil(k, 'render_episode')).tugas)).l.contoh.gantungBaru.map((g) => g.id), ['g1']);
 });
+
+test('pemain_khusus berjalan dari atur_pemain sampai preview, dan pustaka memuat peran serta gaya bicara', async () => {
+  const f = folderBaru(), k = await sambung(f);
+  const JONI = { id: 'anak-3', dasar: 'anak-laki', nama: 'Joni', ubah: { baju: 'hoodie', rambut: 'ikal', warna: [{ id: 'baju', isi: '#e0594f' }], tinggi: 0.7 } };
+  const pemain = [{ id: 'bimo' }, { id: 'nek-ipah' }, { id: 'narrator' }], isi = (h) => JSON.parse(readFileSync(h.file, 'utf8')).timeline;
+  await siapNaskah(k, 1);
+  await ditolak(/baju.*Pilihan|baju.*kemeja/, k, 'atur_pemain', { pemain, pemain_khusus: [{ ...JONI, ubah: { baju: 'jas' } }] });
+  assert.deepEqual((await berhasil(k, 'atur_pemain', { pemain, pemain_khusus: [JONI] })).pemain.at(-1), { id: 'anak-3', nama: 'Joni' });
+  await setuju(k, 'pemain');
+
+  const { karakter } = await berhasil(k, 'daftar_pustaka', { jenis: 'karakter' });
+  assert.equal(karakter.length, loadCatalog().karakter.size + 1);
+  for (const x of karakter) assert.ok(x.peran && x.gaya_bicara && x.contoh_dialog.length === 2, x.id);
+  const joni = karakter.find((x) => x.id === 'anak-3');
+  assert.deepEqual([joni.nama, joni.dasar], ['Joni', 'anak-laki']);
+  assert.deepEqual((await berhasil(k, 'daftar_pustaka', { cari: 'Betawi' })).karakter.map((x) => x.id), ['tukang-ojek']);
+
+  assert.equal(isi(await berhasil(k, 'contoh_gambar', { jenis: 'karakter', id: 'anak-3' })).looks['anak-3'].baju, 'hoodie');
+  const sb = JSON.parse(JSON.stringify(naskah(1, 1)).replaceAll('"raka"', '"anak-3"').replaceAll(':raka"', ':anak-3"'));
+  const simpan = await berhasil(k, 'simpan_naskah', { naskah: sb });
+  assert.ok(simpan.perkiraan_detik > 50, JSON.stringify(simpan.peringatan));
+  await setuju(k, 'naskah');
+  assert.ok((await berhasil(k, 'buat_suara')).baris.some((b) => b.nama === 'Joni'));
+  assert.equal((await buatSuara(k)).status, 'selesai');
+  assert.equal((await tunggu(k, (await berhasil(k, 'buka_preview')).tugas)).status, 'selesai');
+});
+
+test('tokoh khusus yang baru muncul di episode 2 tidak dianggap berganti suara', async () => {
+  const { saveScript, setCast } = await import('../mcp/lib/series.mjs');
+  const f = folderBaru(), k = await sambung(f);
+  await siapNaskah(k);
+  await sampaiPreview(k, 1, 2);
+  await setuju(k, 'preview');
+  await berhasil(k, 'tutup_episode', (await tunggu(k, (await berhasil(k, 'render_episode')).tugas)).l.contoh);
+  setCast(f, [{ id: 'bimo' }, { id: 'raka', nama: 'Udin' }, { id: 'nek-ipah' }, { id: 'narrator' }], [{ id: 'anak-3', dasar: 'anak-laki', nama: 'Joni' }]);
+  await berhasil(k, 'ingat_cerita');
+  const sb = JSON.parse(JSON.stringify(naskah(2, 2)).replaceAll('"raka"', '"anak-3"').replaceAll(':raka"', ':anak-3"'));
+  await berhasil(k, 'simpan_naskah', { naskah: sb });
+  await setuju(k, 'naskah');
+  assert.equal((await buatSuara(k)).status, 'selesai');
+  assert.doesNotThrow(() => saveScript(f, 2, sb));
+});

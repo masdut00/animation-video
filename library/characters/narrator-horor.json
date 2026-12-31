@@ -1,6 +1,7 @@
 {
   "id": "narrator-horor",
   "nama": "Narator Horor",
+  "peran": "Narator cerita horor, hanya suara",
   "sifat": "Pencerita yang tenang, dingin, dan membuat merinding.",
   "keterangan": "Hanya suara, untuk cerita horor dan misteri. Tidak pernah tampil di layar.",
   "gaya_bicara": "Kalimat pendek, tenang, penuh jeda. Tidak menjelaskan yang menakutkan, hanya menunjukkannya.",
