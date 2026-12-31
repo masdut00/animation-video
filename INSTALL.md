@@ -14,6 +14,8 @@ Belum ada? Windows: `winget install OpenJS.NodeJS.LTS`, `winget install Python.P
 
 ## 2. Pasang
 
+Sudah berada di dalam folder clone (ada `install.mjs` di sini)? Lewati `git clone` dan `cd`, langsung jalankan `node install.mjs`.
+
 ```
 git clone <alamat-repo> <nama-folder-cerita>
 cd <nama-folder-cerita>
