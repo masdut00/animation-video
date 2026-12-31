@@ -7,6 +7,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { crc32, deflateSync, inflateSync } from 'node:zlib';
 import { parse } from '@babel/parser';
 import { z } from 'zod';
+import { blink } from '../../engines/animation/src/motion.js';
+import { benih } from '../../engines/animation/src/rig/pose.js';
 import { tulisRegistri } from '../../library/registri.mjs';
 import { EMOSI } from './storyboard.mjs';
 
@@ -42,7 +44,7 @@ const sidik = (jenis, id) => namaFile(jenis).reduce((h, f) => h.update(f).update
 const GLOBAL_TERLARANG = ['Date', 'fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'performance', 'setTimeout', 'setInterval', 'requestAnimationFrame', 'eval', 'Function', 'require', 'process', 'globalThis', 'window', 'document', 'navigator', 'crypto', 'self'];
 const ANGGOTA_TERLARANG = /^(Clock|\w*Loader|random|randInt|randFloat|randFloatSpread|useFrame)$/;
 const AKAR_SEMU = 'file:///r/';
-const BOLEH = ['engines/animation/src/stage/parts.jsx', 'engines/animation/src/motion.js'].map((p) => AKAR_SEMU + p);
+const PARTS = 'engines/animation/src/stage/parts.jsx', MOTION = 'engines/animation/src/motion.js';
 
 const urai = (teks) => parse(teks, { sourceType: 'module', plugins: ['jsx'] });
 
@@ -56,12 +58,14 @@ function cekKode(teks, file, jenis, tujuan) {
   }
   const cekImport = (n) => {
     const s = n.source.value;
-    if (s === 'react' || s === 'three' || (s.startsWith('.') && BOLEH.includes(new URL(s, AKAR_SEMU + tujuan).href))) return;
+    // gerakan juga dijalankan Node, yang tidak bisa memuat .jsx
+    const boleh = jenis === 'gerakan' ? [MOTION] : [PARTS, MOTION];
+    if (s === 'react' || s === 'three' || (s.startsWith('.') && boleh.some((p) => new URL(s, AKAR_SEMU + tujuan).href === AKAR_SEMU + p))) return;
     const naik = '../'.repeat(tujuan.split('/').length - 1);
-    salah(n, `Import "${s}" tidak boleh. Hanya "react", "three", "${naik}engines/animation/src/stage/parts.jsx", dan "${naik}engines/animation/src/motion.js" (path dihitung dari ${tujuan}, bukan dari folder draf).`);
+    salah(n, `Import "${s}" tidak boleh. Hanya "react", "three", ${boleh.map((p) => `"${naik}${p}"`).join(', dan ')} (path dihitung dari ${tujuan}, bukan dari folder draf).`);
   };
   const nama = (n, kata) => {
-    if (ANGGOTA_TERLARANG.test(kata)) salah(n, `"${kata}" tidak boleh: gambar harus sama setiap kali dirender dan tanpa jaringan. Hitung dari t, untuk angka acak pakai acak(n) dari parts.jsx.`);
+    if (ANGGOTA_TERLARANG.test(kata)) salah(n, `"${kata}" tidak boleh: gambar harus sama setiap kali dirender dan tanpa jaringan. Hitung dari t${jenis === 'gerakan' ? '' : ', untuk angka acak pakai acak(n) dari parts.jsx'}.`);
   };
   const jalan = (n, induk, kunci) => {
     if (Array.isArray(n)) return n.forEach((x) => jalan(x, induk, kunci));
@@ -245,7 +249,7 @@ else {
     const look = JSON.parse(readFileSync(new URL(f, dir), 'utf8'));
     if (look.hanyaSuara) continue;
     const b = rangka(look);
-    for (let i = 0; i <= 90; i++) {
+    for (let i = 0; i <= Math.ceil(30 * Math.max(3, g.durasi ?? 3)); i++) {
       const u = i / 30, p = g.pose(u, { t: u, badan: b, posisi: { x: 0, z: 0 }, posisiBerikut: { x: 2, z: 0 }, energi: 1 });
       for (const [k, v] of Object.entries(p)) {
         if (!(k in RENTANG || k === 'tanganL' || k === 'tanganR')) salah.add('Kunci pose "' + k + '" tidak dikenal. Pilihan: tanganL, tanganR, ' + Object.keys(RENTANG).join(', ') + '.');
@@ -308,7 +312,12 @@ function susunContoh(jenis, id, meta, latarMeta) {
       aksi: panel.flatMap((p, i) => p.aksi.map((a) => ({ ...a, t: shots[i].dari + a.t }))),
       akhir: { dari: total + 1, sampai: total + 2, teks: '', jenis: 'tuntas' },
     },
-    saat: panel.flatMap((p, i) => p.momen.map((t) => shots[i].dari + t)),
+    saat: panel.flatMap((p, i) => p.momen.map((momen) => {
+      // digeser sampai tidak ada yang sedang berkedip, supaya pemilik tidak menilai wajah bermata tertutup
+      let t = shots[i].dari + momen;
+      while (p.orang.some(([k]) => blink(t, benih(k)) > 0)) t += 1 / 30;
+      return t;
+    })),
   };
 }
 
@@ -396,7 +405,7 @@ export async function submitAsset({ jenis, id }) {
       contoh = png;
     }
   } catch (e) {
-    return gagal([{ lokasi: 'render', pesan: `Gambar contoh gagal dibuat: ${e.message.split('\n')[0]}. Perbaiki draf menurut pesan itu, lalu ajukan lagi.` }]);
+    return gagal([{ lokasi: 'render', pesan: `Gambar contoh gagal dibuat: ${e.message.split('\n')[0]}.${/timeout/i.test(e.message) ? ' Mungkin ada loop tanpa akhir di draf (misalnya while tanpa syarat berhenti).' : ''} Perbaiki draf menurut pesan itu, lalu ajukan lagi.` }]);
   } finally {
     if (akar) try { hapus(akar); } catch { /* masih dipegang antivirus; folder build/ aman dihapus kapan saja */ }
   }
