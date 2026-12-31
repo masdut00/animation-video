@@ -7,6 +7,9 @@ const JEDA = 0.35;
 const KARTU = 1.6;
 const MAKS_FRASA = 42;
 const VOLUME_BUNYI = 0.8;
+// pilihan pemilik di serial.gaya; yang pertama adalah bawaan
+export const WARNA_SUBTITLE = { kuning: '#ffc93c', jingga: '#ff9f43', hijau: '#8be36a', biru: '#5fd0ff', 'merah-muda': '#ff8fc0' };
+export const UKURAN_SUBTITLE = { sedang: 78, kecil: 66, besar: 92 };
 // di dalam rumah cuaca terdengar dari balik dinding
 const VOLUME_GUNTUR = 0.7, DALAM = 0.35;
 // guntur sekeras itu menyamai suara tokoh, jadi mengecil selama ada yang bicara; 4.5 = panjang bunyinya
@@ -94,7 +97,8 @@ function arahHadap(p, i, semua) {
   return Math.sign(lain.q.x - p.x) || (i < lain.j ? 1 : -1);
 }
 
-export function buildTimeline(storyboard, suara, catalog) {
+// gaya = serial.gaya: { subtitle_warna?, subtitle_ukuran?, suasana? }
+export function buildTimeline(storyboard, suara, catalog, gaya) {
   const kurang = storyboard.adegan.flatMap((a) =>
     a.shot.flatMap((s, i) => (s.dialog && !suara.has(idBaris(a.id, i)) ? [idBaris(a.id, i)] : [])));
   if (kurang.length) throw new Error(`Suara belum ada untuk baris: ${kurang.join(', ')}.`);
@@ -173,7 +177,7 @@ export function buildTimeline(storyboard, suara, catalog) {
         adegan: adegan.id,
         indeks,
         latar: idLatar,
-        suasana: adegan.suasana ?? latar.suasana[0],
+        suasana: adegan.suasana ?? (latar.suasana.includes(gaya?.suasana) ? gaya.suasana : latar.suasana[0]),
         cuaca,
         kilat,
         kilasBalik: !!adegan.kilas_balik,
@@ -240,6 +244,7 @@ export function buildTimeline(storyboard, suara, catalog) {
     musik,
     alam,
     akhir,
+    gaya: { aksen: WARNA_SUBTITLE[gaya?.subtitle_warna] ?? WARNA_SUBTITLE.kuning, ukuran: UKURAN_SUBTITLE[gaya?.subtitle_ukuran] ?? UKURAN_SUBTITLE.sedang },
     peringatan,
   };
 }

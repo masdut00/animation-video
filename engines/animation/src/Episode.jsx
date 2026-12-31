@@ -8,7 +8,7 @@ import { Stage } from './stage/Stage.jsx';
 import { pemainPada, shotCamera } from './stage/camera.js';
 
 export const Episode = ({ timeline }) => {
-  const { fps, akhir, sub } = timeline;
+  const { fps, akhir, sub, gaya } = timeline;
   const t = useCurrentFrame() / fps;
   // kartu penutup menahan gambar terakhir
   const tGambar = Math.min(t, (Math.ceil(akhir.dari * fps - 1e-6) - 1) / fps);
@@ -17,8 +17,8 @@ export const Episode = ({ timeline }) => {
   return (
     <AbsoluteFill>
       <Stage shot={shot} cam={cam} t={tGambar} pemain={pemain} />
-      <Subtitle sub={sub} t={t} />
-      <KartuAkhir akhir={akhir} t={t} />
+      <Subtitle sub={sub} t={t} gaya={gaya} />
+      <KartuAkhir akhir={akhir} t={t} gaya={gaya} />
       {/* seluruh suara sudah dicampur mcp/lib/render.mjs menjadi satu file */}
       {timeline.suara && <Html5Audio src={timeline.suara} />}
     </AbsoluteFill>

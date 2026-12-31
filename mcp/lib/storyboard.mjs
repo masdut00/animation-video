@@ -21,17 +21,18 @@ const MAKS_HURUF = 90;
 export const normalKata = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 
 const nama = z.string().min(1);
-const bentuk = z.strictObject({
+export const bentuk = z.strictObject({
   episode: z.int().positive(),
   judul: nama,
   latar_default: nama.optional(),
   adegan: z.array(z.strictObject({
     // id dipakai sebagai nama file suara
-    id: z.string().regex(/^[a-z0-9-]+$/, { error: 'Id adegan hanya boleh huruf kecil, angka, dan "-"' }),
+    id: z.string().regex(/^[a-z0-9-]+$/, { error: 'Id adegan hanya boleh huruf kecil, angka, dan "-"' }).describe('Huruf kecil, angka, dan "-", misalnya a01'),
     latar: nama.optional(),
     suasana: nama.optional(),
-    cuaca: nama.optional(),
-    kilas_balik: z.strictObject({ episode: z.int().positive(), adegan: nama }).optional(),
+    cuaca: nama.optional().describe(`Bawaan cerah. Pilihan: ${Object.keys(CUACA).join(', ')}`),
+    kilas_balik: z.strictObject({ episode: z.int().positive(), adegan: nama }).optional()
+      .describe('Hanya untuk adegan yang mengenang adegan lama, misalnya {"episode": 1, "adegan": "a02"}. Pakai latar dan tokoh yang sama; warnanya menjadi warna kenangan'),
     musik: nama.optional(),
     pemain: z.array(z.strictObject({ karakter: nama, posisi: nama })),
     shot: z.array(z.strictObject({

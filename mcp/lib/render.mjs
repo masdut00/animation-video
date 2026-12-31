@@ -134,11 +134,11 @@ export async function ukurFrame({ timeline, frames }) {
   return ms;
 }
 
-// PNG satu saat. Tidak memutar suara, jadi file di mediaDir boleh belum ada.
+// Gambar satu saat, JPEG bila `out` berakhiran .jpg dan PNG untuk lainnya. Tidak memutar suara, jadi file di mediaDir boleh belum ada.
 export async function renderStill({ timeline, detik, out, skala = 1 }) {
   const output = resolve(out);
   const siap = await siapkan(timeline, () => {}, () => {});
   mkdirSync(dirname(output), { recursive: true });
-  await gambarDiam({ ...siap, output, frame: Math.min(timeline.frames - 1, Math.max(0, Math.round(detik * timeline.fps))), scale: skala, imageFormat: 'png', port: await portBebas() });
+  await gambarDiam({ ...siap, output, frame: Math.min(timeline.frames - 1, Math.max(0, Math.round(detik * timeline.fps))), scale: skala, imageFormat: output.endsWith('.jpg') ? 'jpeg' : 'png', port: await portBebas() });
   return { file: output };
 }

@@ -266,6 +266,12 @@ test('episode yang sudah ditutup tidak direkam ulang', async () => {
   assert.equal(jalan.length, 0);
 });
 
+test('model lain di .env diperingatkan sebelum merekam', () => {
+  const f = siap(naskah(banyak(1)));
+  assert.match(planVoice(f, 1, { modelEnv: 'eleven_v3' }).peringatan[0], /eleven_v3.*eleven_v4/);
+  assert.deepEqual(planVoice(f, 1, { modelEnv: 'eleven_v4' }).peringatan, []);
+});
+
 // gagalkan renameSync ke file tertentu; `lolos` panggilan pertama dibiarkan
 const gagalGanti = (akhiran, lolos = 0) => {
   const asli = fs.renameSync;
@@ -412,4 +418,40 @@ test('gagal mengganti WAV lama lalu naskah dikembalikan: tidak membayar lagi', a
   ganti(f, sb);
   assert.deepEqual(planVoice(f, 1).kurang, []);
   assert.ok(readFileSync(wav(f, id(1))).equals(lama));
+});
+
+test('ulang: baris yang tidak berubah direkam lagi, dan rekaman lama tetap berlaku sampai yang baru terpasang', async () => {
+  const f = siap(naskah(banyak(2)));
+  await makeVoice(f, 1, { jalankan: mesin().jalankan });
+  const lama = readFileSync(wav(f, id(1))), ulang = [id(1)];
+  assert.throws(() => planVoice(f, 1, { ulang: ['a09-s01'] }), /Baris "a09-s01" tidak ada.*a01-s02/);
+  assert.deepEqual([planVoice(f, 1).kurang, planVoice(f, 1, { ulang }).kurang], [[], ulang]);
+  assert.ok(planVoice(f, 1, { ulang }).huruf > 0);
+  const gagal = await makeVoice(f, 1, { ulang, jalankan: mesin({ kuota: 0, galat: 'quota' }).jalankan });
+  assert.deepEqual([gagal.selesai, gagal.kurang, planVoice(f, 1).kurang], [[], ulang, []]);
+  assert.ok(readFileSync(wav(f, id(1))).equals(lama));
+  // sudah dibayar tetapi tidak bisa dipasang: permintaan berikutnya tidak membayar lagi
+  const pulih = gagalGanti(`${id(1)}.wav`);
+  await makeVoice(f, 1, { ulang, jalankan: mesin({ nilai: 0.5 }).jalankan }).finally(pulih);
+  assert.ok(readFileSync(wav(f, id(1))).equals(lama));
+  assert.equal(planVoice(f, 1, { ulang }).huruf, 0);
+  const { jalan, jalankan } = mesin();
+  assert.deepEqual((await makeVoice(f, 1, { ulang, jalankan })).selesai, ulang);
+  assert.equal(jalan.length, 0);
+  assert.ok(!readFileSync(wav(f, id(1))).equals(lama));
+  // terpasang: permintaan baru membayar lagi, dan hanya baris itu yang dikirim
+  assert.ok(planVoice(f, 1, { ulang }).huruf > 0);
+  await makeVoice(f, 1, { ulang, jalankan });
+  assert.deepEqual(jalan.flatMap((j) => j.id), ulang);
+});
+
+test('ulang: sisa rekaman yang sama dengan yang terpasang tidak dianggap rekaman baru', async () => {
+  const f = siap(naskah(banyak(1))), ulang = [id(1)], dir = join(folderEpisode(f, 1), 'suara');
+  await makeVoice(f, 1, { jalankan: mesin().jalankan });
+  const d = { turn_id: id(1), character_id: 'bimo', catatan: JSON.parse(readFileSync(join(dir, 'rekaman.json'), 'utf8'))[id(1)] };
+  fs.mkdirSync(join(dir, '.mesin'));
+  buat(['--output-dir', join(dir, '.mesin')], d);
+  assert.ok(planVoice(f, 1, { ulang }).huruf > 0);
+  const gagal = await makeVoice(f, 1, { ulang, jalankan: async () => ({ kode: 1, galat: 'quota' }) });
+  assert.deepEqual([gagal.selesai, gagal.kurang], [[], ulang]);
 });
