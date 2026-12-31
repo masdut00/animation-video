@@ -106,7 +106,7 @@ const periksa = (bentuk, data, apa) => {
 };
 
 const teks = z.string().trim().min(1);
-const KONSEP = z.strictObject({
+export const KONSEP = z.strictObject({
   judul: teks, genre: z.string(), nada: z.string(), penonton: z.string(), pesanAkhir: z.string(), pertanyaanGenre: z.string(),
   jumlahEpisode: z.int().positive(), jenisAkhir: z.string(), pembawa: z.string(), tempat: z.string(),
   larangan: z.union([z.string(), z.array(z.string())]), garisBesar: z.array(z.unknown()), gaya: z.unknown(),
@@ -130,6 +130,9 @@ export function saveConcept(folder, konsep) {
   const ditutup = lama?.episode.length ?? 0;
   if (s.jumlahEpisode < ditutup) throw new Error(`Jumlah episode tidak bisa ${s.jumlahEpisode}: ${ditutup} episode sudah ditutup.`);
   simpan(folder, s);
+  // preview dengan gaya lama harus dibuat ulang
+  const terbuka = fileNaskah(folder, ditutup + 1);
+  if (lama && JSON.stringify(lama.gaya) !== JSON.stringify(s.gaya) && waktu(terbuka) !== undefined) utimesSync(terbuka, new Date(), new Date());
   return s;
 }
 
@@ -265,7 +268,7 @@ const pesanAkhir = (s, ep) => `Jenis akhir naskah tidak cocok lagi dengan jumlah
 
 // ---------- menutup episode ----------
 const perTokoh = (isi) => z.record(z.string(), isi);
-const CATATAN = z.strictObject({
+export const CATATAN = z.strictObject({
   ringkasan: teks,
   kejadian: z.array(z.strictObject({ adegan: teks, isi: teks, tokoh: z.array(teks).default([]), tempat: teks.optional(), barang: z.array(teks).default([]) })).min(1),
   faktaTokoh: perTokoh(z.array(teks)).default({}),
@@ -360,9 +363,10 @@ export function cariIngatan(folder, kata) {
 }
 
 // ---------- langkah berikutnya ----------
+// setuju = jenis persetujuan yang sedang ditunggu; tidak ada berarti langkahnya sendiri belum dikerjakan
 export function nextStep(folder) {
   const s = openSeries(folder);
-  const langkah = (nama, ep, pesan) => ({ langkah: nama, ep, pesan });
+  const langkah = (nama, ep, pesan, setuju) => ({ langkah: nama, ep, pesan, ...(setuju && { setuju }) });
   if (!s) return langkah('konsep', 1, 'Belum ada cerita. Wawancarai pemilik satu pertanyaan sekali tanya, lalu tawarkan 3 premis yang berbeda, lalu simpan dengan simpan_konsep: "judul", "jumlahEpisode", dan "garisBesar" (satu isi per episode).');
   const ep = s.episode.length + 1;
   if (ep > s.jumlahEpisode) {
@@ -372,15 +376,15 @@ export function nextStep(folder) {
       : 'Semua episode sudah ditutup. Tanyakan pemilik: mau menambah episode (simpan_konsep "jumlahEpisode") atau sudah cukup?');
   }
   const ok = (jenis) => disetujui(folder, s, jenis, ep);
-  const minta = (nama, apa, jenis = nama) => langkah(nama, ep, `Tunjukkan ${apa} ke pemilik dan tanyakan: "Apakah ${apa} ini sudah setuju?" Setelah pemilik menyatakan setuju di chat, panggil catat_persetujuan jenis "${jenis}"${perEpisode(jenis) ? ` episode ${ep}` : ''}.`);
+  const minta = (nama, apa, jenis = nama) => langkah(nama, ep, `Tunjukkan ${apa} ke pemilik dan tanyakan: "Apakah ${apa} ini sudah setuju?" Setelah pemilik menyatakan setuju di chat, panggil catat_persetujuan jenis "${jenis}"${perEpisode(jenis) ? ` episode ${ep}` : ''}.`, jenis);
 
   if (s.garisBesar.length < s.jumlahEpisode) return langkah('konsep', ep, `Tulis garis besar semua episode (${s.jumlahEpisode} isi, satu per episode), lalu simpan dengan simpan_konsep "garisBesar".`);
   if (!ok('konsep')) return minta('konsep', 'konsep dan garis besar semua episode');
   const berganti = suaraBerganti(folder, s);
-  if (berganti.length) return langkah('pemain', ep, pesanSuara(berganti));
+  if (berganti.length) return langkah('pemain', ep, pesanSuara(berganti), 'pemain');
   const sb = bacaNaskah(folder, ep);
   if (ep === 1 && !sb) {
-    if (!s.gaya) return langkah('gaya', ep, 'Tawarkan pilihan gaya (latar, palet warna, subtitle) dengan contoh_gambar, lalu simpan pilihan pemilik dengan simpan_konsep "gaya".');
+    if (!s.gaya) return langkah('gaya', ep, 'Tawarkan pilihan gaya (warna subtitle, ukuran subtitle, suasana) dengan contoh_gambar, lalu simpan pilihan pemilik dengan simpan_konsep "gaya".');
     if (!ok('gaya')) return minta('gaya', 'gaya');
     if (!s.pemain.length) return langkah('pemain', ep, 'Tawarkan karakter dan suaranya (daftar_pustaka, contoh_gambar), lalu simpan pilihan pemilik dengan atur_pemain.');
     if (!ok('pemain')) return minta('pemain', 'daftar pemain');

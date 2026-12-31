@@ -254,3 +254,9 @@ test('episode yang sudah ditutup tidak direkam ulang', async () => {
   await assert.rejects(makeVoice(f, 1, { jalankan }), /sudah ditutup/);
   assert.equal(jalan.length, 0);
 });
+
+test('model lain di .env diperingatkan sebelum merekam', () => {
+  const f = siap(naskah(banyak(1)));
+  assert.match(planVoice(f, 1, 'eleven_v3').peringatan[0], /eleven_v3.*eleven_v4/);
+  assert.deepEqual(planVoice(f, 1, 'eleven_v4').peringatan, []);
+});

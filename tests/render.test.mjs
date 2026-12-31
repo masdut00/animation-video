@@ -157,3 +157,8 @@ test('subtitle terpanjang yang diizinkan tidak keluar dari 90-990 px', async () 
     assert.ok(k.kanan - k.kiri > 600, `${teks}: ${JSON.stringify(k)}`);
   }
 });
+
+test('gambar contoh berakhiran .jpg disimpan sebagai JPEG', async () => {
+  const { file } = await renderStill({ timeline, detik: 1, out: join(hasil, 'contoh.jpg'), skala: 0.4 });
+  assert.equal(readFileSync(file).toString('hex', 0, 3), 'ffd8ff');
+});

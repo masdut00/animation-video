@@ -87,7 +87,8 @@ function susun(folder, ep) {
   return { serial, dirSuara, rekaman, tokoh, baris };
 }
 
-export function planVoice(folder, ep) {
+// modelEnv = ELEVENLABS_MODEL_ID dari file .env, yang tidak terlihat di process.env
+export function planVoice(folder, ep, modelEnv) {
   const { tokoh, baris } = susun(folder, ep);
   const perlu = baris.filter((b) => b.perlu);
   const perPenyedia = {};
@@ -96,7 +97,7 @@ export function planVoice(folder, ep) {
     p.baris += 1;
     p.huruf += b.huruf;
   }
-  const env = process.env.ELEVENLABS_MODEL_ID?.trim();
+  const env = (process.env.ELEVENLABS_MODEL_ID ?? modelEnv)?.trim();
   return {
     baris: baris.map((b) => ({ id: b.id, karakter: b.karakter, nama: tokoh.get(b.karakter).nama, penyedia: b.rekam.penyedia, teks: b.rekam.teks, tanda: b.rekam.tanda, huruf: b.huruf, perlu: b.perlu })),
     perPenyedia,

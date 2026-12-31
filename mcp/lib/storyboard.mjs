@@ -18,7 +18,7 @@ const MAKS_HURUF = 90;
 export const normalKata = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 
 const nama = z.string().min(1);
-const bentuk = z.strictObject({
+export const bentuk = z.strictObject({
   episode: z.int().positive(),
   judul: nama,
   latar_default: nama.optional(),

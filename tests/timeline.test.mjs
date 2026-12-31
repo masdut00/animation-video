@@ -177,3 +177,19 @@ test('masukan sama menghasilkan timeline identik', () => {
   assert.deepEqual(buildTimeline(contoh, semuaSuara(contoh), katalog), buildTimeline(contoh, semuaSuara(contoh), katalog));
   assert.deepEqual(contoh, sebelum);
 });
+
+test('gaya pemilik mengatur subtitle dan suasana bawaan, tanpa menimpa suasana di naskah', () => {
+  const sb = { judul: 'x', episode: 1, latar_default: 'gang-siang', akhir: { jenis: 'tuntas' }, adegan: [
+    { id: 'a', pemain: [], shot: [{ kamera: 'lebar', durasi: 60 }] },
+    { id: 'b', suasana: 'siang', pemain: [], shot: [{ kamera: 'lebar', durasi: 6 }] },
+    { id: 'c', latar: 'ruang-tamu', pemain: [], shot: [{ kamera: 'lebar', durasi: 6 }] },
+  ] };
+  const tl = (gaya) => buildTimeline(sb, new Map(), loadCatalog(), gaya), suasana = (t) => t.shots.map((s) => s.suasana);
+  const t = tl({ subtitle_warna: 'hijau', subtitle_ukuran: 'kecil', suasana: 'senja' });
+  assert.deepEqual(t.gaya, { aksen: '#8be36a', ukuran: 66 });
+  assert.deepEqual(suasana(t), ['senja', 'siang', 'siang']); // ruang-tamu tidak punya senja
+  for (const lama of [undefined, null, 'A']) {
+    assert.deepEqual(tl(lama).gaya, { aksen: '#ffc93c', ukuran: 78 });
+    assert.deepEqual(suasana(tl(lama)), ['siang', 'siang', 'siang']);
+  }
+});
