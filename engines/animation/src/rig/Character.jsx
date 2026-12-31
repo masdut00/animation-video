@@ -255,7 +255,8 @@ const RAMBUT_BELAKANG = {
   )),
   panjang: ({ p, c }) => <Bentuk d={lentur('M-156 -40C-170 -130 -90 -170 0 -170S170 -130 156 -40C176 60 184 170 168 268Q130 296 92 276Q40 300 0 280Q-44 300 -92 276Q-132 296 -168 268C-184 170 -176 60 -156 -40Z', lambai(-20, 290, p.rambut * 0.9, p.kembang))} cat={c.rambut} />,
   gerai: ({ p, c }) => <Bentuk d={lentur('M-156 -40C-176 -140 -90 -186 0 -186S176 -140 156 -40C186 80 206 240 186 400L154 356L136 424L96 366L58 436L8 372L-44 430L-86 364L-126 418L-150 350L-188 392C-204 240 -186 80 -156 -40Z', lambai(-20, 430, p.rambut, p.kembang))} cat={c.rambut} />,
-  blangkon: ({ c, fx }) => <Bentuk d={`M${-3.8 * fx - 34} -58a34 30 0 1 0 68 0a34 30 0 1 0 -68 0Z`} cat={c.penutup} />,
+  // mondolan di tengkuk, mengintip di sisi yang berlawanan dengan arah menoleh
+  blangkon: ({ c, fx }) => <Bentuk d={`M${-152 * Math.tanh(fx / 9) - 34} -58a34 30 0 1 0 68 0a34 30 0 1 0 -68 0Z`} cat={c.penutup} />,
 };
 // dari belakang, topi tetap terlihat utuh
 const TOPI = ['peci', 'kopiah', 'blangkon', 'iket', 'udeng', 'helm', 'topi-hansip'];
@@ -704,7 +705,7 @@ export const Character = ({ look, pose: asli, skala = 1, mataSaja = false, pungg
         </g>
         {punggung && Belakang && <g transform={keKepala}><Belakang p={p} c={c} fx={fx} /></g>}
         {[['tanganL', -1, c.baju], ['tanganR', 1, c.baju2]].map(([k, s, warna]) => {
-          const [ex, ey] = p[k], a = lengan(s * b.bahuX, b.bahuY + 6 * s * p.berat, p[k], s * (1 - Math.abs(sisi)) - sisi, b.lengan, s < 0 ? p.siku.slice(0, 2) : p.siku.slice(2), p.kain, panjangLengan);
+          const [ex, ey] = p[k], a = lengan(s * b.bahuX, b.bahuY + 6 * s * p.berat, p[k], (s * (1 - Math.abs(sisi)) - sisi) * (b.tanganLepas ? 0.35 : 1), b.lengan, s < 0 ? p.siku.slice(0, 2) : p.siku.slice(2), p.kain, panjangLengan);
           return (
             <g key={k}>
               <path d={a.penuh} fill="none" stroke={INK} strokeWidth="30" /><path d={a.penuh} fill="none" stroke={c.kulit} strokeWidth="13" />
