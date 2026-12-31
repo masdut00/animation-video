@@ -1,6 +1,6 @@
 import React, { memo, useMemo } from 'react';
 import * as THREE from 'three';
-import { Bola, Cincin, Kabel, Kotak, LampuTudung, Pendar, PotTanaman, Tabung, acak, bahan, gradasi, sekali, tekstur } from '../../../engines/animation/src/stage/parts.jsx';
+import { Bola, Cincin, Kabel, Kotak, LampuTudung, Pendar, PotTanaman, Tabung, acak, bahan, berelief, gradasi, sekali, tekstur } from '../../../engines/animation/src/stage/parts.jsx';
 
 export const SUASANA = {
   siang: {
@@ -44,7 +44,9 @@ export const Cahaya = ({ t, suasana }) => {
   );
 };
 
-const lantai = () => tekstur('lantai kayu', 512, 512, (g) => {
+const lantai = () => berelief('lantai kayu', 512, 512, (g) => {
+  g.fillStyle = '#4a2415';
+  g.fillRect(0, 0, 512, 512);
   for (let r = 0; r < 8; r++) {
     const geser = acak(r) * 300;
     for (let c = -1; c < 2; c++) {
@@ -55,7 +57,7 @@ const lantai = () => tekstur('lantai kayu', 512, 512, (g) => {
     g.fillRect(0, r * 64 + 61, 512, 3);
     for (let i = 0; i < 5; i++) { g.fillStyle = 'rgba(70,34,18,.16)'; g.fillRect(acak(r * 11 + i) * 400, r * 64 + 8 + i * 10, 60 + acak(i + r) * 160, 2); }
   }
-}, [8, 9]);
+}, [8, 9], 1.2);
 
 const lubangi = (s, { x, y, w, h }) => {
   const p = new THREE.Path();
@@ -72,7 +74,7 @@ const dinding = () => sekali('dinding ruang tamu', () => {
 
 // Bidang satu sisi: dinding samping dan langit-langit hilang bila dilihat dari luar, jadi kamera bebas.
 const Bidang = ({ s, c, peta, ...p }) => (
-  <mesh receiveShadow {...p}><planeGeometry args={s} /><meshStandardMaterial map={peta} color={c} roughness={0.85} /></mesh>
+  <mesh receiveShadow {...p}><planeGeometry args={s} /><meshStandardMaterial {...peta} color={c} roughness={0.85} /></mesh>
 );
 
 const wajah = (kunci, latar, rambut, baju, bentuk) => tekstur(`foto ${kunci}`, 256, 300, (g) => {
@@ -92,7 +94,7 @@ const wajah = (kunci, latar, rambut, baju, bentuk) => tekstur(`foto ${kunci}`, 2
 });
 const Foto = ({ s: [w, h], peta, ...p }) => (
   <group {...p}>
-    <Kotak s={[w + 0.36, h + 0.36, 0.2]} c="#7a4a35" r={0.06} />
+    <Kotak s={[w + 0.36, h + 0.36, 0.2]} c="#7a4a35" serat="kayu" r={0.06} />
     <mesh position={[0, 0, 0.11]}><planeGeometry args={[w, h]} /><meshStandardMaterial map={peta} roughness={0.5} /></mesh>
   </group>
 );
@@ -108,16 +110,16 @@ const Ruang = memo(({ suasana }) => {
   const s = SUASANA[suasana], J = JENDELA;
   return (
     <group>
-      <Bidang s={[60, 60]} peta={lantai()} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 15]} />
-      <mesh geometry={dinding()} material={bahan('#f3c48d')} receiveShadow />
-      {Array.from({ length: 9 }, (_, i) => -8.4 + i * 2.4).filter((x) => x < PINTU.x - 0.6 && Math.abs(x - J.x) > 2.6).map((x) => <Kotak key={x} s={[0.9, 9.6, 0.05]} c="#eab072" r={0.02} position={[x, 8.6, DINDING]} />)}
+      <Bidang name="lantai" s={[60, 60]} peta={lantai()} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 15]} />
+      <mesh geometry={dinding()} material={bahan('#f3c48d', 0.85, { serat: 'semen' })} receiveShadow />
+      {Array.from({ length: 9 }, (_, i) => -8.4 + i * 2.4).filter((x) => x < PINTU.x - 0.6 && Math.abs(x - J.x) > 2.6).map((x) => <Kotak key={x} s={[0.9, 9.6, 0.05]} c="#eab072" serat="kayu" r={0.02} position={[x, 8.6, DINDING]} />)}
       <Bidang s={[44, 26]} c="#ebb27a" rotation={[0, Math.PI / 2, 0]} position={[-9.5, 13, 18.2]} />
       <Bidang s={[44, 26]} c="#ebb27a" rotation={[0, -Math.PI / 2, 0]} position={[12, 13, 18.2]} />
       <Bidang s={[24, 44]} c="#f4dfc0" rotation={[Math.PI / 2, 0, 0]} position={[1.2, 14.5, 18.2]} />
       {[[-9.5, PINTU.x - 0.7], [PINTU.x + PINTU.w + 0.7, 12]].map(([a, b]) => (
         <group key={a} position={[(a + b) / 2, 0, DINDING]}>
-          <Kotak s={[b - a, 3.4, 0.16]} c="#f6e3c6" r={0.03} position={[0, 1.7, 0]} /><Kotak s={[b - a, 0.24, 0.34]} c={KAYU} r={0.06} position={[0, 3.45, 0.03]} />
-          <Kotak s={[b - a, 0.5, 0.3]} c={KAYU} r={0.06} position={[0, 0.25, 0.03]} />
+          <Kotak s={[b - a, 3.4, 0.16]} c="#f6e3c6" r={0.03} position={[0, 1.7, 0]} /><Kotak s={[b - a, 0.24, 0.34]} c={KAYU} serat="kayu" r={0.06} position={[0, 3.45, 0.03]} />
+          <Kotak s={[b - a, 0.5, 0.3]} c={KAYU} serat="kayu" r={0.06} position={[0, 0.25, 0.03]} />
         </group>
       ))}
       <Kotak s={[21.5, 0.4, 0.5]} c="#f6e3c6" r={0.1} position={[1.2, 14.2, DINDING]} />
@@ -127,9 +129,9 @@ const Ruang = memo(({ suasana }) => {
       {s.bulan && <group position={[J.x + 1.4, 10.4, -8.8]}><mesh><circleGeometry args={[0.8, 32]} /><meshBasicMaterial color={s.bulan} fog={false} toneMapped={false} /></mesh><Pendar c="#ffdf9d" s={4.5} o={0.5} /></group>}
       {[[-9, 5, 2.4], [-6.6, 4.4, 1.9], [-4, 5.2, 2.3]].map(([x, y, r]) => <mesh key={x} position={[x, y, -8]} scale={[r, r, 0.5]}><sphereGeometry args={[1, 24, 16]} /><meshBasicMaterial color={s.pohon} toneMapped={false} /></mesh>)}
       <group position={[J.x, J.y, DINDING]}>
-        {[-1, 1].map((k) => <Kotak key={k} s={[0.34, J.h + 0.6, 0.5]} c={KAYU} r={0.06} position={[(k * J.w) / 2, 0, 0]} />)}
-        {[-1, 0.02, 1].map((k) => <Kotak key={k} s={[J.w + 0.3, k === 0.02 ? 0.16 : 0.34, 0.46]} c={KAYU} r={0.06} position={[0, (k * J.h) / 2, 0]} />)}
-        <Kotak s={[0.16, J.h, 0.4]} c={KAYU} r={0.05} />
+        {[-1, 1].map((k) => <Kotak key={k} s={[0.34, J.h + 0.6, 0.5]} c={KAYU} serat="kayu" r={0.06} position={[(k * J.w) / 2, 0, 0]} />)}
+        {[-1, 0.02, 1].map((k) => <Kotak key={k} s={[J.w + 0.3, k === 0.02 ? 0.16 : 0.34, 0.46]} c={KAYU} serat="kayu" r={0.06} position={[0, (k * J.h) / 2, 0]} />)}
+        <Kotak s={[0.16, J.h, 0.4]} c={KAYU} serat="kayu" r={0.05} />
         <Kotak s={[J.w + 1.2, 0.26, 0.9]} c="#f6e3c6" r={0.08} position={[0, -J.h / 2 - 0.28, 0.2]} />
         <Tabung ra={0.09} h={J.w + 2.6} sisi={12} c="#6b3f2f" position={[0, J.h / 2 + 0.7, 0.55]} rotation={[0, 0, Math.PI / 2]} />
         {[-1, 1].flatMap((k) => Array.from({ length: 5 }, (_, i) => <Tabung key={`${k} ${i}`} ra={0.17} rb={0.2} h={J.h + 1.6} sisi={12} c={i % 2 ? '#c9503f' : '#d9604a'} position={[k * (J.w / 2 + 0.85 - i * 0.31), -0.15, 0.55]} />))}
@@ -144,21 +146,21 @@ const Ruang = memo(({ suasana }) => {
       <Foto s={[2.2, 1.6]} peta={gradasi('lukisan', [[0, '#f7c98a'], [0.5, '#e58a5f'], [0.52, '#4f7fa8'], [1, '#2f567f']])} position={[7.4, 7.6, -9.9]} />
 
       {/* sofa: tinggi dudukan 1.4, sama dengan bawaan pose duduk */}
-      <Kotak s={[7.6, 1.1, 2.6]} c="#4a6a9a" r={0.18} position={[-1.85, 0.75, -2.25]} />
-      <Kotak s={[7.6, 3.2, 0.8]} c="#557aad" r={0.36} position={[-1.85, 2.5, -3.2]} />
+      <Kotak s={[7.6, 1.1, 2.6]} c="#4a6a9a" serat="kain" r={0.18} position={[-1.85, 0.75, -2.25]} />
+      <Kotak s={[7.6, 3.2, 0.8]} c="#557aad" serat="kain" r={0.36} position={[-1.85, 2.5, -3.2]} />
       {[-3.45, 0.15].map((x) => (
         <group key={x}>
-          <Kotak s={[3.5, 0.55, 2.2]} c="#6b91c4" r={0.24} position={[x, 1.22, -2.05]} />
-          <Kotak s={[3.4, 2.3, 0.6]} c="#6b91c4" r={0.28} position={[x, 2.75, -2.75]} rotation={[-0.12, 0, 0]} />
+          <Kotak s={[3.5, 0.55, 2.2]} c="#6b91c4" serat="kain" r={0.24} position={[x, 1.22, -2.05]} />
+          <Kotak s={[3.4, 2.3, 0.6]} c="#6b91c4" serat="kain" r={0.28} position={[x, 2.75, -2.75]} rotation={[-0.12, 0, 0]} />
         </group>
       ))}
-      <Kotak s={[1.5, 1.4, 0.5]} c="#f0b545" r={0.22} position={[-4.75, 2.2, -2.1]} rotation={[-0.25, 0.2, 0.18]} />
-      <Kotak s={[1.4, 1.3, 0.5]} c="#d9604a" r={0.22} position={[1.25, 2.15, -2.1]} rotation={[-0.25, -0.2, -0.14]} />
+      <Kotak s={[1.5, 1.4, 0.5]} c="#f0b545" serat="kain" r={0.22} position={[-4.75, 2.2, -2.1]} rotation={[-0.25, 0.2, 0.18]} />
+      <Kotak s={[1.4, 1.3, 0.5]} c="#d9604a" serat="kain" r={0.22} position={[1.25, 2.15, -2.1]} rotation={[-0.25, -0.2, -0.14]} />
 
       {/* meja laci dengan lampu */}
       <group position={[4, 0, -2.85]}>
-        <Kotak s={[2.4, 2.1, 1.7]} c="#a9683f" r={0.08} position={[0, 1.4, 0]} /><Kotak s={[2.7, 0.2, 1.95]} c="#bd7a4c" r={0.08} position={[0, 2.5, 0]} />
-        {[0.95, 1.85].map((y) => <group key={y}><Kotak s={[2.05, 0.75, 0.1]} c="#bd7a4c" r={0.04} position={[0, y, 0.87]} /><Bola r={0.1} halus={12} c="#ffcf5a" kasar={0.3} mat={{ metalness: 0.5 }} position={[0, y, 0.97]} /></group>)}
+        <Kotak s={[2.4, 2.1, 1.7]} c="#a9683f" serat="kayu" r={0.08} position={[0, 1.4, 0]} /><Kotak s={[2.7, 0.2, 1.95]} c="#bd7a4c" serat="kayu" r={0.08} position={[0, 2.5, 0]} />
+        {[0.95, 1.85].map((y) => <group key={y}><Kotak s={[2.05, 0.75, 0.1]} c="#bd7a4c" serat="kayu" r={0.04} position={[0, y, 0.87]} /><Bola r={0.1} halus={12} c="#ffcf5a" kasar={0.3} mat={{ metalness: 0.5 }} position={[0, y, 0.97]} /></group>)}
         {[-1, 1].map((x) => <Tabung key={x} ra={0.13} rb={0.09} h={0.4} sisi={12} c={KAYU} position={[x, 0.2, 0.6]} />)}
         <group position={[0.8, 2.6, -0.45]}>
           <Tabung ra={0.38} rb={0.46} h={0.16} sisi={24} c="#4f6f9c" kasar={0.4} position={[0, 0.08, 0]} /><Tabung ra={0.06} h={1.3} sisi={12} c="#ffcf5a" kasar={0.3} mat={{ metalness: 0.5 }} position={[0, 0.75, 0]} />
@@ -166,7 +168,7 @@ const Ruang = memo(({ suasana }) => {
           {s.meja > 0 && <Pendar c="#ffb65c" s={5} o={0.55} position={[0, 1.6, 0.5]} />}
         </group>
       </group>
-      <Kotak s={[9.4, 0.06, 4.4]} c="#b5433c" r={0.02} position={[-0.9, 0.03, 0.9]} /><Kotak s={[8.7, 0.07, 3.7]} c="#efc98d" r={0.02} position={[-0.9, 0.035, 0.9]} /><Kotak s={[8.2, 0.08, 3.2]} c="#c9564a" r={0.02} position={[-0.9, 0.04, 0.9]} />
+      <Kotak s={[9.4, 0.06, 4.4]} c="#b5433c" serat="kain" r={0.02} position={[-0.9, 0.03, 0.9]} /><Kotak s={[8.7, 0.07, 3.7]} c="#efc98d" serat="kain" r={0.02} position={[-0.9, 0.035, 0.9]} /><Kotak s={[8.2, 0.08, 3.2]} c="#c9564a" serat="kain" r={0.02} position={[-0.9, 0.04, 0.9]} />
     </group>
   );
 });
@@ -181,18 +183,18 @@ const Gelas = (p) => (
 // Lengan sofa, meja teh, kusen, dan daun pintu berada di depan tokoh yang duduk atau di balik pintu
 export const Depan = memo(() => (
   <group>
-    {[-6.05, 2.35].map((x) => <group key={x} position={[x, 0, -1.95]}><Kotak s={[0.95, 2, 2.8]} c="#557aad" r={0.2} position={[0, 1.15, 0]} /><Kotak s={[1.15, 0.7, 2.95]} c="#6b91c4" r={0.34} position={[0, 2.3, 0]} /></group>)}
+    {[-6.05, 2.35].map((x) => <group key={x} position={[x, 0, -1.95]}><Kotak s={[0.95, 2, 2.8]} c="#557aad" serat="kain" r={0.2} position={[0, 1.15, 0]} /><Kotak s={[1.15, 0.7, 2.95]} c="#6b91c4" serat="kain" r={0.34} position={[0, 2.3, 0]} /></group>)}
     <group position={[-1.65, 0, 0.35]}>
-      <Kotak s={[1.45, 0.14, 1.2]} c="#bd7a4c" r={0.06} position={[0, 1.1, 0]} />
+      <Kotak s={[1.45, 0.14, 1.2]} c="#bd7a4c" serat="kayu" r={0.06} position={[0, 1.1, 0]} />
       {[-0.55, 0.55].flatMap((x) => [-0.42, 0.42].map((z) => <Tabung key={`${x}${z}`} ra={0.07} rb={0.05} h={1.05} sisi={10} c={KAYU} position={[x, 0.53, z]} />))}
       <Gelas position={[-0.36, 1.17, 0.12]} /><Gelas position={[0.36, 1.17, -0.05]} />
     </group>
     <group position={[PINTU.x, 0, DINDING]}>
-      {[-0.3, PINTU.w + 0.3].map((x) => <Kotak key={x} s={[0.7, PINTU.h + 0.6, 0.6]} c={KAYU} r={0.08} position={[x, PINTU.h / 2 + 0.3, 0]} />)}
-      <Kotak s={[PINTU.w + 1.5, 0.7, 0.66]} c={KAYU} r={0.08} position={[PINTU.w / 2, PINTU.h + 0.3, 0]} />
+      {[-0.3, PINTU.w + 0.3].map((x) => <Kotak key={x} s={[0.7, PINTU.h + 0.6, 0.6]} c={KAYU} serat="kayu" r={0.08} position={[x, PINTU.h / 2 + 0.3, 0]} />)}
+      <Kotak s={[PINTU.w + 1.5, 0.7, 0.66]} c={KAYU} serat="kayu" r={0.08} position={[PINTU.w / 2, PINTU.h + 0.3, 0]} />
       <group position={[PINTU.w, 0, 0.25]} rotation={[0, 1.95, 0]}>
-        <Kotak s={[4.1, 9.2, 0.26]} c="#a34a3a" r={0.06} position={[-2.05, 4.65, 0]} />
-        {[[2.5, 3.2], [6.7, 3.6]].map(([y, h]) => [-1, 1].map((k) => <Kotak key={`${y}${k}`} s={[2.9, h, 0.1]} c="#bb5c48" r={0.05} position={[-2.05, y, k * 0.15]} />))}
+        <Kotak s={[4.1, 9.2, 0.26]} c="#a34a3a" serat="kayu" r={0.06} position={[-2.05, 4.65, 0]} />
+        {[[2.5, 3.2], [6.7, 3.6]].map(([y, h]) => [-1, 1].map((k) => <Kotak key={`${y}${k}`} s={[2.9, h, 0.1]} c="#bb5c48" serat="kayu" r={0.05} position={[-2.05, y, k * 0.15]} />))}
         {[-1, 1].map((k) => <Bola key={k} r={0.2} halus={14} c="#ffcf5a" kasar={0.25} mat={{ metalness: 0.7 }} position={[-3.75, 4.5, k * 0.3]} />)}
       </group>
     </group>

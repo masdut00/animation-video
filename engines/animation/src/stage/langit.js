@@ -65,7 +65,7 @@ export const hembus = (t) => 0.55 * Math.sin(t * 1.7) + 0.3 * Math.sin(t * 2.9 +
 export const GRADE = {
   netral: { jenuh: 1, kontras: 1, kali: [1, 1, 1], tambah: [0, 0, 0] },
   hangat: { jenuh: 1.05, kontras: 1.02, kali: [1.02, 1, 0.965], tambah: [0.008, 0.002, 0] },
-  dingin: { jenuh: 0.88, kontras: 1.04, kali: [0.93, 0.99, 1.06], tambah: [0, 0.006, 0.02] },
+  dingin: { jenuh: 0.93, kontras: 1.04, kali: [0.93, 0.99, 1.06], tambah: [0, 0.006, 0.02] },
   mencekam: { jenuh: 0.78, kontras: 1.1, kali: [0.95, 0.95, 1.05], tambah: [0, 0.004, 0.02] },
   kenangan: { jenuh: 0.42, kontras: 0.92, kali: [1.1, 1.0, 0.82], tambah: [0.05, 0.03, 0.005] },
   senja: { jenuh: 1.08, kontras: 1.03, kali: [1.05, 0.99, 0.94], tambah: [0.01, 0, 0.012] },
