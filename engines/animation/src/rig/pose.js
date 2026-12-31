@@ -84,6 +84,12 @@ export function keRangka(look, p, [x, y]) {
   };
 }
 
+// Kebalikan keRangka
+export function dariRangka(look, p, { x, y }) {
+  const r = (p.miring * Math.PI) / 180, dx = x - p.pinggulX, dy = y + tinggiPinggul(rangka(look), p);
+  return [(dx * Math.cos(r) + dy * Math.sin(r)) / (1 + p.tekan * 0.7), (dy * Math.cos(r) - dx * Math.sin(r)) / (1 - p.tekan)];
+}
+
 // Tangan depan (sisi arah hadap) adalah tangan yang memegang properti.
 export const posisiTangan = (look, p, sisi = p.hadap > 0 ? 'R' : 'L') => keRangka(look, p, p[`tangan${sisi}`]);
 
@@ -271,7 +277,7 @@ function susunGerak(adegan, aksi, { daftar: jalan, pelukan }, karakter) {
     const shot = adegan.findLast((s) => s.dari <= t + EPS), peluk = pelukan.findLast((p) => p.mulai <= t && t < p.selesai);
     if (peluk) return peluk.hadap;
     const j = jalan.findLast((w) => w.mulai <= t);
-    if (j && (t < j.selesai || shot.dari < j.selesai)) return j.hadap;
+    if (j && (t < j.selesai || shot.dari < j.selesai)) return (t >= j.selesai && j.ke.hadap) || j.hadap;
     return shot.pemain.find((p) => p.karakter === karakter).hadap;
   };
   const babak = (t) => {
@@ -337,7 +343,8 @@ function susunInti(timeline, adegan, karakter, look) {
       ...NETRAL, ...EKSPRESI[ekspresi],
       ...(ekspresi === 'takut' && { lihatX: EKSPRESI.takut.lihatX + 0.09 * Math.sin(s * 40) }),
     }));
-    const dasar = { ...tegak, dudukan: pemain.dudukan ?? DUDUKAN, ...GERAKAN.diam.pose(0, ctx), ...muka };
+    const sampai = jalan.some((j) => j.selesai <= s && j.mulai >= shotPada(timeline, s).dari - EPS) ? pemain.posisiBerikut ?? pemain : pemain;
+    const dasar = { ...tegak, dudukan: sampai.dudukan ?? DUDUKAN, ...GERAKAN.diam.pose(0, ctx), ...muka };
     const p = campur(lampau(gerak), s, (g) => {
       const j = GERAKAN[g.id].pindah && jalan.findLast((w) => w.mulai === g.mulai);
       const { kakiL, kakiR, ...atas } = j ? melangkah(j) : GERAKAN[g.id].pose(Math.max(0, s - g.awal), { ...ctx, tiba: s - (jalan.findLast((w) => w.mulai <= g.t)?.selesai ?? s - 9) });

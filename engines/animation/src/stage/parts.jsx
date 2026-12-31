@@ -54,6 +54,15 @@ export const Tabung = ({ ra, rb = ra, h, c, sisi = 20, kasar, mat, serat: nama, 
 export const Cincin = ({ r, tebal, c, kasar, mat, ...p }) =>
   <mesh geometry={sekali(`cincin ${r} ${tebal}`, () => new THREE.TorusGeometry(r, tebal, 10, 28))} material={bahan(c, kasar, mat)} castShadow {...p} />;
 
+// Batang bulat dari titik a ke titik b
+export const Batang = ({ a, b, r = 0.08, c, sisi = 10, ...p }) => {
+  const [m, q, h] = useMemo(() => {
+    const u = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(u), n = d.length();
+    return [u.addScaledVector(d, 0.5), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()), +n.toFixed(3)];
+  }, []);
+  return <Tabung ra={r} h={h} sisi={sisi} c={c} position={m} quaternion={q} {...p} />;
+};
+
 // daftar = [{ p: posisi, r?: rotasi, s?: skala }]
 export const Banyak = ({ daftar, geo, c, kasar, mat }) => {
   const ref = useRef();
@@ -102,7 +111,7 @@ export const LampuHias = ({ a, b, kendur = 1.7, t, nyala, jumlah = 11 }) => {
   );
 };
 
-const Atap = ({ w, d, h, c, c2, dinding }) => {
+export const Atap = ({ w, d, h, c, c2, dinding }) => {
   const run = d / 2 + 0.9, a = Math.atan2(h, run), L = Math.hypot(h, run), W = w + 1.4;
   const g = useMemo(() => {
     const s = new THREE.Shape();
@@ -172,13 +181,13 @@ export const PotTanaman = ({ t, k = 0, s = 1, ...p }) => {
 };
 
 // Dinding depan rumah ada di z = 0, badan rumah ke belakang.
-export const Rumah = memo(({ w, d = 7, h = 11.4, dinding, atap, atap2, nyala, pintu = 0, jendela = [], ha = 3.8, toren, tirai, ...p }) => (
+export const Rumah = memo(({ w, d = 7, h = 11.4, dinding, atap, atap2, nyala, pintu = 0, jendela = [], ha = 3.8, toren, tirai, warnaPintu = [], ...p }) => (
   <group {...p}>
     <Kotak s={[w, h, d]} c={dinding} serat="semen" position={[0, h / 2, -d / 2]} />
     <Kotak s={[w + 0.24, 1.3, d + 0.24]} c="#8f7078" serat="bata" position={[0, 0.65, -d / 2]} />
     <Kotak s={[w + 0.2, 0.32, 0.5]} c="#f3e2c4" position={[0, h - 0.7, 0]} />
     <group position={[0, h - 0.05, -d / 2]}><Atap w={w} d={d} h={ha} c={atap} c2={atap2} dinding={dinding} /></group>
-    {pintu !== null && <Pintu x={pintu} />}
+    {pintu !== null && <Pintu x={pintu} c={warnaPintu[0]} c2={warnaPintu[1]} />}
     {jendela.map((x) => <Jendela key={x} x={x} y={5.8} nyala={nyala} tirai={tirai} />)}
     {toren !== undefined && (
       <group position={[toren, h + ha * 0.55, -d / 2 - 0.4]}>

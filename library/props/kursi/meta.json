@@ -1,0 +1,15 @@
+{
+  "id": "kursi",
+  "keterangan": "Kursi plastik hijau. Bisa diduduki.",
+  "besar": true,
+  "ukuran": {
+    "panjang": 2.3,
+    "lebar": 2.3
+  },
+  "duduk": {
+    "x": 0,
+    "y": 1.4,
+    "z": 1
+  },
+  "putar": 0
+}

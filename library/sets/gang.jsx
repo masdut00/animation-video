@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import {
   Banyak, Bola, Kabel, Kotak, LampuHias, LampuTudung, Pendar, Pohon, PotTanaman, Rumah, Tabung, TiangListrik, acak, berelief, gradasi, sekali,
 } from '../../engines/animation/src/stage/parts.jsx';
+import RUMAH from './rumah.json';
 
 // Gang yang sama untuk gang-malam dan gang-siang; yang berbeda hanya baris di SUASANA.
 export const SUASANA = {
@@ -64,7 +65,7 @@ const paving = () => berelief('paving', 512, 512, (g) => {
   }
 }, [16, 34]);
 
-const Langit = memo(({ suasana }) => {
+export const Langit = memo(({ suasana }) => {
   const s = SUASANA[suasana];
   const bintang = useMemo(() => new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(
     Array.from({ length: 170 }, (_, i) => [(acak(i) - 0.5) * 190, 32 + acak(i + 300) * 80, -118]).flat(), 3)), []);
@@ -96,9 +97,9 @@ const Kampung = memo(({ nyala }) => (
   <group>
     <mesh name="lantai" rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, -20]} receiveShadow><planeGeometry args={[78, 166]} /><meshStandardMaterial {...paving()} roughness={0.8} /></mesh>
     {[-1, 1].map((s) => <Kotak key={s} s={[1.2, 0.36, 92]} c="#b7b0b8" serat="semen" position={[s * 8.5, 0.16, -8]} />)}
-    <Rumah position={[1.2, 0, -26]} w={17} h={11} ha={4.6} dinding="#f3cf9b" atap="#dd6a3f" atap2="#a3432f" nyala={nyala} pintu={0} jendela={[-5.2, 5.2]} />
+    <Rumah position={[1.2, 0, -26]} w={17} h={11} ha={4.6} {...RUMAH['nek-ipah'].luar} nyala={nyala} pintu={0} jendela={[-5.2, 5.2]} />
     <Rumah position={[-9.6, 0, 12]} rotation={[0, Math.PI / 2, 0]} w={12} dinding="#d9a7a0" atap="#8a5a78" atap2="#5d3c56" nyala={nyala} pintu={null} />
-    <Rumah position={[-9.4, 0, -5]} rotation={[0, Math.PI / 2, 0]} w={11} dinding="#7fb3b8" atap="#b9524a" atap2="#7d3338" nyala={nyala} pintu={-2.2} jendela={[2.8]} tirai="#f1d27a" />
+    <Rumah position={[-9.4, 0, -5]} rotation={[0, Math.PI / 2, 0]} w={11} {...RUMAH.keluarga.luar} nyala={nyala} pintu={-2.2} jendela={[2.8]} />
     <Rumah position={[-9.8, 0, -17.4]} rotation={[0, Math.PI / 2, 0]} w={11} h={12.4} dinding="#e79a83" atap="#55789a" atap2="#365370" nyala={nyala} pintu={2.6} jendela={[-2.6]} toren={2.4} tirai="#5a8fb5" />
     <Rumah position={[9.6, 0, 9]} rotation={[0, -Math.PI / 2, 0]} w={12} dinding="#c7b4dc" atap="#5c7f9a" atap2="#3b566d" nyala={nyala} pintu={null} />
     <Rumah position={[9.4, 0, -7.4]} rotation={[0, -Math.PI / 2, 0]} w={12} h={10.6} dinding="#f0b46f" atap="#5a7fa8" atap2="#38567a" nyala={nyala} pintu={-2.6} jendela={[2.8]} toren={-2} tirai="#c95b7c" />

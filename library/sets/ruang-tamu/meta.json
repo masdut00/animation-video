@@ -1,6 +1,6 @@
 {
   "id": "ruang-tamu",
-  "keterangan": "Ruang tamu rumah sederhana: sofa, meja, jendela, foto, dan pintu. Titik kiri menutupi sofa-kiri dan tengah menutupi sofa-kanan, jadi jangan dipakai bersamaan.",
+  "keterangan": "Ruang tamu Nek Ipah: sofa, meja, jendela, foto, dan pintu. Titik kiri menutupi sofa-kiri dan tengah menutupi sofa-kanan, jadi jangan dipakai bersamaan.",
   "suasana": ["siang","malam","mencekam"],
   "luar": false,
   "titik": {

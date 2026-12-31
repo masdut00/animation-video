@@ -124,12 +124,12 @@ export async function renderEpisode({ timeline, mediaDir, out, mutu, onProgress 
 }
 
 // Milidetik tiap frame yang diminta; bundel, browser, dan halaman sudah siap saat diukur.
-export async function ukurFrame({ timeline, frames }) {
+export async function ukurFrame({ timeline, frames, ...lain }) {
   const siap = await siapkan({ ...timeline, bunyi: [], musik: [], baris: [] }, () => {}, () => {});
   const ms = [];
   await renderFrames({
     ...siap, frames, outputDir: null, imageFormat: 'jpeg', concurrency: 1, muted: true, port: await portBebas(),
-    onStart: () => {}, onFrameBuffer: () => {}, onFrameUpdate: (_n, _frame, lama) => ms.push(lama),
+    onStart: () => {}, onFrameBuffer: () => {}, onFrameUpdate: (_n, _frame, lama) => ms.push(lama), ...lain,
   });
   return ms;
 }

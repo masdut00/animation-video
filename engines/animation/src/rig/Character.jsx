@@ -160,8 +160,9 @@ const pilih = (peta, jenis, nama) => {
   return peta[nama];
 };
 
+// `bagian`: penunggang kendaraan digambar dua kali, 'jauh' = kaki di balik kendaraan, 'dekat' = sisanya.
 // Digambar dengan telapak kaki di (0,0). Pose sudah dicerminkan menurut hadap, jadi jangan dibalik lagi.
-export const Character = ({ look, pose: p, skala = 1, mataSaja = false, punggung = false, cahaya, tangan }) => {
+export const Character = ({ look, pose: p, skala = 1, mataSaja = false, punggung = false, cahaya, tangan, bagian }) => {
   const u = useId(), b = rangka(look), w = (hex) => warnai(hex, cahaya);
   const motif = look.warna.motif ?? campur(look.warna.baju, '#ffffff', 0.85);
   const c = Object.fromEntries(Object.entries({ ...look.warna, motif }).map(([k, v]) => [k, w(v)]));
@@ -198,7 +199,8 @@ export const Character = ({ look, pose: p, skala = 1, mataSaja = false, punggung
     };
   });
   const kakiDepan = p.duduk > 0.5 && !rok;
-  const Kaki = kaki.map((k) => (
+  const kakiJauh = p.hadap > 0 ? -1 : 1;
+  const Kaki = kaki.filter((k) => !bagian || (k.s === kakiJauh) === (bagian === 'jauh')).map((k) => (
     <g key={k.s}>
       {[[30, INK, 25], [13, c.celana, 16.5]].map(([tebal, cat, lutut]) => (
         <g key={cat}>
@@ -210,6 +212,7 @@ export const Character = ({ look, pose: p, skala = 1, mataSaja = false, punggung
       <path d="M-18 -4q2 -24 24 -22q28 2 34 22z" transform={`translate(${k.x} ${k.y}) scale(${(k.arah < 0 ? -1 : 1) * Math.max(0.5, Math.abs(k.arah))} 1) rotate(${k.putar} ${k.poros} 0)`} fill={c.sepatu} stroke={INK} strokeWidth="9" />
     </g>
   ));
+  if (bagian === 'jauh') return <g transform={`scale(${skala})`} strokeLinecap="round" strokeLinejoin="round">{Kaki}</g>;
   const siluet = bentuk(b, p);
   const depan = p.hadap > 0 ? 'tanganR' : 'tanganL';
 
@@ -221,7 +224,7 @@ export const Character = ({ look, pose: p, skala = 1, mataSaja = false, punggung
         <radialGradient id={`${u}s`}><stop offset="0" stopColor="#0b1020" stopOpacity=".6" /><stop offset="1" stopColor="#0b1020" stopOpacity="0" /></radialGradient>
         <clipPath id={`${u}c`}><path d={siluet} /></clipPath>
       </defs>
-      <ellipse cx="26" cy="2" rx={150 * b.lebar - p.udara * 0.5} ry={24 - p.udara * 0.08} fill={`url(#${u}s)`} />
+      {!bagian && <ellipse cx="26" cy="2" rx={150 * b.lebar - p.udara * 0.5} ry={24 - p.udara * 0.08} fill={`url(#${u}s)`} />}
       {!kakiDepan && Kaki}
       <g transform={keBadan}>
         <g clipPath={`url(#${u}c)`}>

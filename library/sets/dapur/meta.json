@@ -1,0 +1,22 @@
+{
+  "id": "dapur",
+  "keterangan": "Dapur rumah Nek Ipah: kompor gas, rak piring, kulkas, dan meja makan. Kiri menutupi meja-kiri dan tengah menutupi meja-kanan, jadi jangan dipakai bersamaan.",
+  "suasana": ["siang","malam","mencekam"],
+  "luar": false,
+  "permukaan": {"x":-0.35,"y":2.12,"z":0.1},
+  "titik": {
+    "kiri": {"x":-3.5,"z":1.1,"lapisan":"tengah","menutupi":["meja-kiri"]},
+    "tengah": {"x":0.45,"z":1.1,"lapisan":"tengah","menutupi":["meja-kanan"]},
+    "kanan": {"x":4,"z":0.5,"lapisan":"tengah"},
+    "meja-kiri": {"x":-3.55,"z":-1,"lapisan":"belakang-benda","dudukan":1.4},
+    "meja-kanan": {"x":0.25,"z":-1,"lapisan":"belakang-benda","dudukan":1.4},
+    "balik-pintu": {"x":9.45,"z":-5,"lapisan":"belakang-benda","lewat":{"x":5.5,"z":0.4}}
+  },
+  "barang": {
+    "gelas": {"x":-4.1,"y":2.12,"z":0},
+    "piring": {"x":1.1,"y":2.12,"z":-0.2}
+  },
+  "cuaca": {
+    "jendela": [{"x":-4.6,"y":8.1,"z":-4.2,"lebar":4.4,"tinggi":3.6}]
+  }
+}

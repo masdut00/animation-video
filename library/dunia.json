@@ -1,0 +1,17 @@
+{
+  "tempat": [
+    {"id":"gang-siang","nama":"Gang di depan rumah, siang","latar":"gang-siang","pemilik":"pak-rt","tetangga":["gang-malam","teras-rumah","teras-keluarga","jalan-kampung"],"barangTetap":[]},
+    {"id":"gang-malam","nama":"Gang di depan rumah, malam","latar":"gang-malam","pemilik":"pak-rt","tetangga":["gang-siang","teras-rumah","teras-keluarga","jalan-kampung"],"barangTetap":[]},
+    {"id":"jalan-kampung","nama":"Jalan kampung","latar":"jalan-kampung","pemilik":"pak-rt","tetangga":["gang-siang","gang-malam","teras-rumah","warung","pos-ronda"],"barangTetap":["mobil"]},
+    {"id":"warung","nama":"Warung","latar":"warung","pemilik":"penjual-warung","tetangga":["jalan-kampung","pos-ronda"],"barangTetap":["kursi","uang"]},
+    {"id":"pos-ronda","nama":"Pos ronda","latar":"pos-ronda","pemilik":"hansip","tetangga":["jalan-kampung","warung"],"barangTetap":["senter","kursi"]},
+    {"id":"teras-rumah","nama":"Teras rumah Nek Ipah","latar":"teras-rumah","pemilik":"nek-ipah","tetangga":["gang-siang","gang-malam","jalan-kampung","ruang-tamu","teras-keluarga"],"barangTetap":["sepeda"]},
+    {"id":"ruang-tamu","nama":"Ruang tamu Nek Ipah","latar":"ruang-tamu","pemilik":"nek-ipah","tetangga":["teras-rumah","dapur","kamar-tidur"],"barangTetap":[]},
+    {"id":"dapur","nama":"Dapur Nek Ipah","latar":"dapur","pemilik":"nek-ipah","tetangga":["ruang-tamu","kamar-tidur"],"barangTetap":["gelas","piring"]},
+    {"id":"kamar-tidur","nama":"Kamar Nek Ipah","latar":"kamar-tidur","pemilik":"nek-ipah","tetangga":["ruang-tamu","dapur"],"barangTetap":["foto"]},
+    {"id":"teras-keluarga","nama":"Teras rumah keluarga","latar":"teras-keluarga","pemilik":"bapak","tetangga":["gang-siang","gang-malam","teras-rumah","ruang-tamu-keluarga"],"barangTetap":["motor"]},
+    {"id":"ruang-tamu-keluarga","nama":"Ruang tamu keluarga","latar":"ruang-tamu-keluarga","pemilik":"bapak","tetangga":["teras-keluarga","dapur-keluarga","kamar-keluarga"],"barangTetap":["gelas"]},
+    {"id":"dapur-keluarga","nama":"Dapur dan ruang makan keluarga","latar":"dapur-keluarga","pemilik":"bapak","tetangga":["ruang-tamu-keluarga","kamar-keluarga"],"barangTetap":["gelas","piring"]},
+    {"id":"kamar-keluarga","nama":"Kamar anak-anak","latar":"kamar-keluarga","pemilik":"bapak","tetangga":["ruang-tamu-keluarga","dapur-keluarga"],"barangTetap":["tas"]}
+  ]
+}

@@ -1,5 +1,6 @@
 import { TRANSISI } from '../../engines/animation/src/musik.js';
 import { CUACA, jadwalPetir } from '../../engines/animation/src/stage/langit.js';
+import { susunBenda, tempatTokoh } from './benda.mjs';
 import { normalKata } from './storyboard.mjs';
 
 const FPS = 30;
@@ -116,10 +117,8 @@ export function buildTimeline(storyboard, suara, catalog, gaya) {
   for (const adegan of storyboard.adegan) {
     const idLatar = adegan.latar ?? storyboard.latar_default;
     const latar = catalog.latar.get(idLatar);
-    const tempat = (posisi) => {
-      const { x, z, lapisan, lewat } = latar.titik[posisi];
-      return { posisi, x, z, lapisan, ...(lewat && { lewat }) };
-    };
+    const benda = susunBenda(adegan.benda ?? [], idLatar, catalog);
+    const tempat = (posisi) => tempatTokoh(posisi, latar, benda, catalog.properti);
     const posisi = new Map(adegan.pemain.map((p) => [p.karakter, tempat(p.posisi)]));
     const mulaiAdegan = t;
     const cuaca = adegan.cuaca ?? 'cerah', kilat = [], redam = latar.luar === false ? DALAM : 1;
@@ -149,7 +148,7 @@ export function buildTimeline(storyboard, suara, catalog, gaya) {
           ...(a.gerakan && { gerakan: a.gerakan }),
           ...(a.ekspresi && { ekspresi: a.ekspresi }),
           ...(a.properti && { properti: a.properti }),
-          ...(tujuan && { ke: { x: tujuan.x, z: tujuan.z, ...(tujuan.lewat && { lewat: tujuan.lewat }) } }),
+          ...(tujuan && { ke: { x: tujuan.x, z: tujuan.z, ...(tujuan.lewat && { lewat: tujuan.lewat }), ...(tujuan.hadap && { hadap: tujuan.hadap }) } }),
         });
       }
 
@@ -187,10 +186,11 @@ export function buildTimeline(storyboard, suara, catalog, gaya) {
         pembicara: dialog?.karakter ?? null,
         pemain: semua.map((p, i) => ({
           ...p,
-          hadap: arahHadap(p, i, semua),
+          hadap: p.hadap ?? arahHadap(p, i, semua),
           ...(pindah.has(p.karakter) && { posisiBerikut: pindah.get(p.karakter) }),
         })),
         efek: [...(shot.efek ?? [])],
+        ...(benda.length && { benda }),
       });
       for (const [karakter, tujuan] of pindah) posisi.set(karakter, tujuan);
 

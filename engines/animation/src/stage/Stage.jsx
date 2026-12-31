@@ -8,11 +8,11 @@ import PROPERTI from '../../../../library/props/index.js';
 import { ease, lerp } from '../motion.js';
 import { Character, warnai } from '../rig/Character.jsx';
 import { keRangka, rangka } from '../rig/pose.js';
-import { BerkasJendela, WarnaAkhir } from './akhir.jsx';
+import { BerkasJendela, Penyegar, WarnaAkhir } from './akhir.jsx';
 import { Basahi, PantulanTokoh, TanahBasah } from './basah.jsx';
-import { FOV, LAYAR, aturTempat, letak, project, tempatBenda } from './camera.js';
+import { FOV, LAYAR, aturTempat, kendarai, letak, project, tempatBenda } from './camera.js';
 import { CahayaKilat, DaunTerbang, Hujan, HujanDepan, HujanJendela, Mendung, Redup, Sambaran, TetesAtap, TokohBasah, basahkan, campurWarna, warnaAwan } from './cuaca.jsx';
-import { CUACA, petirPada, pilihGrade } from './langit.js';
+import { CUACA, petirPada, pilihGrade, teduh } from './langit.js';
 import { Angin } from './parts.jsx';
 
 const W = 1080, H = 1920;
@@ -101,6 +101,14 @@ const Jari = ({ cam, p, cahaya }) => (
   </Svg>
 );
 
+// apakah benda b yang ditaruh bisa berada di depan tokoh yang ada di salah satu tempat itu
+const menghalangi = (b, tempat) => {
+  if (!b.ukuran) return false;
+  const [s, c] = [Math.sin(b.putar), Math.cos(b.putar)].map(Math.abs), { panjang, lebar } = b.ukuran;
+  const rx = (c * panjang + s * lebar) / 2 + 1.9, xs = tempat.map((p) => p.x);
+  return Math.min(...xs) < b.x + rx && Math.max(...xs) > b.x - rx && tempat.some((p) => p.z < b.z + (s * panjang + c * lebar) / 2);
+};
+
 const getar = (cam, s) => {
   const a = (4 + 15 * Math.exp(-s * 2.2)) / cam.zoom;
   return { ...cam, x: cam.x + a * Math.sin(s * 71), y: cam.y + a * Math.cos(s * 83) };
@@ -154,16 +162,21 @@ export const Stage = ({ shot, cam: kamera, t, pemain: asli }) => {
   const berkabut = ada('kabut') || (cuaca.kabut && luar), gelap = ada('gelap') ? redup(s) : 0;
   const udara = berkabut ? [tebal, 9, 75] : luar && mendung ? [campurWarna(kabut[0], awan, mendung), lerp(kabut[1], 16, mendung), lerp(kabut[2], 105, mendung)] : kabut;
 
-  const semua = aturTempat(shot, asli, PROPERTI[shot.sasaran]?.GENGGAM);
+  const jejak = (p) => { const q = shot.pemain.find((r) => r.karakter === p.karakter); return [q, q.posisiBerikut, p.pose].filter(Boolean); };
+  // barang yang sedang dipegang tidak ada lagi di tempatnya
+  const ditaruh = (shot.benda ?? []).filter((b) => !asli.some((p) => p.properti === b.properti));
+  const semua = aturTempat(shot, asli, PROPERTI[shot.sasaran]?.GENGGAM).map((p) => {
+    const b = !p.punggung && p.pose.duduk > 0.5 && ditaruh.find((q) => q.posisi && jejak(p).some((r) => r.posisi === q.posisi && Math.hypot(r.x - p.pose.x, r.z - p.pose.z) < 0.01));
+    const { pegangan, pijakan } = b ? ambil(PROPERTI, 'Properti', b.properti).meta : {};
+    return pegangan ? { ...p, kendaraan: b, pose: kendarai(cam, p, b, pegangan, pijakan) } : p;
+  });
   const benda = shot.kamera === 'detail' && { ...tempatBenda(shot, semua, meta), ...ambil(PROPERTI, 'Properti', shot.sasaran) };
   // pada kamera detail hanya pemegang bendanya yang perlu digambar
   const pemain = (benda ? semua.filter((p) => benda.dipegang && p.properti === shot.sasaran) : semua).toSorted((a, b) => a.pose.z - b.pose.z);
   // termasuk yang sedang berjalan ke atau dari balik benda; diputuskan per shot, supaya kanvas tidak muncul di tengah gambar
-  const tertutup = pemain.filter((p) => {
-    const q = shot.pemain.find((r) => r.karakter === p.karakter);
-    return Depan && !benda && !p.punggung && [q, q.posisiBerikut, p.pose].some((r) => r?.lapisan === 'belakang-benda');
-  });
+  const tertutup = pemain.filter((p) => Depan && !benda && !p.punggung && jejak(p).some((r) => r.lapisan === 'belakang-benda'));
   const terbuka = pemain.filter((p) => !tertutup.includes(p));
+  const terhalang = (p) => !benda && !p.punggung && ditaruh.some((b) => menghalangi(b, jejak(p)));
   const buram = ['dekat', 'sangat-dekat', 'bahu'].includes(shot.kamera) || benda?.dipegang ? 4 : 0;
 
   const suasana3D = (
@@ -178,38 +191,50 @@ export const Stage = ({ shot, cam: kamera, t, pemain: asli }) => {
   // hujan dibagi menurut jarak: di belakang semua tokoh, di antara tokoh, dan di depan
   const zTokoh = benda ? [benda.z] : pemain.filter((p) => !p.punggung).map((p) => p.pose.z), hujanLuar = luar && cuaca.hujan > 0;
   const [zJauh, zDekat] = zTokoh.length ? [Math.min(...zTokoh), Math.max(...zTokoh)] : [0, 0];
-  const tirai = (z, jumlah, benih, tanah) => hujanLuar && <Lapis key={`hujan ${benih}`} {...lapisan}><HujanDepan cam={cam} t={t} cuaca={cuaca} z={z} warna={air} jumlah={jumlah} benih={benih} tanah={tanah} /></Lapis>;
+  const tirai = (z, jumlah, benih, tanah) => hujanLuar && <Lapis key={`hujan ${benih}`} {...lapisan}><HujanDepan cam={cam} t={t} cuaca={cuaca} atap={atap} z={z} warna={air} jumlah={jumlah} benih={benih} tanah={tanah} /></Lapis>;
 
   const lapisan = { warna: udara[0], gelap }, latar = { ...lapisan, kabut: berkabut ? KABUT_LATAR : 0 };
   // makin jauh di belakang makin tenggelam dalam kabut; dihitung dari z, supaya sama di setiap shot
   const jauh = (p) => (berkabut ? 0.12 + 0.5 * (1 - Math.exp(-0.3 * Math.max(0, 0.5 - p.pose.z))) : 0);
   const gambarTokoh = (p, lain) => <Character look={basahkan(p.look, basah)} pose={p.pose} cahaya={cahaya} {...lain} />;
-  const tokoh = (p, i) => {
+  const tokoh = (p, i, bagian) => {
+    // tempat aslinya, karena kamera bahu memindahkan orang ke dekat kamera
+    const { x, z } = asli.find((q) => q.karakter === p.karakter).pose, kehujanan = hujanLuar && !teduh(atap, x, z);
     const q = project(cam, p.pose.x, p.pose.z), Tangan = !benda && p.properti && ambil(PROPERTI, 'Properti', p.properti).Tangan;
     const gambar = (lain) => (
       <Svg style={p.punggung ? { filter: 'blur(3px) brightness(.72)' } : undefined}>
+        <Penyegar />
         <g transform={`translate(${q.x} ${q.y}) scale(${q.s})`}>
-          {gambarTokoh(p, lain)}
-          {hujanLuar && !lain.mataSaja && <TokohBasah kepala={Object.values(keRangka(p.look, p.pose, [0, rangka(p.look).kepalaY]))} lebar={158 * rangka(p.look).kepala} t={t} benih={300 + 50 * i} hujan={cuaca.hujan} warna={air} />}
+          {gambarTokoh(p, { bagian, ...lain })}
+          {kehujanan && !lain.mataSaja && bagian !== 'jauh' && <TokohBasah kepala={Object.values(keRangka(p.look, p.pose, [0, rangka(p.look).kepalaY]))} lebar={158 * rangka(p.look).kepala} t={t} benih={300 + 50 * i} hujan={cuaca.hujan} warna={air} />}
         </g>
       </Svg>
     );
     return (
-      <React.Fragment key={p.karakter}>
-        <Lapis {...lapisan} kabut={jauh(p)}>{gambar({ punggung: p.punggung, tangan: Tangan && <Tangan cat={(hex) => warnai(hex, cahaya)} /> })}</Lapis>
-        {gelap > 0.9 && !p.punggung && gambar({ mataSaja: true })}
+      <React.Fragment key={bagian}>
+        <Lapis {...lapisan} kabut={jauh(p)}>{gambar({ punggung: p.punggung, tangan: Tangan && <Tangan cat={(hex) => warnai(hex, cahaya)} pose={p.pose} /> })}</Lapis>
+        {gelap > 0.9 && !p.punggung && bagian !== 'jauh' && gambar({ mataSaja: true })}
       </React.Fragment>
     );
   };
-  const depan = (id, z) => (
+  const gambarBarang = (b) => {
+    const { Benda } = ambil(PROPERTI, 'Properti', b.properti);
+    return <group key={b.properti} position={[b.x, b.y, b.z]} rotation={[b.miring ?? 0, b.putar, 0]}><Benda t={t} /></group>;
+  };
+  const barang = ditaruh.map(gambarBarang);
+  // `hanya` = kendaraan yang sedang dinaiki, utuh di antara kaki jauh dan badan penunggangnya
+  const depan = (id, z, Latar = Depan, hanya) => (
     <Lapis key={`${shot.latar} ${id}`} {...latar}>
       <Kanvas {...umum}>
         {suasana3D}
-        {z !== undefined && <mesh geometry={BIDANG} material={KEDALAMAN} position={[0, 0, z]} renderOrder={-1} />}
-        <Depan t={t} suasana={shot.suasana} />
+        {z !== undefined && !hanya && <mesh geometry={BIDANG} material={KEDALAMAN} position={[0, 0, z]} renderOrder={-1} />}
+        {Latar && !hanya && <Latar t={t} suasana={shot.suasana} />}
+        {hanya ? gambarBarang(hanya) : barang}
       </Kanvas>
     </Lapis>
   );
+
+  const penunggang = (p, i, Latar) => <>{tokoh(p, i, 'jauh')}{depan(p.karakter, p.pose.z, Latar, p.kendaraan)}{tokoh(p, i, 'dekat')}</>;
 
   const Benda = benda?.Benda, berkas = BERKAS[shot.suasana] ?? BERKAS_MALAM;
   const bendanya = benda && (
@@ -228,11 +253,12 @@ export const Stage = ({ shot, cam: kamera, t, pemain: asli }) => {
             {suasana3D}
             <Belakang t={t} suasana={shot.suasana} />
             {pemain.map((p) => <TubuhBayangan key={p.karakter} {...p} />)}
-            {benda && !benda.dipegang && bendanya}
+            {barang}
+            {benda && !benda.dipegang && !ditaruh.some((q) => q.properti === shot.sasaran) && bendanya}
             {luar && (berkabut || mendung > 0) && <Mendung warna={berkabut ? tebal : campurWarna(tebal, awan, 0.55 + 0.45 * mendung)} kabut={berkabut} kilat={kilat} t={t} />}
             {luar && kilat > 0 && <Sambaran benih={daftarKilat.findLast((k) => k <= t)} terang={kilat} />}
             {basah > 0 && <TanahBasah t={t} cuaca={cuaca} kilat={kilat} langit={awan} kilau={air} genangan={genangan} onKering={() => setKering(shot.latar)} />}
-            {hujanLuar && <Hujan cam={cam} t={t} cuaca={cuaca} z={[zJauh - 30, zJauh - 0.4]} warna={air} />}
+            {hujanLuar && <Hujan cam={cam} t={t} cuaca={cuaca} atap={atap} z={[zJauh - 30, zJauh - 0.4]} warna={air} />}
             {hujanLuar && <TetesAtap atap={atap} t={t} cuaca={cuaca} warna={air} />}
             {luar && cuaca.angin === 1 && <DaunTerbang cam={cam} t={t} />}
             {!luar && jendela.map((j, i) => (
@@ -247,10 +273,10 @@ export const Stage = ({ shot, cam: kamera, t, pemain: asli }) => {
           <Lapis key={`pantul ${p.karakter}`} {...lapisan} kabut={jauh(p)}><PantulanTokoh cam={cam} x={p.pose.x} z={p.pose.z} basah={basah} genangan={genangan}>{gambarTokoh(p)}</PantulanTokoh></Lapis>
         ))}
         {tertutup.length > 0 && depan('semua')}
-        {tertutup.map((p) => <React.Fragment key={p.karakter}>{tokoh(p, 9)}{depan(p.karakter, p.pose.z)}</React.Fragment>)}
+        {tertutup.map((p) => <React.Fragment key={p.karakter}>{p.kendaraan ? penunggang(p, 9, Depan) : <>{tokoh(p, 9)}{depan(p.karakter, p.pose.z)}</>}</React.Fragment>)}
         {terbuka.map((p, i) => {
           const celah = (terbuka[i + 1]?.pose.z ?? p.pose.z) - p.pose.z;
-          return <React.Fragment key={p.karakter}>{tokoh(p, i)}{celah > 0.6 && tirai([p.pose.z + 0.2, p.pose.z + celah - 0.2], 14 * celah, 700 + 90 * i)}</React.Fragment>;
+          return <React.Fragment key={p.karakter}>{p.kendaraan ? penunggang(p, i, null) : <>{tokoh(p, i)}{terhalang(p) && depan(p.karakter, p.pose.z, null)}</>}{celah > 0.6 && tirai([p.pose.z + 0.2, p.pose.z + celah - 0.2], 14 * celah, 700 + 90 * i)}</React.Fragment>;
         })}
         {benda?.dipegang && (
           <Lapis key="benda" {...lapisan} kabut={jauh(pemain[0])}>

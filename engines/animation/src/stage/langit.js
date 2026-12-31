@@ -52,6 +52,10 @@ export function percikan(i, t) {
   const s = t / (0.3 + 0.25 * acak(i, 6)) + acak(i, 7), n = Math.floor(s);
   return { u: acak(i, n, 8), w: acak(i, n, 9), umur: s - n, k: acak(i, n, 10) };
 }
+// Apakah titik itu di bawah salah satu atap; atap = [{ x1, x2, y, z }], z = tepi depannya. Di belakang rumah tetap hujan.
+const DALAM_ATAP = 10;
+export const teduh = (atap = [], x, z, y = 0) => atap.some((a) => x >= a.x1 && x <= a.x2 && z <= a.z && z > a.z - DALAM_ATAP && y < a.y);
+
 // Tetes dari tepi atap: menggantung sebentar, lalu jatuh dipercepat. y = 1 di atap, 0 di tanah.
 export function tetesAtap(i, t, basah) {
   const s = t / ((0.9 + 0.8 * acak(i, 11)) / (0.4 + basah)) + acak(i, 12), f = s - Math.floor(s);

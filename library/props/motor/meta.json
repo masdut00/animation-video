@@ -1,0 +1,27 @@
+{
+  "id": "motor",
+  "keterangan": "Motor bebek merah milik keluarga. Bisa diduduki.",
+  "besar": true,
+  "ukuran": {
+    "panjang": 5.8,
+    "lebar": 2.4
+  },
+  "duduk": {
+    "x": -0.55,
+    "y": 2.3,
+    "z": 0
+  },
+  "putar": -0.4,
+  "menyamping": true,
+  "pegangan": [[0.9,3.3,0.95],[0.9,3.3,-0.95]],
+  "pijakan": [[0.1,0.67,0.6],[0.1,0.67,-0.6]],
+  "latar": [
+    "gang-siang",
+    "gang-malam",
+    "jalan-kampung",
+    "warung",
+    "pos-ronda",
+    "teras-rumah",
+    "teras-keluarga"
+  ]
+}
