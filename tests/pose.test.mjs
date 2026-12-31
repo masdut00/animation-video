@@ -207,29 +207,32 @@ test('duduk bertahan melewati gerakan lain sampai jalan atau adegan baru', () =>
   assert.equal(duduk(8), 0);
 });
 
-test('duduk di tengah jalan menunggu sampai tiba, gerakan sesudahnya ikut menunggu', () => {
-  const [look] = looks;
-  const jalan = { t: 0.5, gerakan: 'jalan', ke: { x: 3, z: 0.3 } };
-  const duduk = { t: 1, gerakan: 'duduk' };
-  const tl = adegan(look.id, [jalan, duduk, { t: 1.2, gerakan: 'menunjuk' }]);
-  const hanyaJalan = adegan(look.id, [jalan]);
-  let lalu = poseAt(tl, look.id, 0, look);
-  let tiba;
-  for (let i = 1; i < 150; i++) {
-    const p = poseAt(tl, look.id, i * F, look);
-    periksaHalus(lalu, p, look, 'jalan lalu duduk');
-    if (p.x !== lalu.x) {
-      assert.equal(lalu.duduk, 0, `meluncur sambil duduk pada t=${lalu.t.toFixed(2)}`);
-      assert.deepEqual(lalu.tanganR, poseAt(hanyaJalan, look.id, lalu.t, look).tanganR);
-      tiba = p.t;
+test('duduk di tengah jalan menunggu sampai tiba, gerakan lain tetap pada waktunya', () => {
+  const jalan = (t, x) => ({ t, gerakan: 'jalan', ke: { x, z: 0.3 } });
+  const duduk = (t) => ({ t, gerakan: 'duduk' });
+  const menunjuk = (t) => ({ t, gerakan: 'menunjuk' });
+  const kasus = [
+    { nama: 'gerakan saat berjalan', aksi: [jalan(0.5, 3), duduk(1), menunjuk(1.2)], tunjuk: 1.8, dudukPada: 4 },
+    { nama: 'jalan baru membatalkan duduk', aksi: [jalan(0.5, 6), duduk(1), menunjuk(1.2), jalan(2.5, -3)], tunjuk: 1.8 },
+    { nama: 'tiba setelah adegan habis', aksi: [jalan(6.5, 7.6), duduk(7), menunjuk(7.1)], tunjuk: 7.7 },
+    { nama: 'dua gerakan sesudah duduk', aksi: [jalan(0.5, 6), duduk(1), menunjuk(1.2), { t: 2, gerakan: 'bersandar' }], tunjuk: 1.8, dudukPada: 5.5 },
+  ];
+  for (const look of looks) for (const { nama, aksi, tunjuk, dudukPada } of kasus) {
+    const di = (t) => poseAt(adegan(look.id, aksi), look.id, t, look);
+    const ket = `${look.id}: ${nama}`;
+    assert.ok(di(tunjuk).tunjuk > 0.9, `${ket}: menunjuk tidak terlihat`);
+    let lalu = di(0);
+    for (let i = 1; i < 240; i++) {
+      const p = di(i * F);
+      periksaHalus(lalu, p, look, ket);
+      if (p.x !== lalu.x || !dudukPada) assert.equal(lalu.duduk, 0, `${ket}: duduk sebelum tiba pada t=${lalu.t.toFixed(2)}`);
+      lalu = p;
     }
-    lalu = p;
+    if (dudukPada) assert.ok(di(dudukPada).duduk > 0.95, `${ket}: tidak duduk setelah tiba`);
   }
-  const sesudah = poseAt(tl, look.id, tiba + 0.7, look);
-  assert.ok(sesudah.x === 3 && sesudah.duduk > 0.95 && sesudah.tunjuk > 0.9);
-
-  const batal = adegan(look.id, [jalan, duduk, { t: 1.5, gerakan: 'jalan', ke: { x: -3, z: 0.3 } }]);
-  for (let t = 0; t < 7; t += F) assert.equal(poseAt(batal, look.id, t, look).duduk, 0);
+  const [look] = looks;
+  const akhir = (aksi) => poseAt(adegan(look.id, aksi), look.id, 7, look);
+  assert.deepEqual(akhir(kasus[3].aksi).tanganL, akhir([duduk(0), { t: 2, gerakan: 'bersandar' }]).tanganL, 'bersandar bertahan setelah duduk');
 });
 
 test('jalan tanpa jarak di awal adegan kembali diam', () => {

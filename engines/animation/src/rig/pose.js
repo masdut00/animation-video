@@ -119,7 +119,7 @@ function susunJalan(adegan, aksi, awal) {
     const tujuan = shot.pemain.find((p) => p.karakter === a.karakter)?.posisiBerikut;
     const lama = Math.max(Math.min(jarak / 2.2 + 0.25, shot.sampai - a.t), jarak / 5 + 0.25, 0.5);
     // langkah kaki jalan yang digantikan memudar selagi jalan baru mulai
-    if (daftar.length) daftar.at(-1).padam = Math.min(daftar.at(-1).selesai, a.t + 0.2);
+    if (daftar.length) daftar.at(-1).padam = Math.min(daftar.at(-1).selesai, a.t + 0.3);
     daftar.push({
       mulai: a.t, selesai: a.t + lama, padam: a.t + lama, lama, dari, jarak,
       ke: { ...a.ke, lapisan: tujuan?.lapisan ?? dari.lapisan },
@@ -153,24 +153,25 @@ function tempatPada(jalan, awal, t) {
 
 function susunGerak(adegan, aksi, jalan, karakter) {
   const mulai = adegan[0].dari;
-  const gerak = [{ t: mulai, id: 'diam', duduk: false }];
-  let duduk = false, langkah, tunggu = mulai;
+  // id null = istirahat: diam saat berdiri, tangan di pangkuan saat duduk
+  const gerak = [{ t: mulai, id: null }];
+  const postur = [];
+  let langkah;
   for (const { t: saat, gerakan: id } of aksi) {
     if (!id) continue;
     const g = GERAKAN[id];
     if (!g) throw new Error(`Gerakan "${id}" tidak ada di library/gestures.`);
-    if (id === 'duduk' || id === 'jalan') duduk = id === 'duduk';
+    // hanya duduk yang menunggu sampai tiba; jalan baru membatalkan duduk yang masih menunggu
+    const t = id === 'duduk' ? Math.max(saat, langkah?.selesai ?? saat) : saat;
     if (id === 'jalan') {
-      langkah = jalan.findLast((j) => j.mulai === saat) ?? langkah;
-      tunggu = mulai;
+      langkah = jalan.findLast((j) => j.mulai === t) ?? langkah;
+      while (postur.at(-1)?.t > t) postur.pop();
     }
-    // duduk menunggu sampai tiba, dan gerakan sesudahnya tidak mendahului duduk
-    if (id === 'duduk') tunggu = langkah?.selesai ?? mulai;
-    const t = Math.max(saat, tunggu);
+    if (id === 'duduk' || id === 'jalan') postur.push({ t, duduk: id === 'duduk' });
     while (gerak.length && (gerak.at(-1).t > t || (gerak.at(-1).t === t && t === mulai && g.durasi === null && id !== 'jalan'))) gerak.pop();
-    gerak.push({ t, id, duduk });
+    gerak.push({ t, id: id === 'duduk' ? null : id });
     const selesai = id === 'jalan' ? jalan.findLast((j) => j.mulai === t)?.selesai ?? t : g.durasi && t + g.durasi;
-    if (selesai != null) gerak.push({ t: selesai, id: duduk ? 'duduk' : 'diam', duduk });
+    if (selesai != null) gerak.push({ t: selesai, id: null });
   }
 
   const hadapPada = (t) => {
@@ -179,12 +180,13 @@ function susunGerak(adegan, aksi, jalan, karakter) {
     if (j && (t < j.selesai || shot.dari < j.selesai)) return j.hadap;
     return shot.pemain.find((p) => p.karakter === karakter).hadap;
   };
-  const waktu = [...new Set([...gerak, ...adegan.map((s) => ({ t: s.dari })), ...jalan.flatMap((j) => [{ t: j.mulai }, { t: j.selesai }])].map((s) => s.t))];
+  const babak = (g, t, duduk = false) => ({ id: g.id ?? (duduk ? 'duduk' : 'diam'), t, mulai: g.t, duduk, hadap: hadapPada(t) });
+  const waktu = [...new Set([...gerak, ...postur, ...adegan.map((s) => ({ t: s.dari })), ...jalan.flatMap((j) => [{ t: j.mulai }, { t: j.selesai }])].map((s) => s.t))];
   // keadaan pembuka selalu ikut, supaya gerakan sekali pakai di frame pertama tetap berangkat dari diam
-  return [{ ...gerak[0], mulai, hadap: hadapPada(mulai) }, ...waktu.sort((a, b) => a - b).map((t) => {
-    const g = gerak.findLast((s) => s.t <= t);
-    return { ...g, t, mulai: g.t, hadap: hadapPada(t) };
-  })];
+  return [
+    babak(gerak[0], mulai, postur.find((p) => p.t === mulai)?.duduk),
+    ...waktu.sort((a, b) => a - b).map((t) => babak(gerak.findLast((s) => s.t <= t), t, postur.findLast((p) => p.t <= t)?.duduk)),
+  ];
 }
 
 const barisPada = (baris, t) => baris.find((b) => t >= b.dari && t <= b.sampai);
@@ -246,7 +248,7 @@ export function poseAt(timeline, karakter, t, look) {
     });
 
     for (const j of jalan) {
-      const laju = ease((s - j.mulai) / 0.2) * ease((j.padam - s) / 0.2);
+      const laju = ease((s - j.mulai) / 0.3) * ease((j.padam - s) / 0.2);
       if (!laju) continue;
       const { kakiL, kakiR } = melangkah(j);
       const langkah = j.hadap < 0 ? cermin({ kakiL, kakiR }) : { kakiL, kakiR };
