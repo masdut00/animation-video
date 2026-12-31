@@ -95,6 +95,7 @@ def main() -> int:
         model_id=inspection.selected_model,
         # dibaca server MCP: baris yang sudah jadi disimpan walau baris berikutnya gagal
         on_result=lambda res: print(f"@@SELESAI {res.turn_id}", flush=True),
+        short_names=bool(args.output_dir),
     )
 
     qc = AudioQualityChecker(config.get("quality_control", {}))

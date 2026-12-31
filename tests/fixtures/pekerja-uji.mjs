@@ -1,5 +1,6 @@
 // Pekerja tiruan: suara buatan sendiri, render palsu. File `lambat` di folder cerita membuat render menunggu,
 // file `kuota` berisi jumlah baris suara yang masih bisa dibuat.
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { setTimeout as jeda } from 'node:timers/promises';
@@ -12,12 +13,14 @@ process.stdout.write('Downloading Chrome Headless Shell - 10 Mb/100 Mb\n');
 
 const cerita = process.env.STUDIO_CERITA, opsi = (args, nama) => args[args.indexOf(nama) + 1];
 const jalankan = async (args, { onLine }) => {
-  const { scene_id, dialogues } = JSON.parse(readFileSync(opsi(args, '--input'), 'utf8'));
+  const { dialogues } = JSON.parse(readFileSync(opsi(args, '--input'), 'utf8'));
   for (const d of dialogues) {
     const kuota = join(cerita, 'kuota'), sisa = existsSync(kuota) ? Number(readFileSync(kuota, 'utf8')) : Infinity;
     if (sisa <= 0) return { kode: 1, galat: 'ApiError: quota_exceeded' };
     if (sisa < Infinity) writeFileSync(kuota, String(sisa - 1));
-    tulisWav(join(opsi(args, '--output-dir'), `${scene_id}_${d.turn_id}_${d.character_id}.wav`), new Float64Array(Math.round(24000 * d.text.length / 13)).fill(0.2), 24000);
+    const dasar = join(opsi(args, '--output-dir'), `${d.turn_id}_${d.character_id}`);
+    tulisWav(`${dasar}.wav`, new Float64Array(Math.round(24000 * d.text.length / 13)).fill(0.2), 24000);
+    writeFileSync(`${dasar}.meta.json`, JSON.stringify({ catatan: d.catatan, audio_sha256: createHash('sha256').update(readFileSync(`${dasar}.wav`)).digest('hex') }));
     onLine(`@@SELESAI ${d.turn_id}`);
   }
   return { kode: 0, galat: '' };

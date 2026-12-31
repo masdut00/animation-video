@@ -9,7 +9,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { setTimeout as jeda } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { bundle } from '@remotion/bundler';
-import { ensureBrowser, makeCancelSignal, renderMedia, renderStill as gambarDiam, selectComposition } from '@remotion/renderer';
+import { ensureBrowser, makeCancelSignal, renderFrames, renderMedia, renderStill as gambarDiam, selectComposition } from '@remotion/renderer';
 import { tulisRegistri } from '../../library/registri.mjs';
 import { readWav } from './wav.mjs';
 
@@ -141,6 +141,17 @@ export async function renderEpisode({ timeline, mediaDir, out, mutu, onProgress 
   }
   onProgress(1);
   return { file: tujuan, detik: timeline.frames / timeline.fps };
+}
+
+// Milidetik tiap frame yang diminta; bundel, browser, dan halaman sudah siap saat diukur.
+export async function ukurFrame({ timeline, frames }) {
+  const siap = await siapkan({ ...timeline, bunyi: [], musik: [], baris: [] }, () => {}, () => {});
+  const ms = [];
+  await renderFrames({
+    ...siap, frames, outputDir: null, imageFormat: 'jpeg', concurrency: 1, muted: true, port: await portBebas(),
+    onStart: () => {}, onFrameBuffer: () => {}, onFrameUpdate: (_n, _frame, lama) => ms.push(lama),
+  });
+  return ms;
 }
 
 // Gambar satu saat, JPEG bila `out` berakhiran .jpg dan PNG untuk lainnya. Tidak memutar suara, jadi file di mediaDir boleh belum ada.

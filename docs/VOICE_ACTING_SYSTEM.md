@@ -1,38 +1,35 @@
-# Voice Acting System — Architecture & Overview
+# Sistem Suara
 
-The **AI Animation Studio Voice Acting System** (`engines/audio/voice_engine/`) transforms structured Indonesian dialogue scripts into expressive, character-consistent cartoon performances.
+Semua suara dibuat dengan **ElevenLabs**, model **`eleven_v4`**. Mesinnya ada di `engines/audio/voice_engine/`.
 
-## 1. Architecture & Component Responsibilities
+## Aturan
 
-| Component | Module | Responsibility |
-| :--- | :--- | :--- |
-| **Character Registry** | `character_registry.py` | Auto-discovers JSON character profiles, validates against `character_profile.schema.json`, rejects duplicate IDs. |
-| **Emotion Controller** | `emotion_controller.py` | Validates 16 supported emotions, 15 delivery styles, and intensity `[0.0, 1.0]`. |
-| **Pronunciation Manager** | `pronunciation_manager.py` | Builds Indonesian conversational pronunciation and word-emphasis guidance without altering dialogue text. |
-| **Voice Director** | `voice_director.py` | Combines character identity, emotion, delivery, context, and pauses into provider-specific acting directions. |
-| **Voice Consistency** | `voice_consistency.py` | Computes deterministic SHA-256 voice identity fingerprints and per-turn cache keys. |
-| **Dialogue Manager** | `dialogue_manager.py` | Validates dialogue JSON, preserves turn order, manages caching, and generates one WAV + `.meta.json` per turn. |
-| **Provider Factory** | `provider_factory.py` | Instantiates `gemini` (primary) or `elevenlabs` (optional comparison) without automatic paid fallback. |
-| **Gemini Provider** | `providers/gemini_provider.py` | Official `google-genai` SDK integration with `FREE_TIER_ONLY` guardrails and WAV wrapping. |
-| **ElevenLabs Provider** | `providers/elevenlabs_provider.py` | Optional `elevenlabs` SDK integration supporting `eleven_v3` audio tags when explicitly requested. |
-| **Audio Quality Control** | `audio_quality.py` | Validates WAV existence, decoding, duration, sample rate, peak level, clipping, and silence. |
-| **Audio Mixer & Exporter** | `audio_mixer.py`, `audio_exporter.py` | Concatenates dialogue turns with pauses, normalizes loudness, mixes BGM/SFX (via FFmpeg), and exports WAV/MP3. |
-| **Config & Usage Guard** | `config_manager.py` | Loads `config/voice_config.yaml` + `.env` and enforces `max_requests_per_session` in `config/usage_limits.json`. |
+- **Satu tokoh, satu suara.** Suara dikunci per cerita. Mengganti suara yang sudah terdengar perlu persetujuan pemilik.
+- Teks dialog tidak pernah diubah. Emosi dan gaya disampaikan lewat tanda suara (tag) di depan kalimat.
+- Maksimal 10 permintaan suara per satu kali jalan.
+- Baris yang tidak berubah diambil dari cache, tidak dibuat ulang.
+- Pindah penyedia hanya atas persetujuan pemilik. Tidak ada peralihan otomatis.
 
-## 2. Data Flow
+## Tag suara
 
-1. `DialogueManager` loads a dialogue JSON file (e.g., `production/audio_tests/sample_dialogue.json`).
-2. Each `character_id` is resolved through `CharacterRegistry`.
-3. `VoiceDirector` generates a `DirectedPerformance` while preserving the original `text` verbatim.
-4. `VoiceConsistencyManager` checks whether a valid cached `.wav` + `.meta.json` already exists for the turn.
-5. `UsageGuard` verifies that `session_requests + 1 <= max_requests_per_session`.
-6. The selected provider (`GeminiVoiceProvider` by default) generates a 16-bit PCM WAV file.
-7. `AudioQualityChecker` validates the generated WAV file.
-8. Optional: `AudioMixer` assembles all turns with configured pauses into `output/audio/final/`.
+Setiap baris mendapat paling banyak dua tag: satu untuk gaya (`delivery`) dan satu untuk emosi (`emotion`). Contoh:
 
-## 3. Provider Strategy & Known Limitations
+```
+[whispers] [scared] Jangan nengok ke belakang.
+```
 
-- **Primary Provider**: Google Gemini TTS (`gemini-3.8-flash-tts` / `gemini-3.8-flash-lite-tts` via `GEMINI_TTS_MODEL`), protected by `FREE_TIER_ONLY=true`.
-- **Multi-Speaker Scalability**: Gemini TTS single-request multi-speaker support is limited; therefore, the studio generates each dialogue turn independently at the application level and assembles them in `AudioMixer`. This allows an **unlimited number of characters** per episode.
-- **Secondary Provider**: ElevenLabs (`eleven_v3` / `eleven_multilingual_v2`) is strictly opt-in for explicit comparison tests so free-plan credits are never consumed accidentally.
-- **FFmpeg Dependency**: Pure-Python WAV concatenation and QC work out of the box; BGM/SFX mixing and MP3 export require `ffmpeg` on `PATH`.
+Tag ditulis dalam bahasa Inggris dan hanya menggambarkan bunyi. Daftar lengkapnya ada di `engines/audio/voice_engine/voice_director.py`. Tag hanya dikirim ke `eleven_v4` dan `eleven_v3`, karena model lain membacanya sebagai kata. Gaya `relaxed` boleh tanpa tag.
+
+## Komponen
+
+| Modul | Tugas |
+|---|---|
+| `character_registry.py` | Membaca dan memeriksa profil tokoh |
+| `emotion_controller.py` | 16 emosi, 15 gaya, intensitas 0 sampai 1 |
+| `voice_director.py` | Menyusun tag dan arahan akting |
+| `dialogue_manager.py` | Memproses dialog per baris, satu WAV per baris, cache |
+| `providers/elevenlabs_provider.py` | Memanggil ElevenLabs |
+| `audio_quality.py` | Memeriksa WAV: durasi, puncak, hening |
+| `config_manager.py` | Membaca `config/voice_config.yaml` dan `.env`, membatasi jumlah permintaan |
+
+Mesin ini masih memuat penyedia Gemini, tetapi tidak dipakai tokoh mana pun.

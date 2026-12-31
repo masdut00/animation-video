@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -32,6 +33,8 @@ class DialogueTurn:
     provider_override: str | None = None
     emphasis_words: list[str] = field(default_factory=list)
     context: str | None = None
+    # keterangan milik pemanggil, disalin apa adanya ke meta
+    catatan: Any = None
 
 
 @dataclass
@@ -141,6 +144,7 @@ class DialogueManager:
                     provider_override=provider_override,
                     emphasis_words=list(item.get("emphasis_words", [])),
                     context=item.get("context"),
+                    catatan=item.get("catatan"),
                 )
             )
 
@@ -164,6 +168,7 @@ class DialogueManager:
         usage_guard: UsageGuard | None = None,
         model_id: str | None = None,
         on_result: Callable[[VoiceGenerationResult], None] | None = None,
+        short_names: bool = False,
     ) -> list[VoiceGenerationResult]:
         """Generate (or dry-run) audio for every turn in dialogue order."""
         output_dir = Path(output_dir)
@@ -201,7 +206,8 @@ class DialogueManager:
                 directed.gemini_inline_text if prov_name == "gemini" else directed.elevenlabs_text
             )
 
-            audio_path = output_dir / f"{script.scene_id}_{turn.turn_id}_{turn.character_id}.wav"
+            prefix = "" if short_names else f"{script.scene_id}_"
+            audio_path = output_dir / f"{prefix}{turn.turn_id}_{turn.character_id}.wav"
             meta_path = audio_path.with_suffix(".meta.json")
             cache_key = self.consistency.compute_turn_cache_key(
                 profile=profile,
@@ -291,6 +297,8 @@ class DialogueManager:
                     "sample_rate": result.sample_rate or sample_rate,
                     "performance_direction": directed.performance_direction,
                     "text": turn.text,
+                    "catatan": turn.catatan,
+                    "audio_sha256": hashlib.sha256(result.output_path.read_bytes()).hexdigest(),
                 }
                 meta_path.write_text(json.dumps(meta_payload, indent=2, ensure_ascii=False), encoding="utf-8")
                 result.metadata = meta_payload
