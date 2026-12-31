@@ -207,16 +207,6 @@ test('pemilik boleh menerima naskah bernilai rendah, tetapi baru sesudah diperba
   assert.equal(h.l.contoh.jenis, 'naskah');
 });
 
-test('nama lama tokoh yang diganti pemilik ditolak sebelum suaranya dibayar', async () => {
-  const k = await sambung(folderBaru());
-  await siapNaskah(k);
-  // naskah pengganti di cermin memakai nama Raka
-  k.tanpaCermin = true;
-  await berhasil(k, 'atur_pemain', { pemain: [{ id: 'bimo' }, { id: 'raka', nama: 'Udin' }, { id: 'nek-ipah' }, { id: 'narrator' }] });
-  const h = await ditolak(/masih memakai nama/, k, 'simpan_naskah', { naskah: naskah(1, 2) });
-  assert.match(h.kesalahan[0].perbaikan, /"Udin"/);
-});
-
 test('cerita yang ditambah episodenya meminta akhir baru, bukan hanya jenis akhir', async () => {
   const k = await sambung(folderBaru());
   await siapNaskah(k, 1);

@@ -477,10 +477,10 @@ export const ALAT = {
       const s = wajib(), ep = naskah.episode;
       if (ep === terbuka(s) && belumIngat(ep)) throw galat(`Baca ingatan cerita dulu dengan ingat_cerita sebelum menulis naskah episode ${ep}.`);
       if (kata_pemilik) cekKata(kata_pemilik, 'simpan_naskah', { naskah, kata_pemilik });
-      const catalog = loadCatalog(), nama = Object.fromEntries([...s.pemain, ...s.pemain_khusus].map((p) => [p.id, namaTokoh(s, p.id, catalog)]));
+      const catalog = loadCatalog();
       let hasil, mutu, diterima = false;
       const cekMutu = () => {
-        mutu = nilaiNaskah(naskah, catalog, nama);
+        mutu = nilaiNaskah(naskah, catalog);
         if (mutu.nilai < LULUS) {
           // pemilik boleh mengalahkan penilai, tetapi baru sesudah minimal satu perbaikan dicoba
           const ditolak = bacaJson(fileNilai(ep))?.ditolak ?? 0;

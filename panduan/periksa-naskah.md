@@ -82,7 +82,7 @@ Memperbaiki angka saja tidak memperbaiki cerita.
 | Emosi datar | Memberi emosi bergiliran | Cari titik perubahan: tenang, lalu curiga, lalu takut |
 | Tokoh kurang bergerak | Memberi `kaget` di semua shot | Beri gerakan yang menjawab isi dialog |
 | Lawan bicara seperti patung | Menambah reaksi di shot `dekat` pembicara, jadi tidak terlihat | Pakai `berdua` atau `lebar`, atau shot reaksi sesudahnya |
-| Masih memakai nama lama | Mengganti satu baris saja | Ganti di semua baris yang disebut, juga di `tekanan` |
+| Peringatan nama lama | Mengganti satu baris saja | Ganti di semua baris, juga panggilan pendek, `tekanan`, dan `akhir.teks` |
 | gue atau lu kepada orang tua | Menghapus "Nek" | Ganti menjadi "aku" atau "saya" |
 | Kurang baris dialog | Mengulang kalimat yang sama | Tambah satu halangan baru |
 | Terlalu lama | Menghapus shot reaksi | Hapus baris yang tidak mengubah keadaan |

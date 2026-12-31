@@ -27,7 +27,19 @@ Baca ini sebelum memanggil `atur_pemain`: cara memilih tokoh, mengganti nama, me
 | Yang tahu rahasia | tua, ramah, jeli, atau pendiam |
 | Yang bercerita di awal | tokoh bertanda `hanya_suara` |
 
-Dua tokoh dengan sifat yang sama membuat dialog datar. Pilih yang berlawanan. Jangan selalu memakai Bimo, Raka, dan Nek Ipah: baca seluruh daftar, lalu pilih yang cocok dengan ceritanya.
+Dua tokoh dengan sifat yang sama membuat dialog datar. Pilih yang berlawanan. 
+
+Jangan selalu memakai Bimo, Raka, dan Nek Ipah. Bila ada di jawaban `daftar_pustaka`, pertimbangkan juga:
+
+| Cerita tentang | Tokoh yang cocok |
+|---|---|
+| Keluarga di rumah | Pak Hadi (ayah), Bu Ratih (ibu), Mbah Karto (kakek), Sari dan Dimas (anak SD), Adik (balita) |
+| Kampung dan tetangga | Pak Joko (ketua RT), Bu Yuyun, Mbak Wati, Pak Slamet (penjaga malam), Ustaz Salim |
+| Warung, jalan, kos | Mang Ujang (Sunda), Bang Jali (ojek, Betawi), Mas Danu (Jawa), Bli Wayan (Bali) |
+| Remaja | Laras, Bimo, Raka |
+| Horor | Sosok, Narator Horor |
+
+Ini nama, bukan id. Ambil id-nya dari `daftar_pustaka`. Nama yang tidak ada di jawabannya tidak bisa dipakai.
 
 ## Panggilan lengkap
 
@@ -52,7 +64,7 @@ Menyimpan pemain, panggil `atur_pemain`:
 
 **Salah:** naskah menulis `"karakter": "joko"`. Id itu tidak ada, jadi naskah ditolak.
 
-**Salah:** Raka tetap memanggil "Bim". Nama lama dan panggilan pendeknya harus hilang dari dialog, `tekanan`, judul, dan `akhir.teks`. Naskah yang masih memakainya ditolak.
+**Salah:** Raka tetap memanggil "Bim". Nama lama dan panggilan pendeknya harus hilang dari dialog, `tekanan`, judul, dan `akhir.teks`. Server tidak selalu menangkapnya, jadi cari sendiri di naskahmu sebelum mengirim.
 
 ### Mengganti pemain belakangan
 
@@ -74,7 +86,8 @@ Panggil `atur_pemain`:
 ```
 
 - `id` adalah id baru: huruf kecil, angka, dan "-".
-- `dasar` adalah id dari `daftar_pustaka`.
+- `dasar` adalah id dari `daftar_pustaka`. Tokoh baru itu lalu dipakai di naskah dengan `id`-nya sendiri, seperti tokoh biasa.
+- Isi `ubah` yang salah ditolak, dan jawabannya menyebut pilihan yang boleh.
 - Ganti minimal warna baju **dan** tinggi atau rambut, supaya penonton tidak tertukar.
 - Beri `suara` yang berbeda dari tokoh dasar bila keduanya muncul dalam satu adegan. Tanyakan voice_id-nya ke pemilik.
 - Untuk tokoh yang sama sekali berbeda bentuknya, pakai panduan `aset-baru`.

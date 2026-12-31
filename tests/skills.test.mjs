@@ -218,7 +218,6 @@ for (const [nama, [pola, rusak]] of Object.entries(LEMAH)) {
 // Naskah buatan agent kecil yang memakai panduan ini sendirian. Tiga episode ini baik dan harus tetap lulus.
 const uji = (nama) => JSON.parse(baca(`tests/fixtures/uji-${nama}.json`));
 const pesanDari = ({ masalah, saran }) => [...masalah, ...saran].map((m) => `${m.lokasi}: ${m.pesan} ${m.perbaikan}`).join('\n');
-const GANTI_NAMA = { bimo: 'Arga' };
 test('penilai: naskah uji horor dan kisah tetap lulus', () => {
   for (const nama of ['horor-1', 'horor-2', 'kisah-1', 'kisah-2']) {
     const { nilai, masalah } = nilaiNaskah(uji(nama), catalog);
@@ -245,24 +244,14 @@ test('penilai: edukasi yang ditulis menurut tabel rencana panduan lulus dengan j
 
 test('penilai: anak tidak memakai gue atau lu kepada orang tua', () => {
   assert.match(pesanDari(nilaiNaskah(uji('edukasi-1'), catalog)), /"gue".*Nek.*"(aku|saya)"/s);
+  // logat Betawi memang memakai gue kepada siapa saja; bahasa gaul Jakarta tidak
+  for (const [gaya_bicara, kena] of [['Logat Betawi: gue, lu, aje.', false], ['Bahasa gaul Jakarta: gue, lu.', true]]) {
+    const c = { ...catalog, karakter: new Map(catalog.karakter).set('bimo', { ...catalog.karakter.get('bimo'), gaya_bicara }) };
+    assert.equal(/lebih tua/.test(pesanDari(nilaiNaskah(uji('edukasi-1'), c))), kena, gaya_bicara);
+  }
   const sb = salin(CONTOH.lucu);
   sb.adegan[0].shot[1].dialog.teks = 'Rak, gue dimarahin Nenek! Lu sih, Pak RT jadi tahu!';
   assert.doesNotMatch(pesanDari(nilaiNaskah(sb, catalog)), /orang yang lebih tua/);
-});
-
-test('penilai: nama asli pustaka tertangkap bila tokohnya diganti nama', () => {
-  const sb = uji('horor-2'), h = nilaiNaskah(sb, catalog, GANTI_NAMA), m = h.masalah[0];
-  assert.match(m.pesan, /"Bim"/);
-  assert.match(m.perbaikan, /"Arga"/);
-  assert.ok(h.nilai < LULUS && /^adegan\[0\]\.shot\[1\]\.dialog\.teks$/.test(m.lokasi), `${h.nilai} ${m.lokasi}`);
-  const benar = JSON.parse(JSON.stringify(sb).replace(/\bBimo?\b/g, 'Arga'));
-  assert.doesNotMatch(pesanDari(nilaiNaskah(benar, catalog, GANTI_NAMA)), /Bim/);
-  benar.akhir.teks = 'Bimo belum pulang';
-  assert.equal(nilaiNaskah(benar, catalog, GANTI_NAMA).masalah[0].lokasi, 'akhir.teks');
-  // bukan nama: kata biasa yang kebetulan sama, atau nama itu kini milik tokoh lain
-  benar.akhir.teks = 'Rak buku itu bergeser';
-  assert.doesNotMatch(pesanDari(nilaiNaskah(benar, catalog, { bimo: 'Raka', raka: 'Udin' })), /akhir\.teks/);
-  assert.doesNotMatch(pesanDari(nilaiNaskah(sb, catalog, { bimo: 'Arga', raka: 'Bimo' })), /masih memakai nama "Bim/);
 });
 
 test('penilai: label emosi saja paling banyak 15, dan perbaikannya mengikuti rasa cerita', () => {

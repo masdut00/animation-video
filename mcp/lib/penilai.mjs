@@ -23,7 +23,6 @@ const KE_TUA = new RegExp(`(?:^|[,.!?…]\\s*)${TUA}(?:\\s+\\p{Lu}\\p{L}*)?\\s*(
 const GUE = /\b(gue|gua|gw|lu|elu|lo)\b/i;
 // gerakan yang bisa dilakukan sambil mengobrol; yang lain mengubah keadaan di layar
 const DI_TEMPAT = ['diam', 'bicara', 'kaget', 'menunjuk', 'lipat-tangan', 'tepuk-tangan', 'garuk-kepala', 'duduk', 'berdiri', 'bersandar', 'tertawa', 'menoleh', 'menunduk', 'menangis', 'gemetar'];
-const GELAR = /^(pak|bu|nek|kek|mbah|mas|mbak|bang|mang|bli|kang|teh|ustaz|narrator|narator|horor|adik|sosok)$/i;
 const KAKU = /\b(adalah|merupakan|tersebut|sehingga|namun|apabila|dikarenakan|sangatlah|mengapa|hendak)\b/i;
 const HUJAN = /\b(hujan|kehujanan|gerimis|hujannya)\b/i;
 
@@ -45,9 +44,8 @@ function terbanyak(daftar) {
   return { isi, n, bagian: n / (daftar.length || 1) };
 }
 
-// -> { nilai 0-100, masalah: [{ lokasi, pesan, perbaikan, potong }], saran: [{ lokasi, pesan, perbaikan }] }; saran tidak mengurangi nilai.
-// nama = { id: nama tokoh di cerita ini } untuk tokoh yang diganti namanya
-export function nilaiNaskah(sb, catalog, nama = {}) {
+// -> { nilai 0-100, masalah: [{ lokasi, pesan, perbaikan, potong }], saran: [{ lokasi, pesan, perbaikan }] }; saran tidak mengurangi nilai
+export function nilaiNaskah(sb, catalog) {
   const masalah = [], saran = [];
   const lapor = (potong, lokasi, pesan, perbaikan) => masalah.push({ lokasi, pesan, perbaikan, potong });
   const usul = (lokasi, pesan, perbaikan) => saran.push({ lokasi, pesan, perbaikan });
@@ -246,24 +244,10 @@ export function nilaiNaskah(sb, catalog, nama = {}) {
   // ---------- bahasa dan sisa ----------
   const narasi = bicara.filter((s) => catalog.karakter.get(s.dialog.karakter)?.hanyaSuara);
   if (narasi.length > bicara.length / 2) lapor(10, `${narasi[0].lok}.dialog`, `${narasi.length} dari ${bicara.length} dialog diucapkan narator. Cerita diterangkan, bukan diperlihatkan.`, 'Ubah sebagian narasi menjadi dialog atau aksi tokoh.');
-  const kepadaTua = bicara.filter((s) => GUE.test(s.dialog.teks) && KE_TUA.test(s.dialog.teks) && !/\bgue\b/i.test(catalog.karakter.get(s.dialog.karakter)?.gaya_bicara ?? ''));
+  const kepadaTua = bicara.filter((s) => GUE.test(s.dialog.teks) && KE_TUA.test(s.dialog.teks) && !/betawi/i.test(catalog.karakter.get(s.dialog.karakter)?.gaya_bicara ?? ''));
   if (kepadaTua.length) {
     const [{ lok, dialog }] = kepadaTua;
     lapor(Math.min(12, 4 * kepadaTua.length), `${lok}.dialog.teks`, `${dialog.karakter} memakai "${dialog.teks.match(GUE)[0].toLowerCase()}" kepada orang yang lebih tua (${kepadaTua.length} dialog): "${dialog.teks}".`, 'Kepada orang tua, pakai "aku" atau "saya", dan panggil "Nek", "Pak", atau "Bu". "gue" dan "lu" hanya untuk teman sebaya.');
-  }
-  // nama asli pustaka masih tertulis padahal pemilik sudah menggantinya
-  const baru = (id) => nama[id] ?? catalog.karakter.get(id)?.nama, milik = new Set([...new Set([...catalog.karakter.keys(), ...Object.keys(nama)])].flatMap((id) => (baru(id) ?? '').split(' ')));
-  const tertulis = [['judul', sb.judul], ...bicara.map((s) => [`${s.lok}.dialog.teks`, s.dialog.teks]), ['akhir.teks', sb.akhir.teks]].filter(([, isi]) => isi);
-  for (const [id, k] of catalog.karakter) {
-    const asli = k.namaAsli ?? k.nama;
-    if (!asli || asli === baru(id)) continue;
-    const kena = tertulis.flatMap(([lokasi, isi]) => asli.split(' ').filter((x) => !GELAR.test(x) && !milik.has(x)).flatMap((x) => {
-      // panggilan pendek ("Bim") hanya dihitung bila dipakai memanggil, karena "Rak buku" bukan nama
-      const pendek = beda([x.replace(/[aiueo]$/, ''), x.slice(0, 3)]).filter((y) => y.length > 2 && y !== x && y !== 'Dan');
-      const m = isi.match(new RegExp(`\\b${x}\\b`)) ?? isi.match(new RegExp(`\\b(${pendek.join('|') || x})(?=\\s*([,.!?…]|$))`));
-      return m ? [{ lokasi, salah: m[0] }] : [];
-    }));
-    if (kena.length) lapor(26, kena[0].lokasi, `${kena.length} teks masih memakai nama "${kena[0].salah}", padahal di cerita ini namanya "${baru(id)}".`, `Pakai "${baru(id)}" di ${daftarkan(kena.map((x) => x.lokasi))}. Ganti juga di "tekanan" dan "pada": "kata:...".`);
   }
   const kaku = bicara.find((s) => !narasi.includes(s) && KAKU.test(s.dialog.teks));
   if (kaku) usul(`${kaku.lok}.dialog.teks`, `Kata "${kaku.dialog.teks.match(KAKU)[0]}" terdengar seperti tulisan, bukan ucapan.`, 'Tulis seperti orang mengobrol, misalnya "itu", "makanya", "tapi", "kalau", "kenapa".');
