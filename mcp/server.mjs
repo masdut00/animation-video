@@ -266,9 +266,9 @@ function gambarMcp(file) {
 // ---------- pekerjaan ----------
 const asetSama = (a, b) => a?.jenis === b?.jenis && a?.id === b?.id;
 // jenis yang sama tidak antre dua kali: hasilnya sama, dan suara tidak boleh dibayar dua kali
-function cekBelumJalan(jenis, ep, aset) {
+function cekBelumJalan(jenis, ep, aset, langkah) {
   const ada = semuaTugas(FOLDER, ep).find((t) => t.status === 'jalan' && t.jenis === jenis && asetSama(t.aset, aset));
-  if (ada) throw galat(`Tugas ${ada.id} masih berjalan. Tunggu sampai selesai.`, { langkah: langkahTugas(ada.id, jenis) });
+  if (ada) throw galat(`Tugas ${ada.id} masih berjalan. Tunggu sampai selesai.`, { langkah: langkah || langkahTugas(ada.id, jenis) });
 }
 function jalankanTugas(jenis, ep, data) {
   cekBelumJalan(jenis, ep, jenis === 'aset' ? data : undefined);
@@ -503,17 +503,24 @@ export const ALAT = {
     jalankan({ episode, konfirmasi_huruf, ulang }) {
       const { ep } = episodeIni(episode);
       requireApproved(FOLDER, 'naskah', ep);
-      cekBelumJalan('suara', ep);
-      const rencana = rencanaSuara(ep, ulang), { baris, kurang, huruf, peringatan } = rencana, cocok = konfirmasi_huruf === huruf;
+      const konfirmasiUlang = ulang && konfirmasi_huruf !== undefined;
+      cekBelumJalan('suara', ep, undefined, konfirmasiUlang && arah('status_serial', 'Rekaman masih berjalan dan konfirmasi ini tidak perlu dikirim lagi. Lihat keadaannya dengan status_serial.'));
+      const rencana = rencanaSuara(ep, ulang), { baris, kurang, huruf, peringatan } = rencana;
+      // panggilan dengan konfirmasi tidak pernah mencatat rencana, jadi mengulanginya tidak bisa membayar dua kali
+      if (konfirmasiUlang && (konfirmasi_huruf !== huruf || !rencanaAda(FOLDER, ep, rencana))) {
+        throw galat('Konfirmasi rekam ulang ini sudah terpakai atau tidak cocok dengan rencana yang ditunjukkan. Panggilan ini tidak merekam apa pun.', {
+          langkah: arah('buat_suara', `Hanya bila pemilik masih ingin merekam ulang: panggil buat_suara tanpa "konfirmasi_huruf" untuk melihat rencana baru. Bila tidak, lanjutkan dengan ${langkahCerita().alat}.`, { contoh: { episode: ep, ulang } }),
+        });
+      }
       if (!kurang.length) return { pesan: `Suara episode ${ep} sudah lengkap. Tidak ada kredit yang dipakai. Untuk merekam lagi satu baris, isi "ulang" dengan id-nya.`, baris: baris.map(({ id, nama, teks: isi }) => ({ id, nama, teks: isi })), peringatan };
       // 0 huruf: rekamannya sudah dibayar dan tinggal dipasang, jadi tidak ada biaya untuk ditanyakan
-      if (!huruf || (cocok && (!ulang || rencanaAda(FOLDER, ep, rencana)))) return { ...jalankanTugas('suara', ep, { huruf, ulang }), kredit: huruf };
+      if (konfirmasi_huruf === huruf || !huruf) return { ...jalankanTugas('suara', ep, { huruf, ulang }), kredit: huruf };
       if (ulang) catatRencana(FOLDER, ep, rencana);
       const lalu = gagalTerakhir();
-      const langkah = arah('buat_suara', `${cocok ? 'Belum ada yang direkam: konfirmasi rekam ulang hanya berlaku sekali, untuk rencana yang sudah ditunjukkan. ' : ''}Beri tahu pemilik biayanya. Setelah pemilik setuju, panggil buat_suara dengan contoh ini. Bila pemilik tidak mau, ${ulang ? `rekaman lama tetap dipakai: lanjutkan dengan ${langkahCerita().alat}` : 'pendekkan dialognya dengan simpan_naskah'}.`, {
+      const langkah = arah('buat_suara', `Beri tahu pemilik biayanya. Setelah pemilik setuju, panggil buat_suara dengan contoh ini. Bila pemilik tidak mau, ${ulang ? `rekaman lama tetap dipakai: lanjutkan dengan ${langkahCerita().alat}` : 'pendekkan dialognya dengan simpan_naskah'}.`, {
         contoh: { episode: ep, ...(ulang && { ulang }), konfirmasi_huruf: huruf }, tanya: `${lalu?.jenis === 'suara' ? `Percobaan terakhir gagal: ${lalu.pesan} ` : ''}Suara episode ${ep}: ${kurang.length} baris, ${huruf} huruf, memakai sekitar ${huruf} kredit ElevenLabs. Boleh dibuat sekarang?`,
       });
-      if (konfirmasi_huruf !== undefined && !cocok) throw galat(`konfirmasi_huruf ${konfirmasi_huruf} tidak cocok dengan rencana sekarang (${huruf}). Belum ada yang direkam.`, { langkah });
+      if (konfirmasi_huruf !== undefined) throw galat(`konfirmasi_huruf ${konfirmasi_huruf} tidak cocok dengan rencana sekarang (${huruf}). Belum ada yang direkam.`, { langkah });
       return {
         baris: baris.filter((b) => b.perlu).map(({ id, nama, teks: isi, tanda, huruf: n }) => ({ id, nama, teks: isi, ...(tanda.length && { tanda }), huruf: n })),
         huruf, kredit: huruf, peringatan: [...peringatan, ...taksir(bacaJson(fileNaskah(ep)), wajib(), loadCatalog()).peringatan], langkah,

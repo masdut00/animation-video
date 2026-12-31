@@ -547,7 +547,7 @@ test('merekam ulang satu baris lewat konfirmasi biaya yang sama', async () => {
   const separuh = await tunggu(k, (await berhasil(k, 'buat_suara', dua.l.contoh)).tugas);
   assert.deepEqual([separuh.hasil.selesai, separuh.l.contoh], [['a01-s02'], { episode: 1, ulang: ['a01-s04'] }]);
   // konfirmasi lama untuk kedua baris sudah terpakai
-  assert.equal((await berhasil(k, 'buat_suara', dua.l.contoh)).tugas, undefined);
+  await ditolak(/sudah terpakai/, k, 'buat_suara', dua.l.contoh);
   // mati sesudah baris terakhir terpasang: tidak ada yang perlu diulang
   const mati = 'suara-ep1-zzz';
   writeFileSync(join(f, 'episodes', 'EP001', 'tugas', `${mati}.json`), JSON.stringify({ id: mati, jenis: 'suara', ep: 1, pid: 2 ** 30, status: 'jalan', persen: 90, mulai: new Date().toISOString() }));
@@ -556,36 +556,52 @@ test('merekam ulang satu baris lewat konfirmasi biaya yang sama', async () => {
 
 test('konfirmasi rekam ulang hanya berlaku sekali, untuk rencana yang sudah ditunjukkan', async (t) => {
   const f = folderBaru(), k = await sambung(f), ulang = ['a01-s02'], kuota = () => Number(readFileSync(join(f, 'kuota'), 'utf8'));
+  // panggilan yang sama enam kali, tiap kali ditunggu sampai selesai
+  const enamKali = async (s, isi) => {
+    for (let i = 0; i < 6; i++) { const { tugas } = await panggil(s, 'buat_suara', isi); if (tugas) await tunggu(s, tugas); }
+  };
   await siapNaskah(k);
-  await sampaiPreview(k, 1, 2);
+  await berhasil(k, 'simpan_naskah', { naskah: naskah(1, 2) });
+  await setuju(k, 'naskah');
+  writeFileSync(join(f, 'kuota'), '99');
+  const semua = await berhasil(k, 'buat_suara');
+  await enamKali(k, { konfirmasi_huruf: semua.huruf });
+  assert.equal(kuota(), 99 - semua.baris.length);
   writeFileSync(join(f, 'kuota'), '9');
   const isi = { episode: 1, ulang, konfirmasi_huruf: planVoice(f, 1, { ulang }).huruf };
-  const hanyaRencana = async (s) => {
-    const h = await berhasil(s, 'buat_suara', isi);
-    assert.deepEqual([h.tugas, h.baris.map((b) => b.id), h.l.contoh], [undefined, ulang, isi]);
-    assert.match(h.l.tanya_pemilik, /Boleh dibuat sekarang/);
-    assert.match(h.l.pesan, /Belum ada yang direkam/);
+  const tidakBerlaku = async (s, lain) => {
+    const h = await ditolak(/sudah terpakai atau tidak cocok.*tidak merekam apa pun/, s, 'buat_suara', { ...isi, ...lain });
+    // tanpa konfirmasi_huruf: pemilik ditanya lagi sebelum ada yang direkam
+    assert.deepEqual([h.tugas, h.l.alat, h.l.contoh], [undefined, 'buat_suara', { episode: 1, ulang }]);
   };
-  // tanpa rencana, dan sesudah rencana untuk baris lain
-  await hanyaRencana(k);
+  const rencana = async (s) => assert.match((await berhasil(s, 'buat_suara', { ulang })).l.tanya_pemilik, /Boleh dibuat sekarang/);
+  // tanpa rencana, sesudah rencana untuk baris lain, dan dengan jumlah lain; penolakan tidak membuat rencana
+  await tidakBerlaku(k);
+  await tidakBerlaku(k);
   await berhasil(k, 'buat_suara', { ulang: ['a01-s04'] });
-  await hanyaRencana(k);
+  await tidakBerlaku(k);
+  await rencana(k);
+  await tidakBerlaku(k, { konfirmasi_huruf: isi.konfirmasi_huruf + 1 });
   assert.equal(kuota(), 9);
   // rencana, server dijalankan ulang, konfirmasi
   await k.close();
   const s = await sambung(f), lain = await sambung(f);
-  assert.equal((await tunggu(s, (await berhasil(s, 'buat_suara', isi)).tugas)).status, 'selesai');
+  await enamKali(s, isi);
   assert.equal(kuota(), 8);
-  // panggilan yang sama sekali lagi
-  await hanyaRencana(s);
-  assert.equal(kuota(), 8);
+  await tidakBerlaku(s);
+  // selama masih merekam
+  const jalan = { id: 'suara-ep1-zzz', jenis: 'suara', ep: 1, pid: process.pid, status: 'jalan', persen: 0, mulai: new Date().toISOString() }, fileJalan = join(f, 'episodes', 'EP001', 'tugas', `${jalan.id}.json`);
+  writeFileSync(fileJalan, JSON.stringify(jalan));
+  assert.equal((await ditolak(/masih berjalan/, s, 'buat_suara', isi)).l.alat, 'status_serial');
+  rmSync(fileJalan);
   // dua server bersamaan
+  await rencana(s);
   const beres = async () => { while (semuaTugas(f, 1).some((x) => x.status === 'jalan')) await jeda(50); };
   await Promise.all([s, lain].map((x) => x.callTool({ name: 'buat_suara', arguments: isi })));
   await beres();
   assert.equal(kuota(), 7);
   // keduanya lolos pemeriksaan server pada milidetik yang sama: pekerja kedua menolak
-  await hanyaRencana(s);
+  await rencana(s);
   process.env.STUDIO_CERITA = f;
   const kini = Date.now(), waktu = t.mock.method(Date, 'now', () => kini);
   const id = [1, 2].map(() => mulaiTugas(f, PEKERJA_UJI, { jenis: 'suara', ep: 1, data: { ulang, huruf: isi.konfirmasi_huruf } }));
