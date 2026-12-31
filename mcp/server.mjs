@@ -29,6 +29,7 @@ const terbuka = (s) => (s?.episode.length ?? 0) + 1;
 // folder episode tempat tugas dicatat; aset boleh dibuat sebelum ada cerita dan sesudah episode terakhir
 const epTugas = (s) => Math.min(terbuka(s), s?.jumlahEpisode ?? 1);
 const fileNaskah = (ep) => join(folderEpisode(FOLDER, ep), 'storyboard.json');
+const fileNilai = (ep) => join(folderEpisode(FOLDER, ep), 'penilaian.json');
 const fileDibaca = (ep) => join(folderEpisode(FOLDER, ep), 'ingatan-dibaca.json');
 const belumIngat = (ep) => ep > 1 && !existsSync(fileDibaca(ep));
 const galat = (pesan, lain) => Object.assign(new Error(pesan), lain);
@@ -66,12 +67,14 @@ function rencanaSuara(ep, ulang) {
 
 // ---------- langkah berikutnya ----------
 const TANYA = {
-  konsep: () => 'Apakah konsep dan garis besar semua episode ini sudah setuju, atau ada yang diubah?',
+  konsep: (ep, s) => `Garis besar "${s.judul}": ${s.garisBesar.map((g, i) => `${i + 1}. ${typeof g === 'string' ? g : JSON.stringify(g)}`).join(' ')} Setuju dengan garis besar ini, atau ada yang diubah?`,
   gaya: () => 'Apakah gaya ini sudah setuju, atau mau mencoba pilihan lain?',
   pemain: () => 'Apakah daftar pemain dan suaranya ini sudah setuju, atau ada yang diganti?',
   naskah: (ep) => `Apakah naskah episode ${ep} ini sudah setuju, atau ada dialog yang diubah? Setelah ini suara dibuat dengan kredit ElevenLabs.`,
   preview: (ep) => `Silakan tonton ${join(folderEpisode(FOLDER, ep), 'preview.mp4')}. Apakah sudah setuju untuk dibuat video akhirnya, atau ada yang diubah?`,
 };
+// agent kecil sering mencatat pilihan premis sebagai persetujuan konsep
+const BUKAN_SETUJU = 'Memilih premis atau menjawab pertanyaan lain bukan persetujuan. Tunjukkan garis besarnya, tanyakan isi "tanya_pemilik", dan catat hanya jawaban sesudah pertanyaan itu, misalnya "ya", "oke", "setuju", atau "lanjut".';
 // agent yang lemah tidak mencari panduan sendiri, jadi setiap langkah menyebut panduannya
 const TOPIK = {
   simpan_konsep: 'wawancara', atur_pemain: 'dunia-tokoh', simpan_naskah: 'penulis-cerita', ingat_cerita: 'kilas-balik', catat_persetujuan: 'persetujuan',
@@ -94,12 +97,12 @@ function langkahCerita() {
   const suara = (setuju === 'preview' || ['suara', 'preview', 'render'].includes(langkah)) && langkahSuara(ep);
   if (suara) return suara;
   if (setuju) {
-    return arah('catat_persetujuan', pesan, { tanya: TANYA[setuju](ep), contoh: { jenis: setuju, ...(['naskah', 'preview'].includes(setuju) && { episode: ep }), kata_pemilik: SALIN } });
+    return arah('catat_persetujuan', setuju === 'konsep' ? `${pesan} ${BUKAN_SETUJU}` : pesan, { tanya: TANYA[setuju](ep, s), contoh: { jenis: setuju, ...(['naskah', 'preview'].includes(setuju) && { episode: ep }), kata_pemilik: SALIN } });
   }
   switch (langkah) {
     case 'konsep': return s
       ? arah('simpan_konsep', pesan, { contoh: { garisBesar: Array.from({ length: s.jumlahEpisode }, (_, i) => s.garisBesar[i] ?? `Isi episode ${i + 1}`) } })
-      : arah('simpan_konsep', pesan, { tanya: 'Cerita seperti apa yang ingin dibuat? Misalnya: 1. lucu, 2. horor, 3. kisah hidup, 4. edukasi.' });
+      : arah('simpan_konsep', `${pesan} Contoh ini hanya bentuk, jangan ditiru isinya.`, { tanya: 'Cerita seperti apa yang ingin dibuat? Misalnya: 1. lucu, 2. horor, 3. kisah hidup, 4. edukasi.' });
     case 'gaya': return arah('simpan_konsep', pesan, { contoh: { gaya: contohGaya() }, tanya: `Pilih gaya video. Warna subtitle: ${Object.keys(WARNA_SUBTITLE).join(', ')}. Ukuran subtitle: ${Object.keys(UKURAN_SUBTITLE).join(', ')}. Suasana bawaan: ${semuaSuasana(loadCatalog()).join(', ')}.` });
     case 'pemain': return arah('atur_pemain', pesan, { tanya: 'Siapa saja tokoh yang dipakai, dan apakah ada nama yang ingin diganti?' });
     case 'naskah': {
@@ -175,7 +178,7 @@ function contohNaskah() {
     adegan: [{
       id: 'a01', suasana: latar.suasana[0], cuaca: 'cerah', musik: 'santai', pemain: [{ karakter: a, posisi: 'kiri' }, { karakter: b, posisi: 'kanan' }],
       shot: [
-        { kamera: `dekat:${a}`, dialog: { karakter: a, teks: 'Waduh, kuncinya hilang!', emosi: 'nervous', tekanan: ['hilang'] }, aksi: [{ karakter: a, gerakan: 'kaget', ekspresi: 'panik', pada: 'kata:hilang' }], sfx: [{ id: 'deg' }] },
+        { kamera: `dekat:${a}`, dialog: { karakter: a, teks: 'Kalimat pertama yang berisi masalah!', emosi: 'nervous', tekanan: ['masalah'] }, aksi: [{ karakter: a, gerakan: 'kaget', ekspresi: 'panik', pada: 'kata:masalah' }], sfx: [{ id: 'deg' }] },
         { kamera: 'berdua', durasi: 2, aksi: [{ karakter: b, gerakan: 'lipat-tangan', ekspresi: 'sinis' }] },
       ],
     }],
@@ -348,6 +351,17 @@ export function pustaka(s, c = loadCatalog()) {
   };
 }
 
+// kata pemilik disalin ke persetujuan.jsonl; mengembalikan peringatan bila gagal
+function cekKata(kata, alat, contoh) {
+  if (/^<.*>$/.test(kata)) throw galat('"kata_pemilik" masih berisi contoh. Tanyakan pemilik dulu, lalu isi dengan kata pemilik sendiri.', { alat, contoh });
+}
+function catatKata(isi) {
+  const catatan = join(FOLDER, 'persetujuan.jsonl');
+  try { appendFileSync(catatan, `${JSON.stringify({ waktu: new Date().toISOString(), ...isi })}\n`); } catch (e) {
+    return [`Persetujuan tersimpan, tetapi kata pemilik tidak bisa dicatat di ${catatan} (${e.code}).`];
+  }
+}
+
 // ---------- alat ----------
 const teks = z.string().trim().min(1);
 const EPISODE = z.int().positive().optional().describe('Nomor episode yang sedang dikerjakan. Boleh dikosongkan.');
@@ -398,7 +412,7 @@ export const ALAT = {
       pembawa: KONSEP.shape.pembawa.describe('narator, dialog, atau campuran'),
       gaya: GAYA.optional().describe('Pilihan tampilan video'),
     }),
-    contoh: () => (serialAtauNull() ? { gaya: contohGaya() } : { judul: 'Kunci Nomor 4', genre: 'misteri', nada: 'tegang tapi lucu', penonton: 'remaja', jumlahEpisode: 3, garisBesar: ['Isi episode 1', 'Isi episode 2', 'Isi episode 3'] }),
+    contoh: () => (serialAtauNull() ? { gaya: contohGaya() } : { judul: 'Judul pilihan pemilik', genre: 'Genre pilihan pemilik', nada: 'Nada pilihan pemilik', penonton: 'Penonton pilihan pemilik', jumlahEpisode: 3, garisBesar: ['Isi episode 1', 'Isi episode 2', 'Isi episode 3'] }),
     jalankan(args) {
       if (!Object.keys(args).length) throw galat('Isi minimal satu bagian konsep.', { alat: 'simpan_konsep' });
       const s = saveConcept(FOLDER, { ...args, ...(args.gaya && { gaya: gabungGaya(openSeries(FOLDER), args.gaya, loadCatalog()) }) });
@@ -457,29 +471,41 @@ export const ALAT = {
   },
   simpan_naskah: {
     uraian: `Panggil untuk menyimpan naskah lengkap satu episode. Ambil nama dari daftar_pustaka. Tiap adegan boleh punya "cuaca", dan "kilas_balik" bila mengenang adegan lama. Naskah diperiksa dan dinilai; di bawah ${LULUS} ditolak, dengan lokasi dan perbaikannya. Mengubah naskah membatalkan persetujuannya. Sesudahnya: tunjukkan dialognya ke pemilik dan minta persetujuan.`,
-    skema: z.strictObject({ naskah: NASKAH.describe('Satu episode: adegan berisi pemain dan shot. Shot tanpa dialog wajib punya "durasi".') }),
+    skema: z.strictObject({ naskah: NASKAH.describe('Satu episode: adegan berisi pemain dan shot. Shot tanpa dialog wajib punya "durasi".'), kata_pemilik: teks.optional().describe('Hanya bila naskah bernilai rendah tetap diminta pemilik disimpan apa adanya: kata-katanya, disalin dari chat') }),
     contoh: () => ({ naskah: contohNaskah() }),
-    jalankan({ naskah }) {
+    jalankan({ naskah, kata_pemilik }) {
       const s = wajib(), ep = naskah.episode;
       if (ep === terbuka(s) && belumIngat(ep)) throw galat(`Baca ingatan cerita dulu dengan ingat_cerita sebelum menulis naskah episode ${ep}.`);
-      let hasil, mutu;
+      if (kata_pemilik) cekKata(kata_pemilik, 'simpan_naskah', { naskah, kata_pemilik });
+      const catalog = loadCatalog(), nama = Object.fromEntries([...s.pemain, ...s.pemain_khusus].map((p) => [p.id, namaTokoh(s, p.id, catalog)]));
+      let hasil, mutu, diterima = false;
       const cekMutu = () => {
-        mutu = nilaiNaskah(naskah, loadCatalog());
+        mutu = nilaiNaskah(naskah, catalog, nama);
         if (mutu.nilai < LULUS) {
+          // pemilik boleh mengalahkan penilai, tetapi baru sesudah minimal satu perbaikan dicoba
+          const ditolak = bacaJson(fileNilai(ep))?.ditolak ?? 0;
+          diterima = !!kata_pemilik && ditolak > 1;
+          if (diterima) return;
+          tulisJson(fileNilai(ep), { ditolak: ditolak + 1 });
+          const tawar = ditolak > 0 && {
+            tanya: `Nilai naskah episode ${ep} masih ${mutu.nilai}, minimal ${LULUS}. Yang paling kurang: ${mutu.masalah[0].pesan} Mau saya perbaiki lagi, atau disimpan apa adanya?`,
+            pesan: ' Hanya bila pemilik menjawab di chat bahwa naskah ini disimpan apa adanya: kirim simpan_naskah lagi dengan "kata_pemilik" berisi kata-katanya.',
+          };
           throw galat(`Naskah belum disimpan: nilainya ${mutu.nilai}, minimal ${LULUS}. Perbaiki setiap bagian di "kesalahan" (yang teratas paling besar potongannya), lalu kirim lagi naskah lengkap dengan simpan_naskah.`, {
-            kesalahan: mutu.masalah, langkah: arah('panduan', 'Perbaiki setiap bagian di "kesalahan", lalu kirim lagi naskah lengkap dengan simpan_naskah. Panduan ini menjelaskan cara memperbaikinya.', { contoh: { topik: 'periksa-naskah' } }),
+            kesalahan: mutu.masalah, langkah: arah('panduan', `Perbaiki setiap bagian di "kesalahan", lalu kirim lagi naskah lengkap dengan simpan_naskah. Panduan ini menjelaskan cara memperbaikinya.${tawar ? tawar.pesan : ''}`, { contoh: { topik: 'periksa-naskah' }, tanya: tawar ? tawar.tanya : null }),
           });
         }
       };
       try { hasil = saveScript(FOLDER, ep, naskah, cekMutu); } catch (e) {
         throw e.kesalahan && !e.langkah ? galat('Naskah ditolak. Perbaiki bagian di "kesalahan", lalu kirim lagi naskah lengkap.', { kesalahan: e.kesalahan, alat: 'simpan_naskah', topik: 'periksa-naskah' }) : e;
       }
-      const { perkiraan_detik, peringatan } = taksir(naskah, s, loadCatalog());
-      return { file: fileNaskah(ep), nilai: mutu.nilai, boleh_diperbaiki: [...mutu.masalah, ...mutu.saran], perkiraan_detik, peringatan: [...hasil.peringatan.map((p) => `${p.lokasi}: ${p.pesan}`), ...peringatan] };
+      const gagalCatat = diterima ? catatKata({ jenis: 'nilai', episode: ep, nilai_naskah: mutu.nilai, kata_pemilik }) : [];
+      const { perkiraan_detik, peringatan } = taksir(naskah, s, catalog);
+      return { file: fileNaskah(ep), nilai: mutu.nilai, sebaiknya_diperbaiki: mutu.masalah, boleh_dibiarkan: mutu.saran, perkiraan_detik, peringatan: [...(gagalCatat ?? []), ...hasil.peringatan.map((p) => `${p.lokasi}: ${p.pesan}`), ...peringatan] };
     },
   },
   catat_persetujuan: {
-    uraian: 'Panggil HANYA setelah pemilik menyatakan setuju di chat untuk konsep, gaya, pemain, naskah, preview, atau aset. Jangan menyetujui sendiri. Isi "kata_pemilik" dengan kata-kata pemilik. Sesudahnya: ikuti langkah_berikutnya.',
+    uraian: 'Panggil HANYA setelah pemilik menyatakan setuju di chat untuk konsep, gaya, pemain, naskah, preview, atau aset. Jangan menyetujui sendiri. Pilihan premis atau jawaban untuk pertanyaan lain bukan persetujuan. Isi "kata_pemilik" dengan kata-kata pemilik. Sesudahnya: ikuti langkah_berikutnya.',
     skema: z.strictObject({
       jenis: z.enum(['konsep', 'gaya', 'pemain', 'naskah', 'preview', 'aset']),
       kata_pemilik: teks.describe('Kata-kata persetujuan pemilik, disalin dari chat'),
@@ -489,7 +515,7 @@ export const ALAT = {
     contoh: () => ({ jenis: 'konsep', kata_pemilik: SALIN }),
     async jalankan(args) {
       const { jenis, kata_pemilik, episode, aset } = args;
-      if (/^<.*>$/.test(kata_pemilik)) throw galat('"kata_pemilik" masih berisi contoh. Tanyakan pemilik dulu, lalu isi dengan kata pemilik sendiri.', { alat: 'catat_persetujuan', contoh: args });
+      cekKata(kata_pemilik, 'catat_persetujuan', args);
       let hasil = {};
       if (jenis === 'aset') {
         if (!aset) throw galat('Isi "aset": { "jenis": ..., "id": ... } untuk aset yang disetujui.', asetTerakhir(args));
@@ -503,12 +529,7 @@ export const ALAT = {
         if (jenis === 'preview') cekSuaraLengkap(hasil.episode);
         approve(FOLDER, jenis, hasil.episode);
       }
-      const catatan = join(FOLDER, 'persetujuan.jsonl');
-      let peringatan;
-      try { appendFileSync(catatan, `${JSON.stringify({ waktu: new Date().toISOString(), jenis, ...hasil, ...(aset && { aset }), kata_pemilik })}\n`); } catch (e) {
-        peringatan = [`Persetujuan tersimpan, tetapi kata pemilik tidak bisa dicatat di ${catatan} (${e.code}).`];
-      }
-      return { disetujui: jenis, ...hasil, peringatan };
+      return { disetujui: jenis, ...hasil, peringatan: catatKata({ jenis, ...hasil, ...(aset && { aset }), kata_pemilik }) };
     },
   },
   buat_suara: {

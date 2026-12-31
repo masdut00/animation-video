@@ -268,7 +268,9 @@ export function requireApproved(folder, jenis, ep) {
 
 // jumlah episode bisa berubah sesudah naskah disimpan
 const akhirCocok = (s, ep, sb) => (ep === s.jumlahEpisode) === (sb.akhir.jenis === 'tuntas');
-const pesanAkhir = (s, ep) => `Jenis akhir naskah tidak cocok lagi dengan jumlah episode (${s.jumlahEpisode}). Ubah "akhir.jenis" episode ${ep} ${ep === s.jumlahEpisode ? 'menjadi "tuntas"' : 'menjadi akhir menggantung'}, lalu simpan_naskah lagi.`;
+const pesanAkhir = (s, ep) => `Jenis akhir naskah tidak cocok lagi dengan jumlah episode (${s.jumlahEpisode}). ${ep === s.jumlahEpisode
+  ? `Tulis akhir episode ${ep} yang menjawab semua pertanyaan, ubah "akhir.jenis" menjadi "tuntas"`
+  : `Episode ${ep} bukan lagi episode terakhir. Tulis dialog dan shot terakhir yang baru, supaya tertinggal satu pertanyaan baru untuk episode ${ep + 1}. Lalu ubah "akhir.jenis" menjadi akhir menggantung: terpotong, rahasia, pilihan, atau pertanyaan`}, dan kirim simpan_naskah lagi.`;
 
 // ---------- menutup episode ----------
 const perTokoh = (isi) => z.record(z.string(), isi);

@@ -96,7 +96,7 @@ async function siapNaskah(k, jumlahEpisode = 2) {
   await setuju(k, 'konsep');
   await berhasil(k, 'simpan_konsep', { gaya: { subtitle_warna: 'biru', subtitle_ukuran: 'besar', suasana: 'malam' } });
   await setuju(k, 'gaya');
-  await berhasil(k, 'atur_pemain', { pemain: [{ id: 'bimo' }, { id: 'raka', nama: 'Udin' }, { id: 'nek-ipah' }, { id: 'narrator' }] });
+  await berhasil(k, 'atur_pemain', { pemain: [{ id: 'bimo' }, { id: 'raka' }, { id: 'nek-ipah' }, { id: 'narrator' }] });
   await setuju(k, 'pemain');
 }
 async function buatSuara(k) {
@@ -170,6 +170,61 @@ test('persetujuan butuh kata-kata pemilik', async () => {
   await ditolak(/kata pemilik/, k, 'catat_persetujuan', l.contoh);
   assert.equal((await setuju(k, 'konsep')).l.contoh.gaya.subtitle_warna, 'kuning');
   assert.match(readFileSync(join(f, 'persetujuan.jsonl'), 'utf8'), /"konsep".*"iya setuju"/);
+});
+
+test('contoh konsep hanya bentuk, dan pertanyaan konsep menunjukkan garis besar serta menolak pilihan sebagai persetujuan', async () => {
+  const k = await sambung(folderBaru());
+  const { l } = await berhasil(k, 'status_serial');
+  assert.match(l.pesan, /hanya bentuk/);
+  assert.doesNotMatch(JSON.stringify(l.contoh), /Kunci|misteri|lucu/);
+  const h = await berhasil(k, 'simpan_konsep', { judul: 'Lampu Warung', jumlahEpisode: 2, garisBesar: ['Lampu padam', 'Lampu menyala'] });
+  assert.match(h.l.tanya_pemilik, /1\. Lampu padam.*2\. Lampu menyala.*Setuju dengan garis besar ini/s);
+  assert.match(h.l.pesan, /[Mm]emilih premis.*bukan persetujuan/);
+});
+
+test('pemilik boleh menerima naskah bernilai rendah, tetapi baru sesudah diperbaiki dan dengan kata-katanya sendiri', async () => {
+  const f = folderBaru(), k = await sambung(f);
+  await siapNaskah(k);
+  const datar = naskah(1, 2, (sb) => sb.adegan.forEach((a) => a.shot.forEach((x) => { if (x.dialog) x.dialog.emosi = 'confident'; })));
+  const simpan = (kata) => ({ naskah: datar, ...(kata && { kata_pemilik: kata }) });
+  // belum pernah diperbaiki: tidak ditawarkan, dan kata pemilik belum berlaku
+  const satu = await ditolak(/nilainya/, k, 'simpan_naskah', simpan('simpan apa adanya'));
+  assert.equal(satu.l.tanya_pemilik, null);
+  assert.doesNotMatch(satu.pesan, /apa adanya/);
+  await k.close();
+  const k2 = await sambung(f), dua = await ditolak(/nilainya/, k2, 'simpan_naskah', simpan());
+  assert.match(dua.l.tanya_pemilik, /apa adanya/);
+  assert.match(dua.l.pesan, /kata_pemilik/);
+  await ditolak(/masih berisi contoh/, k2, 'simpan_naskah', simpan('<salin kata-kata pemilik di chat>'));
+  // pemeriksaan bentuk tidak bisa dilewati
+  const rusak = structuredClone(datar);
+  rusak.adegan[0].latar = 'bulan';
+  await ditolak(/Naskah ditolak/, k2, 'simpan_naskah', { naskah: rusak, kata_pemilik: 'simpan saja apa adanya' });
+  const h = await berhasil(k2, 'simpan_naskah', simpan('simpan saja apa adanya'));
+  assert.ok(h.nilai < 75 && h.sebaiknya_diperbaiki.length);
+  assert.match(readFileSync(join(f, 'persetujuan.jsonl'), 'utf8'), /"nilai","episode":1,"nilai_naskah":\d+,"kata_pemilik":"simpan saja apa adanya"/);
+  // tetap harus disetujui seperti naskah lain
+  assert.equal(h.l.contoh.jenis, 'naskah');
+});
+
+test('nama lama tokoh yang diganti pemilik ditolak sebelum suaranya dibayar', async () => {
+  const k = await sambung(folderBaru());
+  await siapNaskah(k);
+  // naskah pengganti di cermin memakai nama Raka
+  k.tanpaCermin = true;
+  await berhasil(k, 'atur_pemain', { pemain: [{ id: 'bimo' }, { id: 'raka', nama: 'Udin' }, { id: 'nek-ipah' }, { id: 'narrator' }] });
+  const h = await ditolak(/masih memakai nama/, k, 'simpan_naskah', { naskah: naskah(1, 2) });
+  assert.match(h.kesalahan[0].perbaikan, /"Udin"/);
+});
+
+test('cerita yang ditambah episodenya meminta akhir baru, bukan hanya jenis akhir', async () => {
+  const k = await sambung(folderBaru());
+  await siapNaskah(k, 1);
+  await berhasil(k, 'simpan_naskah', { naskah: naskah(1, 1) });
+  const { l } = await berhasil(k, 'simpan_konsep', { jumlahEpisode: 2, garisBesar: ['Isi 1', 'Isi 2'] });
+  const { l: sesudah } = l.alat === 'catat_persetujuan' ? await setuju(k, 'konsep') : { l };
+  assert.equal(sesudah.alat, 'simpan_naskah');
+  assert.match(sesudah.pesan, /dialog.*terakhir.*pertanyaan baru.*akhir\.jenis/s);
 });
 
 test('naskah episode 2 ditolak sebelum ingat_cerita dipanggil', async () => {
