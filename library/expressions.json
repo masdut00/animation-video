@@ -1,10 +1,10 @@
 [
-  {"id":"datar","emosi":["confident"],"keterangan":"Wajah tanpa emosi."},
+  {"id":"datar","emosi":["confident","curious","confused"],"keterangan":"Wajah tanpa emosi."},
   {"id":"senang","emosi":["happy","excited","relieved"],"keterangan":"Senyum lebar dan mata berbinar."},
   {"id":"panik","emosi":["nervous","surprised"],"keterangan":"Mata membesar, mulut terbuka, berkeringat."},
   {"id":"sedih","emosi":["sad","disappointed"],"keterangan":"Alis turun dan mulut melengkung ke bawah."},
   {"id":"marah","emosi":["angry","frustrated"],"keterangan":"Alis menukik dan mulut tegang."},
-  {"id":"takut","emosi":["scared","confused","curious"],"keterangan":"Mata mengecil bergetar, alis terangkat."},
+  {"id":"takut","emosi":["scared"],"keterangan":"Mata mengecil bergetar, alis terangkat."},
   {"id":"sinis","emosi":["sarcastic","mischievous"],"keterangan":"Mata setengah tertutup dan senyum miring."},
   {"id":"malu","emosi":["embarrassed"],"keterangan":"Pipi memerah dan pandangan menghindar."}
 ]

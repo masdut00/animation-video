@@ -89,6 +89,7 @@ test('pemain, kamera, dan id adegan diperiksa', () => {
   tolak((sb) => { shot(sb).kamera = 'lebar:bimo'; }, 'adegan[0].shot[0].kamera');
   tolak((sb) => { shot(sb).kamera = 'detail:gitar'; }, 'adegan[0].shot[0].kamera');
   tolak((sb) => { shot(sb).kamera = 'tetap'; }, 'adegan[0].shot[0].kamera');
+  tolak((sb) => { sb.adegan[0].pemain.pop(); shot(sb).kamera = 'berdua'; }, 'adegan[0].shot[0].kamera', /minimal 2 pemain/);
   tolak((sb) => { sb.adegan[0].suasana = 'malam'; }, 'adegan[0].suasana');
 });
 

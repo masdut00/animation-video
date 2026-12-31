@@ -143,6 +143,7 @@ export function validateStoryboard(json, catalog, { episodeTerakhir }) {
         const { target } = catalog.kamera.get(dasar);
         if (!target) {
           if (sisa.length) salah(`${lok}.kamera`, `Kamera "${dasar}" tidak memakai sasaran.`);
+          else if (dasar === 'berdua' && pemain.size < 2) salah(`${lok}.kamera`, 'Kamera "berdua" butuh minimal 2 pemain di adegan ini.');
         } else if (!sasaran) salah(`${lok}.kamera`, `Kamera "${dasar}" butuh sasaran: "${dasar}:<${target}>".`);
         else if (target === 'karakter') hadir(`${lok}.kamera`, sasaran);
         else kenal(`${lok}.kamera`, 'Properti', sasaran, catalog.properti.keys());

@@ -6,7 +6,7 @@
     {
       "id": "a01",
       "latar": "gang-siang",
-      "suasana": "senja",
+      "suasana": "siang",
       "musik": "santai",
       "pemain": [
         {
@@ -203,7 +203,7 @@
               "karakter": "nek-ipah",
               "gerakan": "jalan",
               "ekspresi": "senang",
-              "ke": "tengah"
+              "ke": "kanan"
             }
           ],
           "sfx": [
@@ -295,7 +295,7 @@
           ]
         },
         {
-          "kamera": "berdua",
+          "kamera": "lebar",
           "gerak_kamera": "mundur-pelan",
           "dialog": {
             "karakter": "raka",
@@ -364,8 +364,7 @@
             {
               "karakter": "bimo",
               "gerakan": "diam",
-              "ekspresi": "takut",
-              "properti": "dompet"
+              "ekspresi": "takut"
             },
             {
               "karakter": "nek-ipah",
