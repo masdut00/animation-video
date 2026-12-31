@@ -38,8 +38,6 @@ test('setiap alat yang disebut memang ada di server, dan setiap contoh panggilan
   let n = 0;
   const sah = (path, alat, isi) => {
     n++;
-    // TODO tugas 20: ingat_cerita menerima "naskah" (membaca naskah tersimpan); hapus baris ini sesudah digabung
-    if (alat === 'ingat_cerita' && 'naskah' in isi && !ALAT.ingat_cerita.skema.shape.naskah) return;
     const args = JSON.parse(JSON.stringify(isi).replace(/<[^>"]*>/g, 'iya setuju'));
     const hasil = ALAT[alat].skema.safeParse(args);
     assert.ok(hasil.success, `${path}: ${alat} ${JSON.stringify(isi)}\n${hasil.error}`);
@@ -86,7 +84,7 @@ test('tidak ada id karangan: setiap kata bertanda kutip kode dikenal server atau
     'terpotong', 'rahasia', 'pilihan', 'pertanyaan', 'tuntas', 'awal', 'akhir', 'konsep', 'gaya', 'pemain', 'naskah', 'preview', 'aset',
     'kuning', 'jingga', 'hijau', 'biru', 'merah-muda', 'sedang', 'kecil', 'besar', 'latar', 'properti', 'gerakan', 'karakter',
     // bagian jawaban server
-    'langkah_berikutnya', 'alat', 'contoh', 'tanya_pemilik', 'pesan', 'kesalahan', 'lokasi', 'perbaikan', 'potong', 'nilai', 'periksa_cerita', 'sebaiknya_diperbaiki', 'boleh_dibiarkan', 'gaya_bicara', 'contoh_dialog', 'perkiraan_detik', 'huruf',
+    'langkah_berikutnya', 'alat', 'contoh', 'tanya_pemilik', 'pesan', 'kesalahan', 'lokasi', 'perbaikan', 'potong', 'nilai', 'periksa_cerita', 'sebaiknya_diperbaiki', 'boleh_dibiarkan', 'gaya_bicara', 'contoh_dialog', 'perkiraan_detik', 'huruf', 'baris', 'sebab', 'tanpa_biaya', 'kredit',
     'status', 'tugas', 'selesai', 'gagal', 'file', 'hanya_suara', 'dunia', 'sifat', 'keterangan', 'posisi', 'ke', 'pertanyaan_menggantung', 'gantungTerbuka', 'garis_besar_berikutnya',
     'memajukan', 'ulang', 'cari', 'mencekam', 'studio-animasi',
     // panduan aset-baru: kode, bukan isi naskah
