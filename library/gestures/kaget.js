@@ -5,7 +5,8 @@ const NAIK = 0.13, TURUN = 0.26; // melesat naik, lebih lambat turun
 export default {
   id: 'kaget',
   durasi: 1,
-  // terkejut itu cepat: hanya dua frame ancang-ancang
+  // terkejut itu cepat: hanya dua frame ancang-ancang, dan tangan melesat lebih dulu
+  refleks: true,
   siap: 2 / 30,
   ancang: { tekan: -0.06, kepala: 5 },
   pose: (u, { t, badan: b }) => {

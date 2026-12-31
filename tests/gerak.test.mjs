@@ -241,6 +241,9 @@ test('memeluk memilih orang dan tempat yang benar', () => {
       assert.ok(Math.abs(q.x - p.x - 2.8) < 0.01 && r.x === -2.8, `${ta}/${tb}: ${p.x} dan ${q.x}`);
       assert.ok(p.hadap === 1 && q.hadap === -1, 'berhadapan');
     }
+    // memeluk lalu pergi ke balik benda di shot yang sama: selama memeluk tetap di depan
+    const pamit = panggung({ look: a, posisiBerikut: { x: -7, z: -1.6, lapisan: 'belakang-benda' }, aksi: [...peluk(0.5), { t: 4, gerakan: 'jalan', ke: { x: -7, z: -1.6 } }] }, { look: b, x: 3.3, hadap: -1 });
+    assert.deepEqual([2, 8.9].map((t) => poseAt(pamit, a.id, t, a).lapisan), ['tengah', 'belakang-benda']);
     // lawan yang sudah melangkah ke tempat lain dicari di tempat barunya
     const tl = panggung({ look: a, aksi: peluk(4) }, { look: b, x: 7, hadap: -1, aksi: [{ t: 0.5, gerakan: 'jalan', ke: { x: 3.5, z: 0 } }] });
     assert.ok(Math.abs(poseAt(tl, a.id, 7, a).x - 0.7) < 0.01);
@@ -252,5 +255,8 @@ test('kaget cepat: ancang-ancang 2-3 frame, puncak paling lambat frame 8', () =>
     const v = akibat(look, { gerakan: 'kaget' }, tinggi, { hadap, n: 25 });
     assert.ok(puncak(v) <= 8 && v[puncak(v)] > 50, `${look.id} puncak frame ${puncak(v)}: ${v.map((x) => x.toFixed(0))}`);
     assert.ok(v[3] > v[2], 'sudah naik pada frame 3');
+    // kedua tangan sudah di kepala pada frame 8, bukan menyusul sesudah badan mendarat
+    const p = poseAt(panggung({ look, hadap, aksi: [{ t: 1, gerakan: 'kaget' }] }), look.id, 1 + 8 * F, look), b = rangka(look);
+    for (const [x, y] of [p.tanganL, p.tanganR]) assert.ok(Math.hypot(Math.abs(x) - 1.05 * b.kepalaRX, y - b.kepalaY - 0.27 * b.kepalaRY) < 45, `${look.id} tangan masih di ${x.toFixed(0)},${y.toFixed(0)}`);
   }
 });

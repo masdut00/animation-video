@@ -104,10 +104,10 @@ const keBusur = ([x, y], sx, sy) => {
   const dx = (x - sx) * Math.sign(sx), dy = y - sy, a = Math.atan2(dy, dx);
   return [a < -2.6 ? a + 2 * Math.PI : a, Math.hypot(dx, dy)];
 };
-function busur(dari, ke, dt, [w, z], sx, sy, lengan) {
+function busur(dari, ke, dt, [w, z], sx, sy, jauh) {
   const [a, r] = keBusur(dari, sx, sy), [b, q] = keBusur(ke, sx, sy);
   // makin panjang lintasannya makin lama tangannya di jalan
-  const u = spr(dt, Math.min(w, (27.5 * lengan) / (Math.abs(b - a) * (r + q) * 0.5 + 1)), z), sudut = lerp(a, b, u), jari = lerp(r, q, u);
+  const u = spr(dt, Math.min(w, jauh / (Math.abs(b - a) * (r + q) * 0.5 + 1)), z), sudut = lerp(a, b, u), jari = lerp(r, q, u);
   return [sx + Math.sign(sx) * jari * Math.cos(sudut), sy + jari * Math.sin(sudut)];
 }
 
@@ -118,8 +118,9 @@ function campur(daftar, t, nilai, badan) {
     for (const k in p) {
       const [w, z, jeda = 0] = PEGAS[k], dt = u - jeda - (WAJAH.has(k) ? 0 : s.siap), maju = spr(dt, w, z);
       if (k === 'tanganL' || k === 'tanganR') {
-        const mundur = s.siap ? p[k].map((v, i) => clamp(antisipasi(u, q[k][i] - v, 0.16, s.siap), -26, 26)) : [0, 0];
-        p[k] = busur(p[k], q[k], dt, [w, z], k === 'tanganL' ? -badan.bahuX : badan.bahuX, badan.bahuY, badan.lengan).map((v, i) => v + mundur[i]);
+        // refleks: tangan melesat tanpa menunggu ancang-ancang badan
+        const mundur = s.siap && !s.refleks ? p[k].map((v, i) => clamp(antisipasi(u, q[k][i] - v, 0.16, s.siap), -26, 26)) : [0, 0];
+        p[k] = busur(p[k], q[k], s.refleks ? u : dt, [w, z], k === 'tanganL' ? -badan.bahuX : badan.bahuX, badan.bahuY, (s.refleks ? 45 : 27.5) * badan.lengan).map((v, i) => v + mundur[i]);
       } else if (Array.isArray(p[k])) {
         // telapak yang pindah tempat diangkat bergantian, bukan digeser di lantai; saat duduk dan bangkit keduanya menahan badan
         const angkat = Math.min(26, 0.6 * Math.abs(q[k][0] - p[k][0])) * (1 - 0.85 * clamp(turun)) * 4 * clamp(maju) * (1 - clamp(maju));
@@ -205,7 +206,7 @@ function susunJalan(adegan, aksi) {
     if (daftar.length) daftar.at(-1).padam = Math.min(daftar.at(-1).selesai, a.t + 0.3);
     daftar.push({
       id: ke === a.ke ? a.gerakan : 'jalan', mulai: a.t, siap, selesai, padam: selesai, lama, dari, rute, jarak,
-      ke: { ...ke, lapisan: tujuan?.lapisan ?? dari.lapisan },
+      ke: { ...ke, lapisan: (ke === a.ke && tujuan?.lapisan) || dari.lapisan },
       hadap: hadap ?? (Math.sign(dx) || 1),
       mundur: hadap === -Math.sign(dx),
       samping: Math.abs(dx) / jarak,
@@ -272,12 +273,12 @@ function susunGerak(adegan, aksi, { daftar: jalan, pelukan }, karakter) {
   const babak = (t) => {
     const g = gerak.findLast((s) => s.t <= t), duduk = postur.findLast((p) => p.t <= t);
     const id = g.id ?? duduk.id ?? 'diam', sejak = g.id || !duduk.id ? g.t : duduk.t, hadap = hadapPada(t);
-    const { ancang, siap = SIAP } = GERAKAN[id];
+    const { ancang, siap = SIAP, refleks } = GERAKAN[id];
     // sikap pembuka adegan sudah lama berlaku: tanpa ancang-ancang dan tanpa gerak menuju sikap itu
     const pembuka = sejak === mulai && GERAKAN[id].durasi === null && !GERAKAN[id].pindah;
     const baru = ancang && sejak === t && !pembuka;
     return {
-      id, t, hadap, postur: duduk.id, mulai: g.id ? g.t : 0, siap: baru ? siap : 0,
+      id, t, hadap, postur: duduk.id, mulai: g.id ? g.t : 0, siap: baru ? siap : 0, refleks: baru && refleks,
       // detik 0 gerakan = saat gerak utamanya berangkat
       awal: pembuka && !g.id ? sejak - 9 : sejak + (ancang ? siap : 0),
       ancang: baru ? (hadap < 0 ? cermin(ancang) : ancang) : null,
