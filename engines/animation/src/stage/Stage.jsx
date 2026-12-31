@@ -1,5 +1,5 @@
 import React, { useId, useLayoutEffect, useMemo } from 'react';
-import { AbsoluteFill } from 'remotion';
+import { AbsoluteFill, useCurrentFrame } from 'remotion';
 import { ThreeCanvas } from '@remotion/three';
 import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -86,6 +86,10 @@ const diLayar = (cam, { look, pose }, titik) => {
   const { x, y, s } = project(cam, pose.x, pose.z), k = keRangka(look, pose, titik);
   return { x: x + k.x * s, y: y + k.y * s, skala: s };
 };
+// Chrome kadang membiarkan tokoh dari shot sebelumnya bila seluruh gambarnya kini di luar layar. Penutup tak terlihat yang
+// berbeda di tiap frame membuat seluruh lapisannya digambar ulang.
+const Penyegar = () => <rect width={W} height={H} fillOpacity={((useCurrentFrame() % 97) + 1) * 1e-5} />;
+
 // kepalan digambar lagi di atas benda, supaya benda tampak digenggam
 const Jari = ({ cam, p, cahaya }) => (
   <Svg>
@@ -169,6 +173,7 @@ export const Stage = ({ shot, cam: kamera, t, pemain: asli }) => {
     const q = project(cam, p.pose.x, p.pose.z), Tangan = !benda && p.properti && ambil(PROPERTI, 'Properti', p.properti).Tangan;
     const gambar = (lain) => (
       <Svg style={p.punggung ? { filter: 'blur(3px) brightness(.72)' } : undefined}>
+        <Penyegar />
         <g transform={`translate(${q.x} ${q.y}) scale(${q.s})`}><Character look={p.look} pose={p.pose} cahaya={cahaya} {...lain} /></g>
       </Svg>
     );

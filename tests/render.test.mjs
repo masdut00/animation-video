@@ -8,7 +8,7 @@ import { getVideoMetadata } from '@remotion/renderer';
 import { volumeMusik } from '../engines/animation/src/musik.js';
 import { loadCatalog } from '../library/catalog.mjs';
 import { isiRegistri } from '../library/registri.mjs';
-import { gainSuara, renderEpisode, renderStill } from '../mcp/lib/render.mjs';
+import { gainSuara, renderEpisode, renderStill, ukurFrame } from '../mcp/lib/render.mjs';
 import { buildTimeline } from '../mcp/lib/timeline.mjs';
 import { readWav, tulisWav } from '../mcp/lib/wav.mjs';
 import { buatSuara } from './fixtures/suara.mjs';
@@ -139,6 +139,23 @@ test('dua still pada detik yang sama identik', async () => {
   await renderStill({ timeline, mediaDir, detik: 2, out: b, skala: 0.5 });
   assert.ok(readFileSync(a).equals(readFileSync(b)));
   assert.deepEqual([bacaPng(a).lebar, bacaPng(a).tinggi], [540, 960]);
+});
+
+test('shot yang melompat di satu browser sama dengan render satu per satu, tanpa sisa tokoh dari shot sebelumnya', async () => {
+  // tokoh yang baru saja keluar dari gambar paling sering tertinggal, jadi shot ramai dan shot satu wajah bergantian
+  const kamera = Array.from({ length: 24 }, (_, i) => (i % 2 ? ['sangat-dekat:raka', 'dekat:bimo'][(i >> 1) % 2] : ['lebar', 'rendah', 'atas'][(i >> 1) % 3]));
+  const pemain = [['bimo', 'kasur-kiri'], ['raka', 'kasur-kanan'], ['nek-ipah', 'kanan']].map(([karakter, posisi]) => ({ karakter, posisi }));
+  const tl = buildTimeline({ episode: 1, judul: 'x', latar_default: 'kamar-keluarga', akhir: { jenis: 'tuntas' }, adegan: [{ id: 'a', suasana: 'mencekam', pemain, shot: kamera.map((k) => ({ kamera: k, durasi: 3 })) }] }, new Map(), katalog);
+  const lompat = { ...tl, shots: tl.shots.map((s, i) => ({ ...s, dari: i / 30, sampai: (i + 1) / 30 })), frames: kamera.length }, bersama = new Map();
+  const png = (isi) => { const path = join(akar, 'lompat.png'); writeFileSync(path, isi); return bacaPng(path); };
+  const gambar = (frames, onFrameBuffer) => ukurFrame({ timeline: lompat, frames, imageFormat: 'png', scale: 0.25, onFrameBuffer });
+  await gambar(kamera.map((_, i) => i), (isi, frame) => bersama.set(frame, png(isi)));
+  assert.equal(bersama.size, kamera.length);
+  for (const frame of [1, 5, 9, 13, 17, 21]) {
+    let sendiri;
+    await gambar([frame], (isi) => { sendiri = png(isi); });
+    assert.equal(kotakBeda(sendiri, bersama.get(frame)).kanan, -1, `frame ${frame} (${kamera[frame]})`);
+  }
 });
 
 test('subtitle terpanjang yang diizinkan tidak keluar dari 90-990 px', async () => {
