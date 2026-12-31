@@ -27,9 +27,9 @@ const KAKU = /\b(adalah|merupakan|tersebut|sehingga|namun|apabila|dikarenakan|sa
 const HUJAN = /\b(hujan|kehujanan|gerimis|hujannya)\b/i;
 
 // pembuka dan penutup menurut rasa ceritanya, supaya semua cerita tidak dibuka dengan panik yang sama
-const CONTOH_RASA = {
+export const CONTOH_RASA = {
   horor: [['Jangan jawab kalau ada yang memanggil namamu.', 'scared', 'menoleh', 'takut'], 'Kalau Nenek di sini... yang di dapur siapa?'],
-  sedih: [['Kursi Bapak masih menghadap ke pintu.', 'sad', 'menunduk', 'sedih'], 'Dia menitipkan ini. Katanya, jangan dibuka sebelum lebaran.'],
+  sedih: [['Kursi Bapak masih menghadap ke pintu.', 'sad', 'menunduk', 'sedih'], 'Kalau Bapak nggak pernah pergi... ini surat dari siapa?'],
   tegang: [['Siapa yang masuk ke rumah ini tadi malam?', 'nervous', 'menunjuk', 'panik'], 'Kalau bukan kamu, siapa yang mengirimnya?'],
   santai: [['Siapa yang menghabiskan kue untuk tamu?', 'angry', 'menunjuk', 'marah'], 'Sebentar... yang kita makan tadi punya siapa?'],
 };
@@ -105,16 +105,17 @@ export function nilaiNaskah(sb, catalog) {
   else if (detik > 82) lapor(detik > 95 ? 26 : 8, 'adegan', `Perkiraan durasi ${lama} detik, sasaran 62-75.`, 'Pendekkan dialog yang panjang atau hapus shot yang tidak mengubah keadaan.');
   const panjang = bicara.filter((s) => s.dialog.teks.length > 90);
   if (panjang.length) lapor(Math.min(15, 4 * panjang.length), `${panjang[0].lok}.dialog.teks`, `${panjang.length} dialog lebih dari 90 huruf. Yang pertama ${panjang[0].dialog.teks.length} huruf.`, 'Bagi menjadi dua shot dengan kamera berbeda, masing-masing 25-50 huruf.');
-  const sudah = new Set(), kembar = bicara.filter((s) => {
+  // kilas balik memang mengulang dialog adegan aslinya
+  const baru = bicara.filter((s) => !s.adegan.kilas_balik), sudah = new Set(), kembar = baru.filter((s) => {
     const isi = s.dialog.teks.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(), ada = sudah.has(isi);
     sudah.add(isi);
     return ada && isi.length > 15;
   });
   if (kembar.length) lapor(Math.min(FATAL, 10 * kembar.length), `${kembar[0].lok}.dialog.teks`, `${kembar.length} dialog sama persis dengan dialog sebelumnya.`, `Ganti "${kembar[0].dialog.teks}" dengan kalimat yang memberi hal baru.`);
 
-  const isiKata = bicara.map((s) => kata(s.dialog.teks)), hampir = bicara.flatMap((s, i) => {
+  const isiKata = baru.map((s) => kata(s.dialog.teks)), hampir = baru.flatMap((s, i) => {
     const j = isiKata.findIndex((x, k) => k < i && mirip(x, isiKata[i]));
-    return j < 0 || kembar.includes(s) ? [] : [[s, bicara[j]]];
+    return j < 0 || kembar.includes(s) ? [] : [[s, baru[j]]];
   });
   if (hampir.length) lapor(Math.min(15, 5 * hampir.length), `${hampir[0][0].lok}.dialog.teks`, `${hampir.length} dialog hampir sama dengan dialog lain: "${hampir[0][0].dialog.teks}" dan "${hampir[0][1].dialog.teks}".`, 'Ganti dengan kalimat yang memberi hal baru: fakta, tuduhan, atau keputusan.');
 

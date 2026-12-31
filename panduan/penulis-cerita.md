@@ -164,4 +164,4 @@ Episode 2 dan seterusnya menjawab pertanyaan episode sebelumnya dalam **30 detik
 - [ ] Tokoh, tempat, dan benda ada di `daftar_pustaka`.
 - [ ] Baris terakhir meninggalkan pertanyaan yang tertentu.
 
-Berikutnya: baca satu contoh yang genrenya sama (panduan `contoh-lucu`, `contoh-horor`, atau `contoh-kisah`), lalu panduan `sutradara`.
+Berikutnya: baca satu contoh yang genrenya sama (panduan `contoh-lucu`, `contoh-horor`, atau `contoh-kisah`; edukasi: `contoh-lucu`, dengan tabel rencana di atas), lalu panduan `sutradara`.

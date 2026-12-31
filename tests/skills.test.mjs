@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { basename } from 'node:path';
 import { CUACA } from '../engines/animation/src/stage/langit.js';
 import { loadCatalog } from '../library/catalog.mjs';
-import { LULUS, nilaiNaskah } from '../mcp/lib/penilai.mjs';
+import { CONTOH_RASA, LULUS, nilaiNaskah } from '../mcp/lib/penilai.mjs';
 import { EFEK, EMOSI, GAYA, validateStoryboard } from '../mcp/lib/storyboard.mjs';
 import { ALAT } from '../mcp/server.mjs';
 
@@ -314,4 +314,27 @@ test('penilai: pertanyaan kosong, cuma mimpi, dan baris yang hampir sama mengura
   Object.assign(b.dialog, { teks: a.dialog.teks.replace('Rak, ', 'Raka, '), tekanan: [] });
   assert.ok(potong(mirip, /hampir sama/) >= 4);
   assert.equal(potong(CONTOH.lucu, /hampir sama|mimpi|kosong/), 0);
+});
+
+test('penilai: kilas balik boleh mengulang dialog adegan aslinya', () => {
+  const sb = salin(CONTOH.lucu), kenangan = { ...salin(sb.adegan[0]), id: 'a03', kilas_balik: { episode: 1, adegan: 'a01' } };
+  kenangan.shot = kenangan.shot.slice(1, 4);
+  sb.adegan.splice(1, 0, kenangan);
+  assert.deepEqual(periksa(sb).kesalahan, []);
+  assert.doesNotMatch(pesanDari(nilaiNaskah(sb, catalog)), /sama persis dengan dialog|hampir sama/);
+  delete kenangan.kilas_balik;
+  assert.match(pesanDari(nilaiNaskah(sb, catalog)), /sama persis dengan dialog/);
+});
+
+test('penilai: contoh pembuka dan penutup yang disarankannya menghilangkan keluhannya sendiri', () => {
+  for (const [[teks, emosi, gerakan, ekspresi], penutup] of Object.values(CONTOH_RASA)) {
+    const awal = salin(CONTOH.lucu);
+    Object.assign(awal.adegan[0].shot[0], { dialog: { karakter: 'bimo', teks, emosi }, aksi: [{ karakter: 'bimo', gerakan, ekspresi }], sfx: [], efek: [] });
+    assert.doesNotMatch(pesanDari(nilaiNaskah(awal, catalog)), /pancingan|sapaan/, teks);
+    for (const e of EMOSI) {
+      const akhir = salin(CONTOH.lucu), a = akhir.adegan.at(-1);
+      a.shot = [...a.shot.slice(0, -2), { kamera: 'dekat:bimo', dialog: { karakter: 'bimo', teks: penutup, emosi: e } }, { kamera: 'lebar', durasi: 1.5, aksi: [{ karakter: 'bimo', gerakan: 'diam', ekspresi: 'datar' }] }];
+      assert.doesNotMatch(pesanDari(nilaiNaskah(akhir, catalog)), /harus menggantung/, `${penutup} ${e}`);
+    }
+  }
 });

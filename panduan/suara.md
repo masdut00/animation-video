@@ -106,11 +106,11 @@ Suara memakai kredit ElevenLabs milik pemilik. **Pemilik harus tahu jumlahnya se
 4. Jawabannya berisi biaya baru. Tanyakan lagi ke pemilik dan **tunggu**. Setelah setuju, kirim panggilan yang sama ditambah `konfirmasi_huruf` dengan angka itu, satu kali.
 5. Mau pengambilan lain lagi? Mulai lagi dari nomor 3: rencana baru, pertanyaan baru, jawaban baru.
 
-`a01-s02` berarti adegan `a01`, shot ke-2. Rekaman lama tetap dipakai sampai yang baru jadi.
+`a01-s02` berarti adegan `a01`, shot ke-2. Naskahnya baru diubah? Panggil `buat_suara` tanpa `ulang` dulu untuk melihat id yang sekarang. Rekaman lama tetap dipakai sampai yang baru jadi.
 
 ### Bila pemilik keberatan dengan biayanya
 
-Pendekkan dialog dengan `simpan_naskah`. Hanya baris yang teks, `emosi`, `gaya`, atau suaranya berubah yang direkam lagi. Memindah, menyisipkan, atau menghapus shot tidak memakai kredit.
+Pendekkan dialog dengan `simpan_naskah`. Hanya baris yang teks, `emosi`, `gaya`, atau suaranya berubah yang direkam lagi. Memindah, menyisipkan, atau menghapus shot tidak memakai kredit, begitu juga mengembalikan kalimat yang pernah direkam di episode ini.
 
 ## Daftar periksa
 

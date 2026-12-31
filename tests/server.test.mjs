@@ -96,7 +96,7 @@ async function siapNaskah(k, jumlahEpisode = 2) {
   await setuju(k, 'konsep');
   await berhasil(k, 'simpan_konsep', { gaya: { subtitle_warna: 'biru', subtitle_ukuran: 'besar', suasana: 'malam' } });
   await setuju(k, 'gaya');
-  await berhasil(k, 'atur_pemain', { pemain: [{ id: 'bimo' }, { id: 'raka' }, { id: 'nek-ipah' }, { id: 'narrator' }] });
+  await berhasil(k, 'atur_pemain', { pemain: [{ id: 'bimo' }, { id: 'raka', nama: 'Udin' }, { id: 'nek-ipah' }, { id: 'narrator' }] });
   await setuju(k, 'pemain');
 }
 async function buatSuara(k) {
@@ -180,6 +180,7 @@ test('contoh konsep hanya bentuk, dan pertanyaan konsep menunjukkan garis besar 
   const h = await berhasil(k, 'simpan_konsep', { judul: 'Lampu Warung', jumlahEpisode: 2, garisBesar: ['Lampu padam', 'Lampu menyala'] });
   assert.match(h.l.tanya_pemilik, /1\. Lampu padam.*2\. Lampu menyala.*Setuju dengan garis besar ini/s);
   assert.match(h.l.pesan, /[Mm]emilih premis.*bukan persetujuan/);
+  assert.doesNotMatch(h.l.pesan, /Apakah/, 'hanya satu bentuk pertanyaan');
 });
 
 test('pemilik boleh menerima naskah bernilai rendah, tetapi baru sesudah diperbaiki dan dengan kata-katanya sendiri', async () => {
@@ -191,7 +192,10 @@ test('pemilik boleh menerima naskah bernilai rendah, tetapi baru sesudah diperba
   const satu = await ditolak(/nilainya/, k, 'simpan_naskah', simpan('simpan apa adanya'));
   assert.equal(satu.l.tanya_pemilik, null);
   assert.doesNotMatch(satu.pesan, /apa adanya/);
+  // mengirim ulang naskah yang sama bukan perbaikan
+  assert.equal((await ditolak(/nilainya/, k, 'simpan_naskah', simpan())).l.tanya_pemilik, null);
   await k.close();
+  datar.adegan[0].shot[1].dialog.emosi = 'nervous';
   const k2 = await sambung(f), dua = await ditolak(/nilainya/, k2, 'simpan_naskah', simpan());
   assert.match(dua.l.tanya_pemilik, /apa adanya/);
   assert.match(dua.l.pesan, /kata_pemilik/);

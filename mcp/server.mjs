@@ -74,7 +74,7 @@ const TANYA = {
   preview: (ep) => `Silakan tonton ${join(folderEpisode(FOLDER, ep), 'preview.mp4')}. Apakah sudah setuju untuk dibuat video akhirnya, atau ada yang diubah?`,
 };
 // agent kecil sering mencatat pilihan premis sebagai persetujuan konsep
-const BUKAN_SETUJU = 'Memilih premis atau menjawab pertanyaan lain bukan persetujuan. Tunjukkan garis besarnya, tanyakan isi "tanya_pemilik", dan catat hanya jawaban sesudah pertanyaan itu, misalnya "ya", "oke", "setuju", atau "lanjut".';
+const PESAN_KONSEP = 'Tunjukkan garis besar semua episode, tanyakan isi "tanya_pemilik", lalu berhenti dan tunggu. Memilih premis atau menjawab pertanyaan lain bukan persetujuan. Panggil catat_persetujuan jenis "konsep" hanya dengan jawaban sesudah pertanyaan itu, misalnya "ya", "oke", "setuju", atau "lanjut". Bila pemilik ingin mengubah: simpan_konsep dengan bagian yang berubah.';
 // agent yang lemah tidak mencari panduan sendiri, jadi setiap langkah menyebut panduannya
 const TOPIK = {
   simpan_konsep: 'wawancara', atur_pemain: 'dunia-tokoh', simpan_naskah: 'penulis-cerita', ingat_cerita: 'kilas-balik', catat_persetujuan: 'persetujuan',
@@ -97,7 +97,7 @@ function langkahCerita() {
   const suara = (setuju === 'preview' || ['suara', 'preview', 'render'].includes(langkah)) && langkahSuara(ep);
   if (suara) return suara;
   if (setuju) {
-    return arah('catat_persetujuan', setuju === 'konsep' ? `${pesan} ${BUKAN_SETUJU}` : pesan, { tanya: TANYA[setuju](ep, s), contoh: { jenis: setuju, ...(['naskah', 'preview'].includes(setuju) && { episode: ep }), kata_pemilik: SALIN } });
+    return arah('catat_persetujuan', setuju === 'konsep' ? PESAN_KONSEP : pesan, { tanya: TANYA[setuju](ep, s), contoh: { jenis: setuju, ...(['naskah', 'preview'].includes(setuju) && { episode: ep }), kata_pemilik: SALIN } });
   }
   switch (langkah) {
     case 'konsep': return s
@@ -483,11 +483,13 @@ export const ALAT = {
         mutu = nilaiNaskah(naskah, catalog);
         if (mutu.nilai < LULUS) {
           // pemilik boleh mengalahkan penilai, tetapi baru sesudah minimal satu perbaikan dicoba
-          const ditolak = bacaJson(fileNilai(ep))?.ditolak ?? 0;
-          diterima = !!kata_pemilik && ditolak > 1;
+          const lalu = bacaJson(fileNilai(ep)) ?? { ditolak: 0 };
+          diterima = !!kata_pemilik && lalu.ditolak > 1;
           if (diterima) return;
-          tulisJson(fileNilai(ep), { ditolak: ditolak + 1 });
-          const tawar = ditolak > 0 && {
+          // mengirim ulang naskah yang sama bukan perbaikan, jadi tidak dihitung
+          const ditolak = lalu.ditolak + (JSON.stringify(lalu.naskah) !== JSON.stringify(naskah));
+          tulisJson(fileNilai(ep), { ditolak, naskah });
+          const tawar = ditolak > 1 && {
             tanya: `Nilai naskah episode ${ep} masih ${mutu.nilai}, minimal ${LULUS}. Yang paling kurang: ${mutu.masalah[0].pesan} Mau saya perbaiki lagi, atau disimpan apa adanya?`,
             pesan: ' Hanya bila pemilik menjawab di chat bahwa naskah ini disimpan apa adanya: kirim simpan_naskah lagi dengan "kata_pemilik" berisi kata-katanya.',
           };

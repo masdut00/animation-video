@@ -63,7 +63,7 @@ Langkah:
 
 Nilai boleh dikalahkan pemilik. Bentuk yang salah ("Naskah ditolak") tidak.
 
-1. Perbaiki dulu dan kirim lagi. Sesudah penolakan kedua, `tanya_pemilik` berisi pertanyaannya.
+1. Perbaiki dulu dan kirim lagi. Bila naskah yang sudah diperbaiki masih ditolak, `tanya_pemilik` berisi pertanyaannya.
 2. Tunjukkan dialognya, sampaikan pertanyaan itu, lalu **berhenti dan tunggu**.
 3. Pemilik menjawab "simpan apa adanya"? Kirim `simpan_naskah` lagi dengan naskah yang sama, ditambah `"kata_pemilik": "<salin kata-kata pemilik di chat>"`.
 4. Naskahnya tetap harus disetujui dengan `catat_persetujuan` jenis `naskah`.
