@@ -118,7 +118,11 @@ function gagalTerakhir() {
   if (t?.status !== 'gagal') return null;
   const berubah = [join(FOLDER, 'serial.json'), fileNaskah(ep)].some((f) => statSync(f, { throwIfNoEntry: false })?.mtimeMs > Date.parse(t.mulai));
   const lalu = semua.findLast((x) => x !== t && x.jenis === t.jenis), inti = (x) => x.pesan.replace(/\d+/g, '');
-  return berubah ? null : { ...t, berulang: lalu?.status === 'gagal' && inti(lalu) === inti(t) };
+  if (berubah) return null;
+  // baris yang sudah terpasang sejak tugas dimulai sudah dibayar dan tidak diulang lagi
+  const sisa = t.ulang?.filter((id) => !(statSync(join(folderEpisode(FOLDER, ep), 'suara', `${id}.wav`), { throwIfNoEntry: false })?.mtimeMs >= Date.parse(t.mulai)));
+  if (t.jenis === 'suara' && !sisa?.length && !langkahSuara(ep)) return null;
+  return { ...t, ulang: sisa?.length ? sisa : undefined, berulang: lalu?.status === 'gagal' && inti(lalu) === inti(t) };
 }
 function langkahGagal({ jenis, ep, pesan, ulang, hasil, berulang }) {
   const alat = { suara: 'buat_suara', preview: 'buka_preview', render: 'render_episode' }[jenis], contoh = { episode: ep, ...(ulang && { ulang }) };
@@ -497,7 +501,7 @@ export const ALAT = {
       // 0 huruf: rekamannya sudah dibayar dan tinggal dipasang, jadi tidak ada biaya untuk ditanyakan
       if (konfirmasi_huruf === huruf || !huruf) return { ...jalankanTugas('suara', ep, { huruf, ulang }), kredit: huruf };
       const lalu = gagalTerakhir();
-      const langkah = arah('buat_suara', 'Beri tahu pemilik biayanya. Setelah pemilik setuju, panggil buat_suara dengan contoh ini. Bila pemilik tidak mau, pendekkan dialognya dengan simpan_naskah.', {
+      const langkah = arah('buat_suara', `Beri tahu pemilik biayanya. Setelah pemilik setuju, panggil buat_suara dengan contoh ini. Bila pemilik tidak mau, ${ulang ? `rekaman lama tetap dipakai: lanjutkan dengan ${langkahCerita().alat}` : 'pendekkan dialognya dengan simpan_naskah'}.`, {
         contoh: { episode: ep, ...(ulang && { ulang }), konfirmasi_huruf: huruf }, tanya: `${lalu?.jenis === 'suara' ? `Percobaan terakhir gagal: ${lalu.pesan} ` : ''}Suara episode ${ep}: ${kurang.length} baris, ${huruf} huruf, memakai sekitar ${huruf} kredit ElevenLabs. Boleh dibuat sekarang?`,
       });
       if (konfirmasi_huruf !== undefined) throw galat(`konfirmasi_huruf ${konfirmasi_huruf} tidak cocok dengan rencana sekarang (${huruf}). Belum ada yang direkam.`, { langkah });

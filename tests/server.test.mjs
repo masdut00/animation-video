@@ -474,7 +474,7 @@ test('setiap permintaan persetujuan menyebut alat untuk mengubah', async () => {
   await setuju(k, 'pemain');
   l.preview = (await sampaiPreview(k, 1, 1)).l;
   l.naskah = (await berhasil(k, 'simpan_naskah', { naskah: naskah(1, 1, (sb) => { sb.judul = 'Lain'; }) })).l;
-  for (const [jenis, alat] of Object.entries({ konsep: /simpan_konsep/, gaya: /simpan_konsep "gaya"/, pemain: /atur_pemain/, naskah: /simpan_naskah/, preview: /simpan_naskah.*buat_suara.*"ulang"/ })) {
+  for (const [jenis, alat] of Object.entries({ konsep: /simpan_konsep/, gaya: /simpan_konsep "gaya"/, pemain: /atur_pemain/, naskah: /simpan_naskah/, preview: /simpan_naskah.*buat_suara.*"ulang".*simpan_konsep "gaya"/ })) {
     assert.deepEqual([l[jenis].alat, l[jenis].contoh.jenis], ['catat_persetujuan', jenis]);
     assert.match(l[jenis].pesan.split('Bila pemilik ingin mengubah')[1] ?? '', alat, jenis);
   }
@@ -491,6 +491,9 @@ test('merekam ulang satu baris lewat konfirmasi biaya yang sama', async () => {
   assert.equal(rencana.tugas, undefined);
   assert.deepEqual(rencana.baris.map((b) => b.id), ['a01-s02']);
   assert.deepEqual(rencana.l.contoh, { episode: 1, ulang: ['a01-s02'], konfirmasi_huruf: rencana.huruf });
+  // pemilik tidak mau membayar: naskah yang sudah disetujui tidak perlu diubah
+  assert.match(rencana.l.pesan, /tidak mau.*rekaman lama.*catat_persetujuan/i);
+  assert.doesNotMatch(rencana.l.pesan, /simpan_naskah/);
   // gagal: rekaman dan preview lama tetap bisa dipakai
   const awal = statSync(wav).mtimeMs;
   writeFileSync(join(f, 'kuota'), '0');
@@ -501,6 +504,15 @@ test('merekam ulang satu baris lewat konfirmasi biaya yang sama', async () => {
   const jadi = await tunggu(k, (await berhasil(k, 'buat_suara', rencana.l.contoh)).tugas);
   assert.deepEqual([jadi.hasil.selesai, jadi.l.alat], [['a01-s02'], 'buka_preview']);
   assert.ok(statSync(wav).mtimeMs > awal);
+  // kuota habis sesudah baris pertama: baris yang sudah terpasang tidak dibayar lagi
+  writeFileSync(join(f, 'kuota'), '1');
+  const dua = await berhasil(k, 'buat_suara', { ulang: ['a01-s02', 'a01-s04'] });
+  const separuh = await tunggu(k, (await berhasil(k, 'buat_suara', dua.l.contoh)).tugas);
+  assert.deepEqual([separuh.hasil.selesai, separuh.l.contoh], [['a01-s02'], { episode: 1, ulang: ['a01-s04'] }]);
+  // mati sesudah baris terakhir terpasang: tidak ada yang perlu diulang
+  const mati = 'suara-ep1-zzz';
+  writeFileSync(join(f, 'episodes', 'EP001', 'tugas', `${mati}.json`), JSON.stringify({ id: mati, jenis: 'suara', ep: 1, pid: 2 ** 30, status: 'jalan', persen: 90, mulai: new Date().toISOString() }));
+  assert.equal((await berhasil(k, 'cek_tugas', { tugas: mati })).l.alat, 'buka_preview');
 });
 
 test('mengikuti langkah_berikutnya saja sampai tamat: pemilik menolak, tugas gagal, server dijalankan ulang', async () => {

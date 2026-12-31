@@ -365,7 +365,7 @@ export function cariIngatan(folder, kata) {
 // ---------- langkah berikutnya ----------
 const UBAH = {
   konsep: 'simpan_konsep dengan bagian yang berubah', gaya: 'simpan_konsep "gaya"', pemain: 'atur_pemain dengan daftar lengkap', naskah: 'simpan_naskah dengan naskah lengkap yang sudah diubah',
-  preview: 'simpan_naskah untuk dialog, adegan, atau gerakan; buat_suara dengan "ulang" untuk baris suara yang kurang bagus',
+  preview: 'simpan_naskah untuk dialog, adegan, atau gerakan; buat_suara dengan "ulang" untuk baris suara yang kurang bagus (id baris terlihat bila buat_suara dipanggil tanpa "ulang"); simpan_konsep "gaya" untuk warna subtitle, ukuran subtitle, atau suasana',
 };
 // setuju = jenis persetujuan yang sedang ditunggu; tidak ada berarti langkahnya sendiri belum dikerjakan
 export function nextStep(folder) {
