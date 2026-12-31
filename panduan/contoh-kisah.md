@@ -24,7 +24,7 @@ Tiga tahun kemudian Bimo pulang dengan dompet kosong dan kunci itu. Ia takut kun
 | Benda membuka kenangan | Kunci di tangan, lalu masuk ke kilas balik | a01 shot 5 |
 | Kilas balik sungguhan | Menunjuk episode 1 adegan `a02`, dengan tempat dan tokoh yang sama | a02 |
 | Janji yang gagal | "Pulang kalau sudah sukses" menjelaskan rasa malunya | a02 shot 3 |
-| Jeda sebelum kabar buruk | Raka diam 1.5 detik | a03 shot 3 |
+| Jeda sebelum kabar buruk | Raka diam 2 detik | a03 shot 3 |
 | Kabar buruk, lalu kasih sayang | Rumah dijual, tetapi kuncinya tidak boleh diganti | a03 shot 5-8 |
 | Menggantung | Pertanyaan baru: di mana Nenek sekarang? | a03 shot 10-11 |
 
@@ -48,7 +48,7 @@ Tiga tahun kemudian Bimo pulang dengan dompet kosong dan kunci itu. Ia takut kun
         { "kamera": "lebar", "gerak_kamera": "mundur-pelan",
           "dialog": { "karakter": "narrator", "teks": "Rumah Nenek tinggal sepuluh langkah. Kakinya baru berani tiga.", "emosi": "sad", "gaya": "cinematic_narration", "tekanan": ["tiga"] },
           "aksi": [{ "karakter": "bimo", "gerakan": "jalan", "ekspresi": "sedih", "ke": "tengah" }] },
-        { "kamera": "rendah", "durasi": 1.5,
+        { "kamera": "rendah", "durasi": 2,
           "aksi": [{ "karakter": "bimo", "gerakan": "diam", "ekspresi": "takut" }] },
         { "kamera": "detail:kunci", "gerak_kamera": "maju-pelan",
           "dialog": { "karakter": "bimo", "teks": "Tapi Nenek pernah kasih gue ini.", "emosi": "curious", "gaya": "relaxed", "tekanan": ["ini"] },
@@ -81,12 +81,12 @@ Tiga tahun kemudian Bimo pulang dengan dompet kosong dan kunci itu. Ia takut kun
         { "kamera": "dekat:bimo",
           "dialog": { "karakter": "bimo", "teks": "Kuncinya masih cocok nggak, Rak?", "emosi": "nervous", "gaya": "whispering", "tekanan": ["masih cocok"] },
           "aksi": [{ "karakter": "bimo", "ekspresi": "takut", "properti": "kunci" }] },
-        { "kamera": "berdua", "durasi": 1.5,
+        { "kamera": "berdua", "durasi": 2,
           "aksi": [{ "karakter": "raka", "gerakan": "garuk-kepala", "ekspresi": "sedih" }, { "karakter": "bimo", "ekspresi": "takut" }] },
         { "kamera": "bahu:bimo",
           "dialog": { "karakter": "raka", "teks": "Nenek nunggu lu tiap magrib, Bim. Dua tahun.", "emosi": "sad", "gaya": "serious", "tekanan": ["tiap magrib"] },
           "aksi": [{ "karakter": "raka", "gerakan": "bicara", "ekspresi": "sedih" }] },
-        { "kamera": "dekat:raka",
+        { "kamera": "lebar",
           "dialog": { "karakter": "raka", "teks": "Rumah itu sudah dijual. Setahun lalu.", "emosi": "disappointed", "gaya": "serious", "tekanan": ["dijual"] },
           "aksi": [{ "karakter": "raka", "ekspresi": "sedih" }, { "karakter": "bimo", "gerakan": "kaget", "ekspresi": "panik", "pada": "kata:dijual" }],
           "sfx": [{ "id": "deg", "pada": "kata:dijual" }] },
@@ -104,7 +104,7 @@ Tiga tahun kemudian Bimo pulang dengan dompet kosong dan kunci itu. Ia takut kun
         { "kamera": "bahu:raka",
           "dialog": { "karakter": "bimo", "teks": "Terus... sekarang Nenek tinggal di mana?", "emosi": "scared", "gaya": "crying", "tekanan": ["di mana"] },
           "aksi": [{ "karakter": "bimo", "ekspresi": "takut" }] },
-        { "kamera": "sangat-dekat:raka", "durasi": 1.5,
+        { "kamera": "sangat-dekat:raka", "durasi": 2,
           "aksi": [{ "karakter": "raka", "gerakan": "diam", "ekspresi": "sedih" }] }
       ]
     }

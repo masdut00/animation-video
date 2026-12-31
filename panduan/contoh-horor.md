@@ -6,23 +6,24 @@ Tiru **susunannya**, jangan ceritanya. Takutnya datang dari sesuatu yang tidak c
 
 ## Ceritanya
 
-Malam hujan. Bimo menemukan surat dengan tulisan tangannya sendiri: "Jangan buka pintu." Raka duduk di sebelahnya. Lalu terdengar ketukan, dan yang berdiri di luar juga Raka.
+Malam hujan. Bimo menemukan dompet Raka di depan pintu, basah kuyup. Raka duduk di sebelahnya, tetapi bajunya kering. Lalu terdengar ketukan, dan yang berdiri di luar juga Raka.
 
 ## Mengapa berhasil
 
 | Bagian | Yang dilakukan | Shot |
 |---|---|---|
-| Pancingan | Larangan yang aneh di detik pertama | a01 shot 1 |
-| Hal yang tidak cocok | Raka di dalam terlalu tenang. Wajahnya selalu datar | a01 shot 3 |
-| Bukti dengan gambar | Kita melihat Raka kedua di luar, tidak hanya diceritakan | a02 |
+| Pancingan | Dua hal yang tidak cocok: dompet basah, baju kering | a01 shot 1 |
+| Alasan yang masuk akal | Raka di dalam menjawab terlalu tenang | a01 shot 2 |
+| Kebiasaan kecil | "Selalu tiga kali" membuat kita percaya Raka ada di luar | a01 shot 5 |
+| Bukti dengan gambar | Kita melihat Raka kedua, tidak hanya diceritakan | a02 |
 | Hening sebelum kejut | Adegan a03 tanpa musik, dimulai dengan 2 detik tanpa dialog | a03 shot 1 |
-| Aturan makhluk | "Suka meniru suara" memberi alasan untuk ragu | a03 shot 3 |
-| Ujian | Rahasia masa kecil membuktikan siapa yang asli | a03 shot 6, a04 |
-| Kejutan terakhir | Baris di balik surat | a05 shot 3 |
+| Tokoh yang bertindak | Bimo sendiri yang membuat ujian. Yang palsu justru menghalangi | a03 shot 4-6 |
+| Kejutan terakhir | Benda di awal kembali dengan arti baru: yang basah dan yang kering | a05 shot 3 |
 | Menggantung | Bimo terjebak, dan kita tidak tahu siapa yang duduk di situ | a05 shot 4 |
 
 Perhatikan juga:
 
+- Semua terjadi dalam satu malam, jadi cuacanya hanya memburuk: `hujan`, lalu `petir`. Tidak bolak-balik.
 - Bunyi hujan dan guntur tidak ditulis di `sfx`. Bunyinya otomatis dari `cuaca`.
 - Tokoh yang sama tidak bisa tampil dua kali dalam satu adegan. Karena itu Raka kedua punya adegan sendiri di luar.
 - Efek `gelap` hanya dipakai satu kali, di akhir. Wajah harus tetap terlihat.
@@ -37,32 +38,31 @@ Perhatikan juga:
       "id": "a01", "latar": "ruang-tamu", "suasana": "malam", "cuaca": "hujan", "musik": "horor",
       "pemain": [{ "karakter": "bimo", "posisi": "sofa-kiri" }, { "karakter": "raka", "posisi": "sofa-kanan" }],
       "shot": [
-        { "kamera": "detail:surat", "gerak_kamera": "maju-pelan",
-          "dialog": { "karakter": "bimo", "teks": "Kalau hujan turun, jangan buka pintu.", "emosi": "scared", "gaya": "whispering", "tekanan": ["jangan buka pintu"] },
-          "aksi": [{ "karakter": "bimo", "gerakan": "duduk", "ekspresi": "takut", "properti": "surat" }, { "karakter": "raka", "gerakan": "duduk", "ekspresi": "datar" }],
-          "sfx": [{ "id": "deg", "pada": "akhir" }] },
+        { "kamera": "detail:dompet", "gerak_kamera": "maju-pelan",
+          "dialog": { "karakter": "bimo", "teks": "Dompet lu basah, Rak. Kok baju lu kering?", "emosi": "scared", "gaya": "whispering", "tekanan": ["kering"] },
+          "aksi": [{ "karakter": "bimo", "gerakan": "duduk", "ekspresi": "takut", "properti": "dompet" }, { "karakter": "raka", "gerakan": "duduk", "ekspresi": "datar" }],
+          "sfx": [{ "id": "deg", "pada": "kata:kering" }] },
+        { "kamera": "berdua",
+          "dialog": { "karakter": "raka", "teks": "Mungkin jatuh tadi sore. Nggak usah dipikirin, Bim.", "emosi": "confident", "gaya": "relaxed", "tekanan": ["Nggak usah dipikirin"] },
+          "aksi": [{ "karakter": "raka", "gerakan": "diam", "ekspresi": "datar" }, { "karakter": "bimo", "gerakan": "menoleh", "ekspresi": "takut", "pada": "akhir" }] },
         { "kamera": "dekat:bimo",
-          "dialog": { "karakter": "bimo", "teks": "Rak, ini tulisan tangan gue. Tapi gue nggak pernah nulis ini.", "emosi": "nervous", "gaya": "whispering", "tekanan": ["nggak pernah"] },
+          "dialog": { "karakter": "bimo", "teks": "Tadi sore kita berdua di rumah terus.", "emosi": "nervous", "gaya": "serious", "tekanan": ["di rumah terus"] },
           "aksi": [{ "karakter": "bimo", "gerakan": "bicara", "ekspresi": "takut" }] },
-        { "kamera": "dekat:raka",
-          "dialog": { "karakter": "raka", "teks": "Hujannya sudah dari tadi, Bim. Duduk saja.", "emosi": "confident", "gaya": "relaxed", "tekanan": ["Duduk saja"] },
-          "aksi": [{ "karakter": "raka", "gerakan": "diam", "ekspresi": "datar" }, { "karakter": "bimo", "ekspresi": "takut", "pada": "akhir" }] },
         { "kamera": "lebar", "durasi": 1.5,
           "aksi": [{ "karakter": "bimo", "gerakan": "kaget", "ekspresi": "panik" }, { "karakter": "raka", "gerakan": "diam", "ekspresi": "datar" }],
           "sfx": [{ "id": "ketuk-pintu" }] },
         { "kamera": "sangat-dekat:bimo",
-          "dialog": { "karakter": "bimo", "teks": "Siapa malam-malam begini?", "emosi": "scared", "gaya": "whispering", "tekanan": ["Siapa"] },
+          "dialog": { "karakter": "bimo", "teks": "Tiga kali. Raka kalau ngetuk selalu tiga kali.", "emosi": "scared", "gaya": "whispering", "tekanan": ["selalu tiga kali"] },
           "aksi": [{ "karakter": "bimo", "ekspresi": "takut" }] }
       ]
     },
     {
-      "id": "a02", "latar": "gang-malam", "suasana": "malam", "cuaca": "petir", "musik": "horor",
+      "id": "a02", "latar": "gang-malam", "suasana": "malam", "cuaca": "hujan", "musik": "horor",
       "pemain": [{ "karakter": "raka", "posisi": "tengah" }],
       "shot": [
         { "kamera": "rendah", "gerak_kamera": "maju-pelan",
-          "dialog": { "karakter": "raka", "teks": "Bim, buka! Ini gue, Raka! Gue kehujanan!", "emosi": "nervous", "gaya": "shouting", "tekanan": ["Raka"] },
-          "aksi": [{ "karakter": "raka", "gerakan": "bicara", "ekspresi": "panik" }],
-          "efek": ["petir"] }
+          "dialog": { "karakter": "raka", "teks": "Bim, buka! Dompet gue jatuh di depan pintu lu!", "emosi": "nervous", "gaya": "shouting", "tekanan": ["Dompet gue"] },
+          "aksi": [{ "karakter": "raka", "gerakan": "gemetar", "ekspresi": "panik" }] }
       ]
     },
     {
@@ -78,15 +78,15 @@ Perhatikan juga:
         { "kamera": "bahu:bimo",
           "dialog": { "karakter": "raka", "teks": "Kata Nek Ipah, yang datang saat hujan suka meniru suara.", "emosi": "curious", "gaya": "serious", "tekanan": ["meniru suara"] },
           "aksi": [{ "karakter": "raka", "gerakan": "bicara", "ekspresi": "datar" }] },
-        { "kamera": "dekat:bimo",
-          "dialog": { "karakter": "bimo", "teks": "Kalau itu bukan lu, kenapa suaranya persis?", "emosi": "scared", "gaya": "nervous", "tekanan": ["persis"] },
-          "aksi": [{ "karakter": "bimo", "gerakan": "bersandar", "ekspresi": "takut" }, { "karakter": "raka", "ekspresi": "sinis", "pada": "akhir" }] },
+        { "kamera": "berdua",
+          "dialog": { "karakter": "bimo", "teks": "Suara bisa ditiru, Rak. Kenangan nggak bisa.", "emosi": "nervous", "gaya": "serious", "tekanan": ["Kenangan"] },
+          "aksi": [{ "karakter": "bimo", "gerakan": "berdiri", "ekspresi": "takut" }, { "karakter": "raka", "ekspresi": "sinis", "pada": "kata:Kenangan" }] },
         { "kamera": "dekat:raka",
-          "dialog": { "karakter": "raka", "teks": "Coba tanya rahasia. Yang asli pasti tahu.", "emosi": "mischievous", "gaya": "whispering", "tekanan": ["Yang asli"] },
+          "dialog": { "karakter": "raka", "teks": "Buat apa ditanya? Gue kan sudah di sini.", "emosi": "sarcastic", "gaya": "whispering", "tekanan": ["sudah di sini"] },
           "aksi": [{ "karakter": "raka", "gerakan": "menunjuk", "ekspresi": "sinis" }] },
         { "kamera": "rendah",
-          "dialog": { "karakter": "bimo", "teks": "Rak! Waktu kelas tiga, apa yang gue curi?", "emosi": "nervous", "gaya": "shouting", "tekanan": ["gue curi"] },
-          "aksi": [{ "karakter": "bimo", "gerakan": "bicara", "ekspresi": "panik" }, { "karakter": "raka", "ekspresi": "datar" }] }
+          "dialog": { "karakter": "bimo", "teks": "Raka! Waktu kelas tiga, apa yang gue curi?", "emosi": "nervous", "gaya": "shouting", "tekanan": ["gue curi"] },
+          "aksi": [{ "karakter": "bimo", "gerakan": "bicara", "ekspresi": "panik" }, { "karakter": "raka", "ekspresi": "marah", "pada": "akhir" }] }
       ]
     },
     {
@@ -94,7 +94,7 @@ Perhatikan juga:
       "pemain": [{ "karakter": "raka", "posisi": "tengah" }],
       "shot": [
         { "kamera": "dekat:raka",
-          "dialog": { "karakter": "raka", "teks": "Kunci rumah Nenek! Lu nangis tiga hari!", "emosi": "frustrated", "gaya": "shouting", "tekanan": ["Kunci"] },
+          "dialog": { "karakter": "raka", "teks": "Mangga Pak RT! Lu nangis tiga hari!", "emosi": "frustrated", "gaya": "shouting", "tekanan": ["Mangga"] },
           "aksi": [{ "karakter": "raka", "gerakan": "menunjuk", "ekspresi": "marah" }] },
         { "kamera": "lebar", "gerak_kamera": "maju-pelan",
           "dialog": { "karakter": "raka", "teks": "Bim... siapa yang duduk di sebelah lu?", "emosi": "scared", "gaya": "whispering", "tekanan": ["siapa"] },
@@ -111,9 +111,9 @@ Perhatikan juga:
         { "kamera": "bahu:bimo", "gerak_kamera": "maju-pelan",
           "dialog": { "karakter": "raka", "teks": "Gue nggak masuk, Bim. Gue sudah di sini sebelum lu pulang.", "emosi": "mischievous", "gaya": "whispering", "tekanan": ["sudah di sini"] },
           "aksi": [{ "karakter": "raka", "ekspresi": "sinis" }] },
-        { "kamera": "detail:surat",
-          "dialog": { "karakter": "bimo", "teks": "Yang duduk di sebelahmu... bukan Raka.", "emosi": "scared", "gaya": "whispering", "tekanan": ["bukan Raka"] },
-          "aksi": [{ "karakter": "bimo", "ekspresi": "takut", "properti": "surat" }] },
+        { "kamera": "detail:dompet",
+          "dialog": { "karakter": "bimo", "teks": "Raka yang asli basah kuyup. Terus... yang kering ini siapa?", "emosi": "scared", "gaya": "whispering", "tekanan": ["yang kering"] },
+          "aksi": [{ "karakter": "bimo", "ekspresi": "takut", "properti": "dompet" }] },
         { "kamera": "berdua", "durasi": 2,
           "aksi": [{ "karakter": "bimo", "gerakan": "kaget", "ekspresi": "panik" }, { "karakter": "raka", "gerakan": "diam", "ekspresi": "senang" }],
           "efek": ["petir", "gelap"], "sfx": [{ "id": "deg" }] }

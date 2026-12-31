@@ -1,0 +1,420 @@
+{
+  "episode": 1,
+  "judul": "Uang di Laci Toko",
+  "latar_default": "gang-siang",
+  "adegan": [
+    {
+      "id": "a01",
+      "latar": "gang-siang",
+      "suasana": "siang",
+      "cuaca": "cerah",
+      "musik": "tegang",
+      "pemain": [
+        {
+          "karakter": "bimo",
+          "posisi": "kiri"
+        },
+        {
+          "karakter": "nek-ipah",
+          "posisi": "kanan"
+        },
+        {
+          "karakter": "raka",
+          "posisi": "tiang"
+        }
+      ],
+      "shot": [
+        {
+          "kamera": "lebar",
+          "dialog": {
+            "karakter": "narrator",
+            "teks": "Uang di laci Toko Sentosa hilang. Nama Nenek yang disebut pertama.",
+            "emosi": "sad",
+            "gaya": "cinematic_narration",
+            "tekanan": [
+              "pertama"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "diam",
+              "ekspresi": "takut"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:raka",
+          "dialog": {
+            "karakter": "raka",
+            "teks": "Bim, Pak Darmo bilang Nenek yang ambil uangnya.",
+            "emosi": "disappointed",
+            "gaya": "serious",
+            "tekanan": [
+              "Nenek yang ambil"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "raka",
+              "gerakan": "bicara",
+              "ekspresi": "datar"
+            },
+            {
+              "karakter": "bimo",
+              "gerakan": "garuk-kepala",
+              "ekspresi": "panik"
+            }
+          ],
+          "sfx": [
+            {
+              "id": "deg",
+              "pada": "akhir"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:nek-ipah",
+          "dialog": {
+            "karakter": "nek-ipah",
+            "teks": "Saya tidak ambil, Nak. Saya cuma jualan gorengan dari pagi.",
+            "emosi": "sad",
+            "gaya": "serious",
+            "tekanan": [
+              "tidak ambil"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "bicara",
+              "ekspresi": "sedih"
+            }
+          ]
+        },
+        {
+          "kamera": "sangat-dekat:bimo",
+          "durasi": 1.5,
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "gemetar",
+              "ekspresi": "takut"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:raka",
+          "dialog": {
+            "karakter": "raka",
+            "teks": "Pak Darmo bilang cuma Nenek yang lewat warung sore tadi.",
+            "emosi": "sarcastic",
+            "gaya": "serious",
+            "tekanan": [
+              "cuma Nenek"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "raka",
+              "gerakan": "lipat-tangan",
+              "ekspresi": "datar"
+            },
+            {
+              "karakter": "bimo",
+              "gerakan": "garuk-kepala",
+              "ekspresi": "takut"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:bimo",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Nek, Nenek di warung terus kok! Aku lihat!",
+            "emosi": "nervous",
+            "gaya": "energetic",
+            "tekanan": [
+              "Aku lihat"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "kaget",
+              "ekspresi": "panik"
+            }
+          ],
+          "sfx": [
+            {
+              "id": "deg",
+              "pada": "kata:lihat"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:raka",
+          "dialog": {
+            "karakter": "raka",
+            "teks": "Bim, diam dulu. Kita nggak bisa ngelawan Pak Darmo sekarang.",
+            "emosi": "sarcastic",
+            "gaya": "serious",
+            "tekanan": [
+              "diam dulu"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "raka",
+              "gerakan": "lipat-tangan",
+              "ekspresi": "datar"
+            }
+          ]
+        },
+        {
+          "kamera": "lebar",
+          "dialog": {
+            "karakter": "raka",
+            "teks": "Kalau uang itu tidak kembali, Pak Darmo bawa ke kantor polisi.",
+            "emosi": "disappointed",
+            "gaya": "serious",
+            "tekanan": [
+              "kantor polisi"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "raka",
+              "gerakan": "bicara",
+              "ekspresi": "datar"
+            },
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "menunduk",
+              "ekspresi": "sedih"
+            }
+          ]
+        },
+        {
+          "kamera": "sangat-dekat:nek-ipah",
+          "durasi": 2,
+          "aksi": [
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "menunduk",
+              "ekspresi": "sedih"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:nek-ipah",
+          "dialog": {
+            "karakter": "nek-ipah",
+            "teks": "Kalau memang begitu, periksa saja warungnya.",
+            "emosi": "confident",
+            "gaya": "serious",
+            "tekanan": [
+              "periksa saja"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "nek-ipah",
+              "ekspresi": "sedih"
+            }
+          ]
+        },
+        {
+          "kamera": "bahu:bimo",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Nek, kenapa Nenek diam saja? Nenek kan nggak salah!",
+            "emosi": "scared",
+            "gaya": "crying",
+            "tekanan": [
+              "nggak salah"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "menangis",
+              "ekspresi": "sedih"
+            }
+          ],
+          "sfx": [
+            {
+              "id": "deg",
+              "pada": "akhir"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a02",
+      "latar": "ruang-tamu",
+      "suasana": "malam",
+      "cuaca": "gerimis",
+      "musik": "sedih",
+      "pemain": [
+        {
+          "karakter": "bimo",
+          "posisi": "kiri"
+        },
+        {
+          "karakter": "nek-ipah",
+          "posisi": "tengah"
+        }
+      ],
+      "shot": [
+        {
+          "kamera": "lebar",
+          "dialog": {
+            "karakter": "narrator",
+            "teks": "Malam itu, Nenek diam di sofa. Gorengan sisa masih hangat di piring.",
+            "emosi": "sad",
+            "gaya": "cinematic_narration",
+            "tekanan": [
+              "hangat"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "duduk",
+              "ekspresi": "sedih"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:nek-ipah",
+          "gerak_kamera": "maju-pelan",
+          "dialog": {
+            "karakter": "nek-ipah",
+            "teks": "Makan dulu, Nak. Uang sekolahmu jangan sampai telat, ya.",
+            "emosi": "sad",
+            "gaya": "whispering",
+            "tekanan": [
+              "Makan dulu"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "bicara",
+              "ekspresi": "sedih"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:bimo",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Nek, saya nggak lapar. Saya mau tahu siapa yang ambil uangnya.",
+            "emosi": "frustrated",
+            "gaya": "serious",
+            "tekanan": [
+              "mau tahu"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "garuk-kepala",
+              "ekspresi": "marah"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:nek-ipah",
+          "gerak_kamera": "maju-pelan",
+          "dialog": {
+            "karakter": "nek-ipah",
+            "teks": "Nenek tidak takut, Nak. Yang penting kamu tetap jujur.",
+            "emosi": "confident",
+            "gaya": "serious",
+            "tekanan": [
+              "tetap jujur"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "berdiri",
+              "ekspresi": "datar"
+            }
+          ]
+        },
+        {
+          "kamera": "berdua",
+          "durasi": 3,
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "memeluk",
+              "ekspresi": "sedih"
+            },
+            {
+              "karakter": "nek-ipah",
+              "gerakan": "memeluk",
+              "ekspresi": "sedih"
+            }
+          ]
+        },
+        {
+          "kamera": "bahu:bimo",
+          "dialog": {
+            "karakter": "bimo",
+            "teks": "Nek... sore tadi, siapa aja yang lewat di gang?",
+            "emosi": "curious",
+            "gaya": "whispering",
+            "tekanan": [
+              "siapa aja"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "diam",
+              "ekspresi": "takut"
+            }
+          ]
+        },
+        {
+          "kamera": "dekat:nek-ipah",
+          "dialog": {
+            "karakter": "nek-ipah",
+            "teks": "Ada yang lewat, Nak. Tapi dia tidak mau mengaku.",
+            "emosi": "sad",
+            "gaya": "serious",
+            "tekanan": [
+              "tidak mau mengaku"
+            ]
+          },
+          "aksi": [
+            {
+              "karakter": "nek-ipah",
+              "ekspresi": "sedih"
+            }
+          ]
+        },
+        {
+          "kamera": "sangat-dekat:bimo",
+          "durasi": 2,
+          "aksi": [
+            {
+              "karakter": "bimo",
+              "gerakan": "diam",
+              "ekspresi": "takut"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "akhir": {
+    "jenis": "pertanyaan",
+    "teks": "BERSAMBUNG"
+  }
+}

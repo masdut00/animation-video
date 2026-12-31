@@ -19,6 +19,7 @@ Bimo menemukan surat ancaman: "Aku tahu kamu yang memakannya!" Ia panik dan meng
 | Makin parah | Kerupuk, lalu rendang, lalu puding arisan | a02 |
 | Berbalik | Si penyindir yang tenang ternyata pelakunya | a02 shot 8 |
 | Lelucon kembali | "Lu makan apa?" ditanyakan Raka di awal, lalu dibalas Bimo di akhir | a01 shot 5, a02 shot 10 |
+| Wajah yang ditanya | Bimo bertanya, tetapi kamera memperlihatkan Raka yang malu | a02 shot 10 |
 | Menggantung | Raka kabur, dan kita belum tahu apa yang ia makan | a02 shot 11 |
 
 ## Naskah lengkap
@@ -35,23 +36,23 @@ Bimo menemukan surat ancaman: "Aku tahu kamu yang memakannya!" Ia panik dan meng
           "dialog": { "karakter": "bimo", "teks": "Aku tahu... kamu yang memakannya!", "emosi": "scared", "gaya": "dramatic", "tekanan": ["memakannya"] },
           "aksi": [{ "karakter": "bimo", "gerakan": "bicara", "ekspresi": "takut", "properti": "surat" }],
           "sfx": [{ "id": "deg", "pada": "kata:memakannya" }] },
-        { "kamera": "dekat:bimo",
+        { "kamera": "berdua",
           "dialog": { "karakter": "bimo", "teks": "Rak, gue diancam! Suratnya ditempel di tiang ini!", "emosi": "nervous", "gaya": "cartoon_exaggerated", "tekanan": ["diancam"] },
           "aksi": [{ "karakter": "bimo", "gerakan": "kaget", "ekspresi": "panik" }, { "karakter": "raka", "gerakan": "lipat-tangan", "ekspresi": "datar" }],
           "efek": ["garis-kejut"] },
-        { "kamera": "berdua",
+        { "kamera": "dekat:raka",
           "dialog": { "karakter": "raka", "teks": "Tenang. Nggak ada namanya. Mungkin salah alamat.", "emosi": "confident", "gaya": "relaxed", "tekanan": ["salah alamat"] },
-          "aksi": [{ "karakter": "raka", "gerakan": "menunjuk", "ekspresi": "datar" }, { "karakter": "bimo", "gerakan": "garuk-kepala", "ekspresi": "malu", "pada": "akhir" }] },
+          "aksi": [{ "karakter": "raka", "gerakan": "menunjuk", "ekspresi": "datar" }] },
         { "kamera": "bahu:raka",
           "dialog": { "karakter": "bimo", "teks": "Nggak mungkin! Tukang makan di gang ini cuma gue!", "emosi": "frustrated", "gaya": "energetic", "tekanan": ["cuma gue"] },
           "aksi": [{ "karakter": "bimo", "gerakan": "bicara", "ekspresi": "panik" }] },
         { "kamera": "dekat:raka",
           "dialog": { "karakter": "raka", "teks": "Iya juga. Emang lu makan apa?", "emosi": "sarcastic", "gaya": "relaxed", "tekanan": ["makan apa"] },
           "aksi": [{ "karakter": "raka", "gerakan": "lipat-tangan", "ekspresi": "sinis" }] },
-        { "kamera": "berdua", "durasi": 1.5,
+        { "kamera": "lebar", "durasi": 1.5,
           "aksi": [{ "karakter": "bimo", "gerakan": "garuk-kepala", "ekspresi": "malu" }, { "karakter": "raka", "ekspresi": "datar" }],
           "sfx": [{ "id": "jangkrik" }] },
-        { "kamera": "dekat:bimo",
+        { "kamera": "berdua",
           "dialog": { "karakter": "bimo", "teks": "Kerupuk Nek Ipah. Dua... eh, dua kaleng.", "emosi": "embarrassed", "gaya": "funny", "tekanan": ["dua kaleng"] },
           "aksi": [{ "karakter": "bimo", "gerakan": "bicara", "ekspresi": "malu" }, { "karakter": "raka", "gerakan": "kaget", "ekspresi": "panik", "pada": "kata:kaleng" }] },
         { "kamera": "lebar",
@@ -69,8 +70,8 @@ Bimo menemukan surat ancaman: "Aku tahu kamu yang memakannya!" Ia panik dan meng
           "aksi": [{ "karakter": "bimo", "gerakan": "bicara", "ekspresi": "panik" }, { "karakter": "nek-ipah", "gerakan": "duduk", "ekspresi": "datar" }, { "karakter": "raka", "gerakan": "bersandar", "ekspresi": "datar" }] },
         { "kamera": "dekat:nek-ipah",
           "dialog": { "karakter": "nek-ipah", "teks": "Lho, kerupuk? Nenek kira dihabiskan tikus.", "emosi": "confused", "gaya": "playful", "tekanan": ["tikus"] },
-          "aksi": [{ "karakter": "nek-ipah", "ekspresi": "datar" }, { "karakter": "bimo", "ekspresi": "malu", "pada": "akhir" }] },
-        { "kamera": "sangat-dekat:bimo",
+          "aksi": [{ "karakter": "nek-ipah", "ekspresi": "datar" }] },
+        { "kamera": "berdua",
           "dialog": { "karakter": "bimo", "teks": "Rendang Lebaran juga, Nek. Sama... puding arisan.", "emosi": "embarrassed", "gaya": "whispering", "tekanan": ["puding arisan"] },
           "aksi": [{ "karakter": "bimo", "ekspresi": "malu" }, { "karakter": "nek-ipah", "ekspresi": "marah", "pada": "kata:puding" }] },
         { "kamera": "dekat:raka",
@@ -91,9 +92,9 @@ Bimo menemukan surat ancaman: "Aku tahu kamu yang memakannya!" Ia panik dan meng
         { "kamera": "bahu:raka",
           "dialog": { "karakter": "nek-ipah", "teks": "Pantas dari tadi kamu paling tenang, Nak.", "emosi": "mischievous", "gaya": "playful", "tekanan": ["paling tenang"] },
           "aksi": [{ "karakter": "nek-ipah", "gerakan": "menunjuk", "ekspresi": "sinis" }, { "karakter": "bimo", "gerakan": "tepuk-tangan", "ekspresi": "senang", "pada": "akhir" }] },
-        { "kamera": "berdua",
+        { "kamera": "dekat:raka",
           "dialog": { "karakter": "bimo", "teks": "Rak... emang lu makan apa?", "emosi": "curious", "gaya": "serious", "tekanan": ["makan apa"] },
-          "aksi": [{ "karakter": "bimo", "gerakan": "lipat-tangan", "ekspresi": "sinis" }, { "karakter": "raka", "ekspresi": "malu" }] },
+          "aksi": [{ "karakter": "bimo", "ekspresi": "sinis" }, { "karakter": "raka", "gerakan": "menunduk", "ekspresi": "malu" }] },
         { "kamera": "lebar", "durasi": 2,
           "aksi": [{ "karakter": "raka", "gerakan": "jalan", "ekspresi": "panik", "ke": "balik-pintu" }, { "karakter": "bimo", "gerakan": "menunjuk", "ekspresi": "marah" }],
           "sfx": [{ "id": "wus" }] }

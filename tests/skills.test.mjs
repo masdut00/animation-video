@@ -149,7 +149,7 @@ test('penilai: kalimat pembuka dan penutup di panduan penulis-cerita tidak ditol
   const teks = baca('panduan/penulis-cerita.md'), tabel = (judul) => teks.split(`## ${judul}`)[1].split('\n## ')[0].split('\n').filter((b) => /^\|.*"/.test(b)).map((b) => b.match(/"([^"]+)" \|$/)[1]);
   const pembuka = tabel('Pancingan'), penutup = tabel('Akhir yang menggantung');
   assert.ok(pembuka.length === 5 && penutup.length === 4, JSON.stringify([pembuka, penutup]));
-  for (const [asal, sb] of Object.entries(CONTOH)) for (const emosi of ['curious', 'mischievous', 'scared', 'sad']) {
+  for (const [asal, sb] of Object.entries(CONTOH)) for (const emosi of EMOSI) {
     const uji = (kalimat, ubah) => {
       const naskah = salin(sb);
       ubah(naskah, { karakter: 'bimo', teks: kalimat, emosi });
@@ -179,7 +179,7 @@ const LEMAH = {
     Object.assign(sb.adegan[0].shot[0], { dialog: { karakter: 'bimo', teks: 'Halo semuanya, perkenalkan, nama gue Bimo dari gang ini.', emosi: 'happy' }, aksi: [{ karakter: 'bimo', gerakan: 'bicara', ekspresi: 'senang' }], sfx: [], efek: [] });
     return sb;
   }],
-  'pembuka tanpa masalah': [/pancingan/, (sb) => {
+  'pembuka tanpa masalah': [/basa-basi/, (sb) => {
     Object.assign(sb.adegan[0].shot[0], { dialog: { karakter: 'bimo', teks: 'Hari ini cuacanya cerah, enak buat jalan-jalan di gang.', emosi: 'happy' }, aksi: [{ karakter: 'bimo', gerakan: 'bicara', ekspresi: 'senang' }], sfx: [], efek: [] });
     return sb;
   }],
@@ -212,3 +212,109 @@ for (const [nama, [pola, rusak]] of Object.entries(LEMAH)) {
     }
   });
 }
+
+// Naskah buatan agent kecil yang memakai panduan ini sendirian. Tiga episode ini baik dan harus tetap lulus.
+const uji = (nama) => JSON.parse(baca(`tests/fixtures/uji-${nama}.json`));
+const pesanDari = ({ masalah, saran }) => [...masalah, ...saran].map((m) => `${m.lokasi}: ${m.pesan} ${m.perbaikan}`).join('\n');
+const GANTI_NAMA = { bimo: 'Arga' };
+test('penilai: naskah uji horor dan kisah tetap lulus', () => {
+  for (const nama of ['horor-1', 'horor-2', 'kisah-1', 'kisah-2']) {
+    const { nilai, masalah } = nilaiNaskah(uji(nama), catalog);
+    assert.ok(nilai >= LULUS, `${nama}: ${nilai} ${JSON.stringify(masalah)}`);
+  }
+});
+
+test('penilai: ceramah tanya jawab di satu tempat ditolak, dan pesannya mengajari cara membuat kejadian', () => {
+  const sb = uji('edukasi-1'), h = nilaiNaskah(sb, catalog), m = h.masalah.find((x) => /peristiwa/i.test(x.pesan));
+  assert.ok(h.nilai < LULUS, String(h.nilai));
+  assert.match(m.pesan, /satu tempat.*(berdiri|bicara).*benda.*(datang|pergi)/);
+  assert.match(m.perbaikan, /ingin.*akibat/s);
+  for (const pola of [/"gerakan": "jalan", "ke": "[a-z-]+"/, /"properti": "[a-z-]+"/, /adegan kedua/, /penulis-cerita/]) assert.match(m.perbaikan, pola);
+  // menambah kejadian saja sudah menghilangkan masalah ini
+  sb.adegan.push({ id: 'a02', latar: 'gang-malam', suasana: 'malam', pemain: [{ karakter: 'bimo', posisi: 'kiri' }], shot: [{ kamera: 'detail:surat', durasi: 1.5, aksi: [{ karakter: 'bimo', gerakan: 'jalan', ke: 'tengah', properti: 'surat' }] }] });
+  assert.doesNotMatch(pesanDari(nilaiNaskah(sb, catalog)), /peristiwa/i);
+});
+
+test('penilai: anak tidak memakai gue atau lu kepada orang tua', () => {
+  assert.match(pesanDari(nilaiNaskah(uji('edukasi-1'), catalog)), /"gue".*Nek.*"(aku|saya)"/s);
+  const sb = salin(CONTOH.lucu);
+  sb.adegan[0].shot[1].dialog.teks = 'Rak, gue dimarahin Nenek! Lu sih, Pak RT jadi tahu!';
+  assert.doesNotMatch(pesanDari(nilaiNaskah(sb, catalog)), /orang yang lebih tua/);
+});
+
+test('penilai: nama asli pustaka tertangkap bila tokohnya diganti nama', () => {
+  const sb = uji('horor-2'), h = nilaiNaskah(sb, catalog, GANTI_NAMA), m = h.masalah[0];
+  assert.match(m.pesan, /"Bim"/);
+  assert.match(m.perbaikan, /"Arga"/);
+  assert.ok(h.nilai < LULUS && /^adegan\[0\]\.shot\[1\]\.dialog\.teks$/.test(m.lokasi), `${h.nilai} ${m.lokasi}`);
+  const benar = JSON.parse(JSON.stringify(sb).replace(/\bBimo?\b/g, 'Arga'));
+  assert.doesNotMatch(pesanDari(nilaiNaskah(benar, catalog, GANTI_NAMA)), /Bim/);
+  benar.akhir.teks = 'Bimo belum pulang';
+  assert.equal(nilaiNaskah(benar, catalog, GANTI_NAMA).masalah[0].lokasi, 'akhir.teks');
+  // bukan nama: kata biasa yang kebetulan sama, atau nama itu kini milik tokoh lain
+  benar.akhir.teks = 'Rak buku itu bergeser';
+  assert.doesNotMatch(pesanDari(nilaiNaskah(benar, catalog, { bimo: 'Raka', raka: 'Udin' })), /akhir\.teks/);
+  assert.doesNotMatch(pesanDari(nilaiNaskah(sb, catalog, { bimo: 'Arga', raka: 'Bimo' })), /masih memakai nama "Bim/);
+});
+
+test('penilai: label emosi saja paling banyak 15, dan perbaikannya mengikuti rasa cerita', () => {
+  for (const sb of Object.values(CONTOH)) {
+    const n = salin(sb);
+    Object.assign(n.adegan[0].shot[0], { dialog: { karakter: 'bimo', teks: 'Jam tangan Bapak berhenti di angka yang sama.', emosi: 'confident' }, aksi: [{ karakter: 'bimo', gerakan: 'bicara' }], sfx: [], efek: [] });
+    const m = nilaiNaskah(n, catalog).masalah.find((x) => /pancingan/.test(x.pesan));
+    assert.ok(m.potong >= 5 && m.potong <= 15, String(m.potong));
+  }
+  const saranBuka = Object.values(CONTOH).map((sb) => LEMAH['tanpa pancingan'][1](salin(sb))).map((sb) => nilaiNaskah(sb, catalog).masalah.find((x) => /sapaan|pancingan/.test(x.pesan)).perbaikan);
+  assert.ok(new Set(saranBuka).size > 1, saranBuka[0]);
+  assert.ok(saranBuka.some((x) => !/panik|deg/.test(x)), 'ada juga pembuka yang tenang');
+});
+
+const tiga = (kamera, bicara) => {
+  const sb = salin(CONTOH.lucu), a = sb.adegan[0];
+  a.pemain = [{ karakter: 'bimo', posisi: 'kiri' }, { karakter: 'nek-ipah', posisi: 'tengah' }, { karakter: 'raka', posisi: 'kanan' }];
+  a.shot = a.shot.map((s) => ({ ...s, aksi: s.aksi.map(({ ke, ...x }) => (x.gerakan === 'jalan' ? { ...x, gerakan: 'bicara' } : x)) }));
+  a.shot[3] = { kamera, dialog: { karakter: bicara, teks: 'Nggak mungkin! Itu punya siapa?', emosi: 'angry' }, aksi: [{ karakter: bicara, gerakan: 'bicara', ekspresi: 'marah' }] };
+  return sb;
+};
+test('penilai: bahu hanya disarankan bila pembicara dan pendengar bersebelahan', () => {
+  assert.deepEqual(periksa(tiga('bahu:raka', 'bimo')).kesalahan, []);
+  const kena = (kamera, bicara) => nilaiNaskah(tiga(kamera, bicara), catalog).masalah.find((m) => m.lokasi === 'adegan[0].shot[3].kamera');
+  // yang terlihat dari balik raka adalah nek-ipah di tengah, bukan bimo
+  assert.match(kena('bahu:raka', 'bimo').pesan, /nek-ipah/);
+  assert.match(kena('bahu:raka', 'bimo').perbaikan, /"dekat:bimo"/);
+  assert.doesNotMatch(kena('bahu:raka', 'bimo').perbaikan, /"bahu:raka"/);
+  assert.match(kena('bahu:bimo', 'bimo').perbaikan, /"bahu:nek-ipah"|"dekat:bimo"/);
+  assert.equal(kena('bahu:nek-ipah', 'bimo'), undefined);
+});
+
+test('penilai: reaksi di luar gambar tidak dihitung', () => {
+  const sb = salin(CONTOH.lucu);
+  sb.adegan.forEach((a) => {
+    a.shot = a.shot.filter((s) => s.dialog);
+    a.shot.forEach((s) => { s.kamera = `dekat:${s.dialog.karakter}`; s.aksi = [{ karakter: a.pemain.find((p) => p.karakter !== s.dialog.karakter).karakter, ekspresi: 'takut', pada: 'akhir' }]; });
+  });
+  const m = nilaiNaskah(sb, catalog).masalah.find((x) => /patung/.test(x.pesan));
+  assert.match(m.pesan, /hanya 0 dari.*di luar gambar/s);
+  assert.match(m.perbaikan, /berdua|lebar/);
+});
+
+test('penilai: kamera monoton dan emosi datar menyebut berapa dan yang mana yang diubah', () => {
+  for (const [cacat, medan] of [['semua shot berdua', 'kamera'], ['semua tokoh datar', 'emosi']]) for (const sb of Object.values(CONTOH)) {
+    const lemah = LEMAH[cacat][1](salin(sb)), m = nilaiNaskah(lemah, catalog).masalah.find((x) => /monoton|Emosi datar/.test(x.pesan));
+    const [, n] = m.perbaikan.match(/^Ubah minimal (\d+) /), semua = lemah.adegan.flatMap((a) => a.shot).filter((s) => medan === 'kamera' || s.dialog).length;
+    // setelah sebanyak itu diubah, yang sama tidak lagi lebih dari 60%
+    assert.ok((semua - n) / semua <= 0.6 && (semua - n + 1) / semua > 0.6, `${n} dari ${semua}`);
+    assert.match(m.perbaikan, /adegan\[\d+\]\.shot\[\d+\]/);
+  }
+});
+
+test('penilai: pertanyaan kosong, cuma mimpi, dan baris yang hampir sama mengurangi nilai', () => {
+  const ujung = (teks) => { const sb = salin(CONTOH.lucu); Object.assign(sb.adegan.at(-1).shot.findLast((s) => s.dialog).dialog, { teks, tekanan: [] }); return sb; };
+  const potong = (sb, pola) => nilaiNaskah(sb, catalog).masalah.find((m) => pola.test(m.pesan))?.potong ?? 0;
+  assert.ok(potong(ujung('Apa yang akan terjadi selanjutnya?'), /kosong/) >= 10);
+  assert.ok(potong(ujung('Ternyata semua itu cuma mimpi.'), /mimpi/) >= 10);
+  const mirip = salin(CONTOH.lucu), [a, b] = mirip.adegan[0].shot.filter((s) => s.dialog).slice(1);
+  Object.assign(b.dialog, { teks: a.dialog.teks.replace('Rak, ', 'Raka, '), tekanan: [] });
+  assert.ok(potong(mirip, /hampir sama/) >= 4);
+  assert.equal(potong(CONTOH.lucu, /hampir sama|mimpi|kosong/), 0);
+});
