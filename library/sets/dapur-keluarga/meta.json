@@ -6,8 +6,8 @@
   "permukaan": {"x":-0.35,"y":2.12,"z":0.1},
   "titik": {
     "kiri": {"x":-3.5,"z":1.1,"lapisan":"tengah","menutupi":["meja-kiri"]},
-    "tengah": {"x":0.45,"z":1.1,"lapisan":"tengah","menutupi":["meja-kanan"]},
-    "kanan": {"x":4,"z":0.5,"lapisan":"tengah"},
+    "tengah": {"x":0.55,"z":1.1,"lapisan":"tengah","menutupi":["meja-kanan"]},
+    "kanan": {"x":4.1,"z":0.5,"lapisan":"tengah"},
     "meja-kiri": {"x":-3.55,"z":-1,"lapisan":"belakang-benda","dudukan":1.4},
     "meja-kanan": {"x":0.25,"z":-1,"lapisan":"belakang-benda","dudukan":1.4},
     "balik-pintu": {"x":9.45,"z":-5,"lapisan":"belakang-benda","lewat":{"x":5.5,"z":0.4}}

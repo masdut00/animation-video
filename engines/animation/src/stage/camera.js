@@ -40,7 +40,7 @@ export const tapak = (b) => [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([i, j]) =>
 // Ukuran tenang tanpa napas dan lompatan, supaya kamera tidak ikut bergoyang
 function ukur({ look, pose }) {
   const b = rangka(look), kepala = lerp(b.kaki, pose.dudukan * 100, pose.duduk) - b.kepalaY;
-  return { x: pose.x, z: pose.z, kepala, sisi: sisiKepala(look) };
+  return { x: pose.x, z: pose.z, kepala, sisi: sisiKepala(look), ry: b.kepalaRY };
 }
 
 // Kamera yang memuat semua orang; `jangkar` = [bagian tubuh, y layar] yang dikunci.
@@ -53,9 +53,11 @@ function muat(orang, { yaw, pitch, sMaks, lebar, jangkar: [bagian, yLayar], teng
     const q = orang.map((o) => ({ o, ...project(cam, o.x, o.z) }));
     const kiri = Math.min(...q.map((p) => p.x - p.o.sisi * p.s)), kanan = Math.max(...q.map((p) => p.x + p.o.sisi * p.s));
     const y = bagian === 'kaki' ? Math.max(...q.map((p) => p.y)) : Math.min(...q.map((p) => p.y - p.o.kepala * p.s));
-    // tokoh di depan tokoh yang jauh di belakang tampak besar; kepalanya tetap di dalam gambar
-    const tinggi = bagian === 'kaki' ? y - Math.min(...q.map((p) => p.y - (p.o.kepala + 1.3 * p.o.sisi) * p.s)) : 0;
-    s = Math.min(sMaks, (s * lebar) / (kanan - kiri), tinggi ? (s * (yLayar - 130)) / tinggi : Infinity);
+    // tokoh di depan tokoh yang jauh di belakang tampak besar; kepalanya tetap di dalam gambar dan di atas subtitle
+    const tinggi = bagian === 'kaki' ? y - Math.min(...q.map((p) => p.y - (p.o.kepala + 1.3 * p.o.sisi) * p.s))
+      : Math.max(...q.map((p) => p.y - (p.o.kepala - (p.o.ry ?? p.o.sisi)) * p.s)) - y;
+    const ruangY = bagian === 'kaki' ? yLayar - 130 : 1460 - yLayar;
+    s = Math.min(sMaks, (s * lebar) / (kanan - kiri), tinggi > 0 ? (s * ruangY) / tinggi : Infinity);
     sx += tengah - (kiri + kanan) / 2;
     sy += yLayar - y;
   }

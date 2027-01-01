@@ -9,7 +9,7 @@
     "tengah": {"x":0.4,"z":0.4,"lapisan":"tengah","menutupi":["sofa-kanan"]},
     "kanan": {"x":4.2,"z":0.3,"lapisan":"tengah"},
     "sofa-kiri": {"x":-3.45,"z":-0.8,"lapisan":"belakang-benda","dudukan":1.4},
-    "sofa-kanan": {"x":0.05,"z":-0.8,"lapisan":"belakang-benda","dudukan":1.4},
+    "sofa-kanan": {"x":0.15,"z":-0.8,"lapisan":"belakang-benda","dudukan":1.4},
     "balik-pintu": {"x":9.35,"z":-4.8,"lapisan":"belakang-benda","lewat":{"x":5.2,"z":0.4}}
   },
   "barang": {

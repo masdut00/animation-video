@@ -5,7 +5,7 @@
   "luar": true,
   "permukaan": {"x":-1.65,"y":1.42,"z":-1.5},
   "titik": {
-    "kiri": {"x":-3.3,"z":0.5,"lapisan":"tengah","menutupi":["bale-kiri"]},
+    "kiri": {"x":-3.4,"z":0.5,"lapisan":"tengah","menutupi":["bale-kiri"]},
     "tengah": {"x":0.4,"z":0.5,"lapisan":"tengah","menutupi":["bale-kanan"]},
     "kanan": {"x":4.2,"z":0.4,"lapisan":"tengah"},
     "bale-kiri": {"x":-3.45,"z":-0.8,"lapisan":"belakang-benda","dudukan":1.4},
