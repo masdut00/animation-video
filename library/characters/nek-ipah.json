@@ -1,8 +1,11 @@
 {
   "id": "nek-ipah",
   "nama": "Nek Ipah",
+  "peran": "Nenek",
   "sifat": "Ramah, jeli, dan tahu lebih banyak daripada yang ia ucapkan.",
   "keterangan": "Nenek pendek dan lebar berkerudung ungu.",
+  "gaya_bicara": "Bahasa Indonesia halus dan pelan: Nak, lho, eh. Jeda sebentar sebelum bagian penting.",
+  "contoh_dialog": ["Eh, Nak. Kunci itu Nenek lihat tadi pagi, lho.", "Nenek sih tidak lihat apa-apa. Cuma dengar."],
   "badan": {
     "tinggi": 0.78,
     "lebar": 1.2,

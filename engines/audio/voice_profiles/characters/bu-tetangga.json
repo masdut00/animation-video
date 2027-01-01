@@ -1,0 +1,34 @@
+{
+  "character_id": "bu-tetangga",
+  "display_name": "Bu Yuyun",
+  "description": "Heboh, tahu semua kabar, suka menolong, dan tidak bisa menyimpan rahasia. Tetangga berdaster jingga dengan rol rambut merah muda dan anting besar.",
+  "character_role": "supporting",
+  "provider": "elevenlabs",
+  "provider_voice_id": "GgTYuqxUd6ia05s49r3I",
+  "voice_name": "Bu Ratna - Warm, Expressive Indonesian",
+  "voice_note": "Suara sementara. Saran: Ami - Soft and Calm (InpHt2kERcdbUKXrIMSN). Setelah pemilik menambahkannya ke akun, ganti provider_voice_id saja.",
+  "language": "id-ID",
+  "accent": "Indonesian with a light Sundanese lilt",
+  "gender_presentation": "female-coded fictional cartoon character",
+  "age_presentation": "middle-aged cartoon",
+  "pitch_description": "Medium-high, excited, drops to a loud whisper",
+  "timbre": "bright, chatty",
+  "vocal_texture": "bright, chatty",
+  "speaking_style": "Fast gossip, sudden loud whispers",
+  "personality": ["chatty", "helpful", "nosy"],
+  "default_emotion": "mischievous",
+  "default_delivery": "playful",
+  "speech_rate": "fast",
+  "pitch_preference": "medium_high",
+  "pronunciation_notes": [],
+  "vocabulary_preferences": ["ih", "atuh", "euy", "mah", "tahu nggak"],
+  "slang_preferences": [],
+  "sample_dialogue": "Ih, tahu nggak? Tadi malam ada suara di gang, atuh!",
+  "provider_overrides": {
+    "elevenlabs": {
+      "stability": 0.25,
+      "similarity_boost": 0.65,
+      "style": 0.55
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "character_id": "narrator-horor",
+  "display_name": "Narator Horor",
+  "description": "Pencerita yang tenang, dingin, dan membuat merinding. Hanya suara, untuk cerita horor dan misteri. Tidak pernah tampil di layar.",
+  "character_role": "narrator",
+  "provider": "elevenlabs",
+  "provider_voice_id": "06qp7gpjfJaMzdJyY90h",
+  "voice_name": "Sahabat - Deep, Calm, Storyteller",
+  "voice_note": "Suara sementara, supaya tidak sama dengan Bu Ratih. Pasangan aslinya: Bella - Calm & Expressive Storyteller (6BWsZPlOwUNEKixZ9nqm). Kembalikan setelah Bu Ratih memakai suara lain.",
+  "language": "id-ID",
+  "accent": "Natural Indonesian storytelling, hushed",
+  "gender_presentation": "male-coded fictional cartoon character",
+  "age_presentation": "ageless cartoon",
+  "pitch_description": "Low, level, long pauses",
+  "timbre": "cool, intimate",
+  "vocal_texture": "cool, intimate",
+  "speaking_style": "Calm and slow, leaves silence after the key word",
+  "personality": ["calm", "eerie", "restrained"],
+  "default_emotion": "curious",
+  "default_delivery": "serious",
+  "speech_rate": "slow",
+  "pitch_preference": "medium_low",
+  "pronunciation_notes": [],
+  "vocabulary_preferences": [],
+  "slang_preferences": [],
+  "sample_dialogue": "Malam itu, semua lampu di gang mati. Kecuali satu.",
+  "provider_overrides": {
+    "elevenlabs": {
+      "stability": 0.8,
+      "similarity_boost": 0.85,
+      "style": 0.2
+    }
+  }
+}

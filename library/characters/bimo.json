@@ -1,8 +1,11 @@
 {
   "id": "bimo",
   "nama": "Bimo",
+  "peran": "Anak pertama, tokoh utama",
   "sifat": "Energik, ceroboh, mudah panik, dan sangat ekspresif.",
   "keterangan": "Pemuda jabrik berkaus jingga, pemeran utama yang kocak.",
+  "gaya_bicara": "Bahasa gaul Jakarta: gue, lu, banget, sih, waduh. Cepat, heboh, sering memotong kalimatnya sendiri.",
+  "contoh_dialog": ["Waduh! Gawat, gawat! Dompet gue ketinggalan!", "Tenang, gue punya ide. Kali ini pasti berhasil!"],
   "badan": {
     "tinggi": 1,
     "lebar": 1,

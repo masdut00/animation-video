@@ -1,0 +1,34 @@
+{
+  "character_id": "anak-laki",
+  "display_name": "Dimas",
+  "description": "Lincah, nekat, gampang lapar, dan setia pada teman. Anak SD berambut mangkok, berkaus bola biru, dan bercelana pendek.",
+  "character_role": "supporting",
+  "provider": "elevenlabs",
+  "provider_voice_id": "9FTRiYGus1Go14CGxTDt",
+  "voice_name": "Fikry - Soft Indonesian",
+  "voice_note": "Suara sementara. Saran: Kak Ceria - Cute Kids Storyteller (d15jrIAARvF899pDoC6T). Setelah pemilik menambahkannya ke akun, ganti provider_voice_id saja.",
+  "language": "id-ID",
+  "accent": "Natural Indonesian, schoolboy",
+  "gender_presentation": "male-coded fictional cartoon character",
+  "age_presentation": "child cartoon",
+  "pitch_description": "Medium-high pitch, bouncy",
+  "timbre": "light, lively",
+  "vocal_texture": "light, lively",
+  "speaking_style": "Excited bursts, brags, then hesitates",
+  "personality": ["brave", "hungry", "loyal"],
+  "default_emotion": "excited",
+  "default_delivery": "energetic",
+  "speech_rate": "slightly_fast",
+  "pitch_preference": "high",
+  "pronunciation_notes": [],
+  "vocabulary_preferences": ["ayo", "dong", "nih", "asyik"],
+  "slang_preferences": [],
+  "sample_dialogue": "Ayo dong, sebentar lagi golnya jadi seratus!",
+  "provider_overrides": {
+    "elevenlabs": {
+      "stability": 0.35,
+      "similarity_boost": 0.7,
+      "style": 0.5
+    }
+  }
+}

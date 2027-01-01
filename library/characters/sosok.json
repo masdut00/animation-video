@@ -1,0 +1,36 @@
+{
+  "id": "sosok",
+  "nama": "Sosok",
+  "peran": "Sosok misterius untuk cerita horor",
+  "sifat": "Diam, mengawasi, dan muncul saat tidak dilihat.",
+  "keterangan": "Bayangan hitam tinggi berambut panjang dengan mata menyala. Untuk cerita horor, hampir tidak pernah bicara.",
+  "gaya_bicara": "Sangat jarang bicara. Satu sampai tiga kata, berbisik, dan tidak pernah menjelaskan diri.",
+  "contoh_dialog": ["Kembalikan...", "Kamu... melihatku?"],
+  "badan": {
+    "tinggi": 1.12,
+    "lebar": 0.9,
+    "kepala": 0.9,
+    "muka": 0.95
+  },
+  "tanganLepas": true,
+  "warna": {
+    "kulit": "#3c4260",
+    "kulit2": "#1c2036",
+    "mata": "#ffe88a",
+    "rambut": "#10121f",
+    "motif": "#7f8cc4",
+    "baju": "#2a2e47",
+    "baju2": "#12141f",
+    "celana": "#12141f",
+    "sepatu": "#12141f"
+  },
+  "rambut": "gerai",
+  "baju": "jubah",
+  "aksesori": [],
+  "alis": 0,
+  "emosi": "confident",
+  "suara_bawaan": {
+    "penyedia": "elevenlabs",
+    "profil": "sosok"
+  }
+}

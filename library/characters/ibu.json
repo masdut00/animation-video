@@ -1,0 +1,35 @@
+{
+  "id": "ibu",
+  "nama": "Bu Ratih",
+  "peran": "Ibu",
+  "sifat": "Hangat, cekatan, serba tahu, dan paling ditakuti saat menghitung sampai tiga.",
+  "keterangan": "Ibu berambut cepol, bergaun hijau berbunga, dan bercelemek.",
+  "gaya_bicara": "Bahasa Indonesia ibu rumah tangga dengan sedikit logat Jawa: lho, kok, ayo to. Lembut, lalu cepat dan tegas saat kesal.",
+  "contoh_dialog": ["Makan dulu, baru main. Ibu hitung sampai tiga, lho.", "Lho, kok sandalnya cuma sebelah? Yang satu ke mana?"],
+  "badan": {
+    "tinggi": 0.95,
+    "lebar": 1,
+    "kepala": 0.96,
+    "muka": 0.98
+  },
+  "warna": {
+    "kulit": "#f1cca4",
+    "kulit2": "#c98f64",
+    "rambut": "#4a2a2c",
+    "motif": "#ffe9a6",
+    "baju": "#6fae62",
+    "baju2": "#3f7a4c",
+    "celemek": "#fff0d2",
+    "celana": "#3f7a4c",
+    "sepatu": "#c9584f"
+  },
+  "rambut": "cepol",
+  "baju": "gaun",
+  "aksesori": ["bulu-mata", "celemek"],
+  "alis": 8,
+  "emosi": "happy",
+  "suara_bawaan": {
+    "penyedia": "elevenlabs",
+    "profil": "ibu"
+  }
+}

@@ -147,6 +147,26 @@ function cekPeluk(gerak, pemain, latar, katalog, salah, { terisi, tembus }) {
   }
 }
 
+// Nama asli tokoh yang diganti di cerita ini: kata terakhir tanpa "Pak" atau "Mbak", dengan akhiran ("Bimonya") atau dipanjangkan
+// ("Bimooo"), dan panggilan pendeknya ("Bim"). Panggilan pendek hanya dikenali bila berhuruf besar.
+const BUKAN_NAMA = new Set(['adik', 'sosok', 'horor', 'narator', 'dan', 'rak', 'jok']);
+// nama yang juga kata biasa ("salim dulu", "sari buah") pun hanya dikenali dengan huruf besar
+const JUGA_KATA = new Set(['salim', 'sari', 'slamet', 'laras']);
+function namaDiganti(catalog) {
+  const tokoh = [...catalog.karakter.values()], pendek = (n) => (/^\p{L}{3,}[aiueo]$/u.test(n) ? n.slice(0, -1) : n), akhir = (n) => n.split(' ').at(-1);
+  const dipakai = new Set([...BUKAN_NAMA, ...tokoh.flatMap((k) => k.nama.split(' ')).flatMap((n) => [n.toLowerCase(), pendek(n).toLowerCase()])]);
+  const huruf = (n) => [...n].map((h) => `[${h.toLowerCase()}${h.toUpperCase()}]`).join('');
+  return tokoh.filter((k) => k.namaAsli).flatMap((k) => {
+    const lama = akhir(k.namaAsli), bentuk = [...(dipakai.has(lama.toLowerCase()) ? [] : [JUGA_KATA.has(lama.toLowerCase()) ? `${lama}|${lama.toUpperCase()}` : `${huruf(lama)}${huruf(lama.at(-1))}*`]), ...(dipakai.has(pendek(lama).toLowerCase()) ? [] : [pendek(lama)])];
+    return bentuk.length ? [{ lama, nama: k.nama, panggilan: akhir(k.nama), pola: new RegExp(`(?<![\\p{L}\\p{N}])(?:${bentuk.join('|')})(?=(?:nya|ku|mu|lah|kah|pun)?(?![\\p{L}\\p{N}]))`, 'gu') }] : [];
+  });
+}
+// Naskah yang sama dengan nama baru di dialog, "tekanan", dan "pada", untuk ditawarkan sebagai perbaikan
+export function perbaikiNama(naskah, catalog) {
+  const daftar = namaDiganti(catalog), ganti = (teks) => daftar.reduce((t, { pola, panggilan }) => t.replace(pola, panggilan), teks);
+  return JSON.parse(JSON.stringify(naskah), (k, v) => (k === 'teks' || (k === 'pada' && String(v).startsWith('kata:')) ? ganti(v) : k === 'tekanan' ? v.map(ganti) : v));
+}
+
 // adeganLama = [{ episode, adegan }] dari episode yang sudah ditutup; tanpa itu kilas_balik ke episode lama tidak diperiksa
 export function validateStoryboard(json, catalog, { episodeTerakhir, adeganLama }) {
   const kesalahan = [];
@@ -177,6 +197,8 @@ export function validateStoryboard(json, catalog, { episodeTerakhir, adeganLama 
     if (!teks) return salah(lokasi, '"kata:" hanya bisa dipakai di shot yang punya dialog.');
     if (!kata || !teks.split(/\s+/).some((k) => normalKata(k) === kata)) salah(lokasi, `Kata "${pada.slice(5)}" tidak ada di dialog shot ini.`);
   };
+
+  const namaLama = namaDiganti(catalog);
 
   if (sb.latar_default !== undefined) kenal('latar_default', 'Latar', sb.latar_default, catalog.latar.keys());
 
@@ -358,6 +380,10 @@ export function validateStoryboard(json, catalog, { episodeTerakhir, adeganLama 
         if (dialog.emosi !== undefined) kenal(`${lok}.dialog.emosi`, 'Emosi', dialog.emosi, EMOSI);
         if (dialog.gaya !== undefined) kenal(`${lok}.dialog.gaya`, 'Gaya', dialog.gaya, GAYA);
         if (dialog.teks.length > MAKS_HURUF) ingat(`${lok}.dialog.teks`, `Dialog ${dialog.teks.length} huruf, sebaiknya maksimal ${MAKS_HURUF}.`);
+        for (const { pola, nama } of namaLama) {
+          const [sebut] = dialog.teks.match(pola) ?? [];
+          if (sebut) peringatan.push({ lokasi: `${lok}.dialog.teks`, pesan: `Dialog menyebut "${sebut}", padahal di cerita ini namanya "${nama}".`, nama: true });
+        }
         const teks = dialog.teks.split(/\s+/).map(normalKata).join(' ');
         dialog.tekanan?.forEach((t, i) => {
           if (!` ${teks} `.includes(` ${t.split(/\s+/).map(normalKata).join(' ')} `)) ingat(`${lok}.dialog.tekanan[${i}]`, `"${t}" tidak ada di dialog.`);

@@ -131,20 +131,32 @@ function pilihanRig() {
   return Object.fromEntries(['RAMBUT', 'BAJU', 'AKSESORI'].map((nama) => [nama, semua.find((d) => d.id.name === nama).init.properties.map((p) => p.key.name ?? p.key.value)]));
 }
 
-function bentukKarakter(data) {
+const TINGGI = z.number().min(0.45).max(1.4);
+const WARNA = z.string().regex(/^#[0-9a-fA-F]{6}$/, { error: 'Warna ditulis "#rrggbb", misalnya "#ffb52e"' });
+const WARNA_TOKOH = ['kulit', 'kulit2', 'rambut', 'baju', 'baju2', 'celana', 'sepatu', 'motif', 'penutup', 'kerudung', 'celemek', 'alis'];
+
+// yang boleh diganti pada tokoh khusus sebuah cerita (pemain_khusus.ubah)
+export function bentukUbah() {
+  const { RAMBUT, BAJU, AKSESORI } = pilihanRig();
+  const isian = (bentuk) => z.looseObject(bentuk).partial().superRefine((isi, ctx) => {
+    for (const k of Object.keys(isi)) if (!bentuk[k]) ctx.addIssue({ code: 'custom', message: `"${k}" tidak dikenal. Pilihan: ${Object.keys(bentuk).join(', ')}` });
+  });
+  return isian({ baju: z.enum(BAJU), rambut: z.enum(RAMBUT), tinggi: TINGGI, aksesori: z.array(z.enum(AKSESORI)), warna: isian(Object.fromEntries(WARNA_TOKOH.map((k) => [k, WARNA]))) });
+}
+
+export function bentukKarakter(data) {
   const umum = {
-    nama: teks, sifat: teks, keterangan: teks, emosi: z.enum(EMOSI), hanyaSuara: z.boolean().optional(),
+    nama: teks, sifat: teks, keterangan: teks, peran: teks.optional(), gaya_bicara: teks.optional(), contoh_dialog: z.array(teks).optional(), emosi: z.enum(EMOSI), hanyaSuara: z.boolean().optional(),
     suara_bawaan: z.strictObject({ penyedia: z.literal('elevenlabs'), profil: z.string().regex(/^[a-z0-9-]+$/) }),
   };
   if (data?.hanyaSuara) return z.looseObject(umum);
   const { RAMBUT, BAJU, AKSESORI } = pilihanRig();
   const ukuran = z.number().min(0.6).max(1.4);
-  const warna = z.string().regex(/^#[0-9a-fA-F]{6}$/, { error: 'Warna ditulis "#rrggbb", misalnya "#ffb52e"' });
-  const wajib = ['kulit', 'kulit2', 'rambut', 'baju', 'baju2', 'celana', 'sepatu', ...(data?.rambut === 'kerudung' ? ['kerudung'] : [])];
+  const wajib = ['kulit', 'kulit2', 'rambut', 'baju', 'baju2', 'celana', 'sepatu', ...(String(data?.rambut).startsWith('kerudung') ? ['kerudung'] : [])];
   return z.looseObject({
     ...umum,
-    badan: z.strictObject({ tinggi: ukuran, lebar: ukuran, kepala: ukuran }),
-    warna: z.record(z.string(), warna).refine((w) => wajib.every((k) => w[k]), { error: `Warna wajib: ${wajib.join(', ')}` }),
+    badan: z.strictObject({ tinggi: TINGGI, lebar: ukuran, kepala: ukuran, muka: z.number().min(0.85).max(1.15).optional() }),
+    warna: z.record(z.string(), WARNA).refine((w) => wajib.every((k) => w[k]), { error: `Warna wajib: ${wajib.join(', ')}` }),
     rambut: z.enum(RAMBUT), baju: z.enum(BAJU), aksesori: z.array(z.enum(AKSESORI)),
   });
 }

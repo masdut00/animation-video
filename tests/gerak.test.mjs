@@ -17,8 +17,8 @@ const panggung = (...orang) => ({
 });
 const rekam = (tl, look, dari, n) => Array.from({ length: n }, (_, i) => poseAt(tl, look.id, (dari + i) * F, look));
 // Selisih terhadap adegan yang sama tanpa aksi itu, karena napas dan ayunan diam tidak pernah berhenti. Aksi mulai di detik 1.
-function akibat(look, aksi, ukur, { awal = [], hadap = 1, n = 60 } = {}) {
-  const [a, b] = [[...awal, { t: 1, ...aksi }], awal].map((d) => rekam(panggung({ look, hadap, aksi: d }), look, 30, n).map((p) => ukur(p, look)));
+function akibat(look, aksi, ukur, { awal = [], n = 60, ...tempat } = {}) {
+  const [a, b] = [[...awal, { t: 1, ...aksi }], awal].map((d) => rekam(panggung({ look, aksi: d, ...tempat }), look, 30, n).map((p) => ukur(p, look)));
   return a.map((v, i) => v - b[i]);
 }
 const tinggi = (p, look) => tinggiPinggul(rangka(look), p);
@@ -36,12 +36,15 @@ test('gerakan besar diawali gerak berlawanan 2-5 frame', () => {
   };
   for (const look of looks) for (const [gerakan, [lain, ukur, arah, minimal]] of Object.entries(kasus)) for (const hadap of [1, -1]) {
     const kanan = ukur === tinggi ? 1 : hadap, ket = `${look.id} ${gerakan} hadap ${hadap}`;
+    const batas = ukur === tinggi ? minimal * Math.min(1, look.badan.tinggi) : minimal;
     const ke = lain.ke && { x: lain.ke.x * hadap, z: 0 };
     const v = akibat(look, { gerakan, ...lain, ...(ke && { ke }) }, ukur, { hadap, awal: gerakan === 'berdiri' ? [{ t: 0, gerakan: 'duduk' }] : [], n: 20 }).map((x) => x * arah * kanan);
     const balik = puncak(v.slice(0, 10), -1);
     assert.ok(v[0] === 0, ket);
-    assert.ok(balik >= 2 && balik <= 5 && v[balik] < -minimal, `${ket}: ${v.slice(0, 10).map((x) => x.toFixed(1))}`);
-    if (gerakan === 'berdiri') assert.ok(akibat(look, { gerakan }, tinggi, { hadap, awal: [{ t: 0, gerakan: 'duduk' }] })[15] > 40, ket);
+    assert.ok(balik >= 2 && balik <= 5 && v[balik] < -batas, `${ket}: ${v.slice(0, 10).map((x) => x.toFixed(1))}`);
+    // tempat duduk setinggi setengah kaki, karena sofa lebih tinggi daripada pinggul balita
+    const kakinya = rangka(look).kaki;
+    if (gerakan === 'berdiri') assert.ok(akibat(look, { gerakan }, tinggi, { hadap, dudukan: kakinya / 200, awal: [{ t: 0, gerakan: 'duduk' }] })[15] > 0.4 * kakinya, ket);
     else assert.ok(v[balik + 8] > 0, `${ket}: gerak utama tidak berangkat`);
   }
   assert.ok(antisipasi(SIAP, 10, 0.5) === -5 && antisipasi(0, 10, 1) + antisipasi(0.5, 10, 1) === 0);
@@ -55,7 +58,7 @@ test('saat jalan, pinggul berada di atas kaki tumpu', () => {
     let tumpuan = 0;
     p.slice(1, -1).forEach((q, i) => {
       const [k, a] = q.kakiL[1] === 0 ? ['kakiL', 'kakiR'] : ['kakiR', 'kakiL'];
-      if (q[k][1] !== 0 || q[a][1] > p[i][a][1] || q[a][1] > p[i + 2][a][1] || q[a][1] > -20) return;
+      if (q[k][1] !== 0 || q[a][1] > p[i][a][1] || q[a][1] > p[i + 2][a][1] || q[a][1] > -20 * Math.min(1, look.badan.tinggi)) return;
       tumpuan++;
       assert.ok(Math.abs(q.pinggulX - q[k][0]) <= 0.25 * lebar, `${look.id} ke ${ke.x},${ke.z} t=${q.t.toFixed(2)}: ${q.pinggulX} di atas ${q[k][0]}, langkah ${lebar}`);
     });
@@ -118,8 +121,9 @@ test('diam tetap hidup: napas, kedip, dan pindah tumpuan tiap 3-6 detik', () => 
     tl.shots[0].sampai = 40;
     const p = rekam(tl, look, 0, 1200), acak = benih(look.id);
     const rentang = (v) => Math.max(...v) - Math.min(...v);
-    for (let i = 0; i + 90 < p.length; i += 90) {
-      const s = p.slice(i, i + 90);
+    // jarak dua kedipan paling lama 3.8 detik
+    for (let i = 0; i + 120 < p.length; i += 120) {
+      const s = p.slice(i, i + 120);
       assert.ok(rentang(s.map((q) => q.tekan)) > 0.015, `${look.id} ${gerakan} menahan napas`);
       assert.ok(s.some((q) => q.mata < 0.3), `${look.id} (${acak}) tidak berkedip`);
     }
@@ -268,5 +272,24 @@ test('kaget cepat: ancang-ancang 2-3 frame, puncak paling lambat frame 8', () =>
     // kedua tangan sudah di kepala pada frame 8, bukan menyusul sesudah badan mendarat
     const p = poseAt(panggung({ look, hadap, aksi: [{ t: 1, gerakan: 'kaget' }] }), look.id, 1 + 8 * F, look), b = rangka(look);
     for (const [x, y] of [p.tanganL, p.tanganR]) assert.ok(Math.hypot(Math.abs(x) - 1.05 * b.kepalaRX, y - b.kepalaY - 0.27 * b.kepalaRY) < 45, `${look.id} tangan masih di ${x.toFixed(0)},${y.toFixed(0)}`);
+  }
+});
+
+test('mengetuk pintu dan menunjuk dari balik benda menjangkau penuh bila orang lain jauh', () => {
+  // kamera berdua hanya merapatkan dua tokoh yang sama-sama di tengah, jadi tetangga di balik pintu tetap jauh
+  for (const look of looks) for (const gerakan of ['mengetuk', 'menunjuk']) {
+    const lawan = katalog.karakter.get(look.id === 'bimo' ? 'raka' : 'bimo'), aksi = [{ t: 0.5, gerakan }], pintu = { look, x: 9.35, z: -4.8, lapisan: 'belakang-benda', hadap: -1, aksi };
+    const [ramai, sendiri] = [panggung(pintu, { look: lawan, x: 4.2, z: 0.3 }), panggung(pintu)].map((tl) => rekam(tl, look, 15, 45).map((p) => p.tanganL));
+    // menunjuk boleh sedikit lebih pendek: ujung jarinya tetap berhenti sebelum kepala lawan
+    const beda = Math.max(...ramai.map((v, i) => Math.hypot(v[0] - sendiri[i][0], v[1] - sendiri[i][1])));
+    assert.ok(beda <= (gerakan === 'mengetuk' ? 0 : 0.75 * rangka(look).lengan), `${look.id} ${gerakan}: ${beda.toFixed(0)}`);
+  }
+});
+
+test('tangan yang menunjuk atau mengetuk tidak melompat saat orang lewat di depannya', () => {
+  const lewat = katalog.karakter.get('raka');
+  for (const id of ['balita', 'bimo', 'mas-jawa', 'hansip']) for (const gerakan of ['menunjuk', 'mengetuk']) for (const cepat of ['jalan', 'lari']) for (const t of [0.4, 1.3]) {
+    const look = katalog.karakter.get(id), p = rekam(panggung({ look, aksi: [{ t: 0.5, gerakan }] }, { look: lewat, x: 3.4, z: 0.4, hadap: -1, aksi: [{ t, gerakan: cepat, ke: { x: -4, z: 0.5 } }] }), look, 0, 110);
+    p.slice(1).forEach((q, i) => assert.ok(Math.hypot(q.tanganR[0] - p[i].tanganR[0], q.tanganR[1] - p[i].tanganR[1]) < rangka(look).lengan, `${id} ${gerakan}, raka ${cepat} mulai ${t}, frame ${i + 1}`));
   }
 });

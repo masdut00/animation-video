@@ -1,0 +1,33 @@
+{
+  "character_id": "bapak",
+  "display_name": "Pak Hadi",
+  "description": "Tegas tapi penyayang, suka lelucon garing, dan gengsi mengaku salah. Ayah berbadan tegap, berambut cepak, berkumis, dan berkaus polo merah hati.",
+  "character_role": "supporting",
+  "provider": "elevenlabs",
+  "provider_voice_id": "gP7FRCgEZ8Lr3rnyGgpw",
+  "voice_name": "Andra - Neutral and Diplomatic",
+  "language": "id-ID",
+  "accent": "Natural Indonesian with a light Javanese touch",
+  "gender_presentation": "male-coded fictional cartoon character",
+  "age_presentation": "middle-aged cartoon",
+  "pitch_description": "Medium-low, steady, lifts when joking",
+  "timbre": "warm, solid, fatherly",
+  "vocal_texture": "warm, solid, fatherly",
+  "speaking_style": "Short firm sentences, dry dad jokes",
+  "personality": ["firm", "caring", "proud"],
+  "default_emotion": "confident",
+  "default_delivery": "relaxed",
+  "speech_rate": "medium",
+  "pitch_preference": "medium_low",
+  "pronunciation_notes": [],
+  "vocabulary_preferences": ["lho", "to", "ya wis"],
+  "slang_preferences": [],
+  "sample_dialogue": "Lho, kok lampunya mati lagi? Bapak kan sudah betulkan.",
+  "provider_overrides": {
+    "elevenlabs": {
+      "stability": 0.6,
+      "similarity_boost": 0.8,
+      "style": 0.3
+    }
+  }
+}

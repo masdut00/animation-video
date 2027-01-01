@@ -1,0 +1,34 @@
+{
+  "character_id": "balita",
+  "display_name": "Adik",
+  "description": "Polos, lucu, suka meniru, dan muncul di saat yang salah. Balita berjambul dengan baju kodok kuning.",
+  "character_role": "supporting",
+  "provider": "elevenlabs",
+  "provider_voice_id": "oqYhZuLUylaRj6bAUBpK",
+  "voice_name": "Shamalia - Youth Expressive Indonesian",
+  "voice_note": "Suara sementara. Saran: Kak Ceria - Cute Kids Storyteller (d15jrIAARvF899pDoC6T). Setelah pemilik menambahkannya ke akun, ganti provider_voice_id saja.",
+  "language": "id-ID",
+  "accent": "Indonesian toddler, soft lisp",
+  "gender_presentation": "neutral fictional cartoon character",
+  "age_presentation": "toddler cartoon",
+  "pitch_description": "Very high pitch, wobbly",
+  "timbre": "tiny, airy",
+  "vocal_texture": "tiny, airy",
+  "speaking_style": "One to four words, sing-song",
+  "personality": ["innocent", "cute", "copying"],
+  "default_emotion": "happy",
+  "default_delivery": "cartoon_exaggerated",
+  "speech_rate": "slow",
+  "pitch_preference": "high",
+  "pronunciation_notes": [],
+  "vocabulary_preferences": ["mau", "itu", "nggak"],
+  "slang_preferences": [],
+  "sample_dialogue": "Adik mau itu!",
+  "provider_overrides": {
+    "elevenlabs": {
+      "stability": 0.15,
+      "similarity_boost": 0.5,
+      "style": 0.5
+    }
+  }
+}

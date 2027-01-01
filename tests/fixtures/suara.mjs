@@ -31,7 +31,7 @@ export function buatSuara(storyboard, dir) {
   return new Map(storyboard.adegan.flatMap((a) => a.shot.flatMap(({ dialog }, i) => {
     if (!dialog) return [];
     const id = idBaris(a.id, i), file = `${id}.wav`;
-    tulisWav(join(dir, file), ucapan(dialog.teks, NADA[dialog.karakter]), SR);
+    tulisWav(join(dir, file), ucapan(dialog.teks, NADA[dialog.karakter] ?? 160), SR);
     return [[id, { file, ...readWav(join(dir, file)) }]];
   })));
 }

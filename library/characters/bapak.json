@@ -1,0 +1,34 @@
+{
+  "id": "bapak",
+  "nama": "Pak Hadi",
+  "peran": "Ayah",
+  "sifat": "Tegas tapi penyayang, suka lelucon garing, dan gengsi mengaku salah.",
+  "keterangan": "Ayah berbadan tegap, berambut cepak, berkumis, dan berkaus polo merah hati.",
+  "gaya_bicara": "Bahasa Indonesia sehari-hari dengan sedikit logat Jawa: lho, to, ya wis. Kalimat pendek dan mantap.",
+  "contoh_dialog": ["Lho, kok lampunya mati lagi? Bapak kan sudah betulkan.", "Ya wis, kita cari sama-sama. Jangan ada yang panik."],
+  "badan": {
+    "tinggi": 1.06,
+    "lebar": 1.16,
+    "kepala": 1,
+    "muka": 1.02
+  },
+  "warna": {
+    "kulit": "#e3b184",
+    "kulit2": "#b07850",
+    "rambut": "#2b2533",
+    "motif": "#f3d9b0",
+    "baju": "#b2454f",
+    "baju2": "#7b2a40",
+    "celana": "#4b4658",
+    "sepatu": "#3a2a26"
+  },
+  "rambut": "cepak",
+  "baju": "polo",
+  "aksesori": ["kumis"],
+  "alis": 15,
+  "emosi": "confident",
+  "suara_bawaan": {
+    "penyedia": "elevenlabs",
+    "profil": "bapak"
+  }
+}

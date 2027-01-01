@@ -1,0 +1,35 @@
+{
+  "id": "balita",
+  "nama": "Adik",
+  "peran": "Anak bungsu, balita",
+  "sifat": "Polos, lucu, suka meniru, dan muncul di saat yang salah.",
+  "keterangan": "Balita berjambul dengan baju kodok kuning.",
+  "gaya_bicara": "Cadel balita: satu sampai empat kata, r menjadi l, menyebut diri Adik.",
+  "contoh_dialog": ["Adik mau itu!", "Itu siapa? Kok lambutnya panjang?"],
+  "badan": {
+    "tinggi": 0.48,
+    "lebar": 0.84,
+    "kepala": 0.79,
+    "muka": 1.05
+  },
+  "warna": {
+    "kulit": "#fde0c2",
+    "kulit2": "#e6b086",
+    "rambut": "#6b4030",
+    "penutup": "#ff6f7d",
+    "motif": "#ffffff",
+    "baju": "#8edbd0",
+    "baju2": "#57a9a6",
+    "celana": "#ffcb45",
+    "sepatu": "#ff8f6b"
+  },
+  "rambut": "jambul",
+  "baju": "kodok",
+  "aksesori": [],
+  "alis": 9,
+  "emosi": "happy",
+  "suara_bawaan": {
+    "penyedia": "elevenlabs",
+    "profil": "balita"
+  }
+}

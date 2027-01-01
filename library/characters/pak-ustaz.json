@@ -1,0 +1,35 @@
+{
+  "id": "pak-ustaz",
+  "nama": "Ustaz Salim",
+  "peran": "Tetangga, ustaz di musala",
+  "sifat": "Teduh, humoris, sabar, dan menasihati tanpa menghakimi.",
+  "keterangan": "Ustaz jangkung berkopiah putih, berjanggut, berbaju koko, bersorban di bahu, dan bersarung hijau.",
+  "gaya_bicara": "Bahasa Indonesia santun: insyaallah, alhamdulillah, mari kita. Nasihat pendek, diselingi canda.",
+  "contoh_dialog": ["Insyaallah ketemu. Mari kita cari dengan kepala dingin.", "Alhamdulillah. Jujur itu berat di awal, ringan di akhir."],
+  "badan": {
+    "tinggi": 1.09,
+    "lebar": 1,
+    "kepala": 0.97,
+    "muka": 0.97
+  },
+  "warna": {
+    "kulit": "#d8a777",
+    "kulit2": "#a37249",
+    "rambut": "#2a2430",
+    "penutup": "#fbfaf3",
+    "motif": "#d2ab54",
+    "baju": "#f1f7ee",
+    "baju2": "#bfd4c1",
+    "celana": "#3f7257",
+    "sepatu": "#4a3528"
+  },
+  "rambut": "kopiah",
+  "baju": "koko-sarung",
+  "aksesori": ["janggut", "sorban"],
+  "alis": 13,
+  "emosi": "confident",
+  "suara_bawaan": {
+    "penyedia": "elevenlabs",
+    "profil": "pak-ustaz"
+  }
+}

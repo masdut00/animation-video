@@ -1,0 +1,33 @@
+{
+  "character_id": "mas-jawa",
+  "display_name": "Mas Danu",
+  "description": "Sopan, pemalu, telaten, dan diam-diam puitis. Pemuda jangkung berambut ikal dengan kemeja lurik cokelat.",
+  "character_role": "supporting",
+  "provider": "elevenlabs",
+  "provider_voice_id": "MOAL93PoQo0NY2sdbMrX",
+  "voice_name": "Pradhana - Warm Storyteller",
+  "language": "id-ID",
+  "accent": "Javanese-Indonesian, polite",
+  "gender_presentation": "male-coded fictional cartoon character",
+  "age_presentation": "young adult cartoon",
+  "pitch_description": "Medium-low, soft",
+  "timbre": "warm, gentle",
+  "vocal_texture": "warm, gentle",
+  "speaking_style": "Slow, polite, apologetic",
+  "personality": ["polite", "shy", "poetic"],
+  "default_emotion": "embarrassed",
+  "default_delivery": "relaxed",
+  "speech_rate": "medium_slow",
+  "pitch_preference": "medium_low",
+  "pronunciation_notes": [],
+  "vocabulary_preferences": ["nggih", "monggo", "to", "lho", "matur nuwun"],
+  "slang_preferences": [],
+  "sample_dialogue": "Nggih, monggo duluan. Saya nggak buru-buru, kok.",
+  "provider_overrides": {
+    "elevenlabs": {
+      "stability": 0.6,
+      "similarity_boost": 0.8,
+      "style": 0.3
+    }
+  }
+}

@@ -4,18 +4,21 @@ import { readFileSync } from 'node:fs';
 import { loadCatalog } from '../library/catalog.mjs';
 import { isiRegistri } from '../library/registri.mjs';
 import { aturTempat, letak, pemainPada, project, shotCamera } from '../engines/animation/src/stage/camera.js';
-import { keRangka, rangka } from '../engines/animation/src/rig/pose.js';
+import { keRangka, rangka, sisiKepala } from '../engines/animation/src/rig/pose.js';
 
 const katalog = loadCatalog();
 const looks = Object.fromEntries([...katalog.karakter].filter(([, k]) => !k.hanyaSuara));
 const semuaLook = Object.keys(looks);
+const TIGA = ['bimo', 'nek-ipah', 'raka'];
+// anak dengan dewasa jangkung, dan kepala-kepala terlebar
+const PASANGAN = [['balita', 'mas-jawa'], ['sosok', 'anak-laki'], ['pak-rt', 'bapak'], ['bimo', 'nek-ipah'], ['nek-ipah', 'raka'], ['raka', 'bimo']];
 const GERAK = [...katalog.gerakKamera.keys()];
 const LANGKAH = [0, 0.25, 0.5, 0.75, 1];
 
 // orang: [karakter, posisi, aksi?]
 function susun(latar, orang, shot = {}) {
   const meta = katalog.latar.get(latar);
-  const pemain = orang.map(([karakter, posisi], i) => ({ karakter, posisi, ...meta.titik[posisi], hadap: i ? -1 : 1 }));
+  const pemain = orang.map(([karakter, posisi], i) => ({ karakter, posisi, ...meta.titik[posisi], hadap: i ? -1 : 1, tinggi: looks[karakter].badan.tinggi, kepala: rangka(looks[karakter]).kepalaRX, sisi: sisiKepala(looks[karakter]) }));
   const tl = {
     shots: [{ dari: 0, sampai: 4, adegan: 'a01', indeks: 0, latar, kamera: 'lebar', sasaran: null, gerakKamera: 'tetap', pembicara: null, efek: [], pemain, ...shot }],
     baris: [],
@@ -32,6 +35,11 @@ function susun(latar, orang, shot = {}) {
 function gambar(cam, p) {
   const { x, y, s } = project(cam, p.pose.x, p.pose.z), b = rangka(p.look), k = keRangka(p.look, p.pose, [0, b.kepalaY]);
   return { kakiY: y, x: x + k.x * s, y: y + k.y * s, rx: b.kepalaRX * s, ry: b.kepalaRY * s, s };
+}
+// jarak titik (rangka tokoh p) ke pusat kepala q pada layar; di bawah 1 = di dalam kepala
+function keKepala(cam, p, titik, q) {
+  const { x, y, s } = project(cam, p.pose.x, p.pose.z), k = keRangka(p.look, p.pose, titik), h = gambar(cam, q);
+  return Math.hypot((x + k.x * s - h.x) / h.rx, (y + k.y * s - h.y) / h.ry);
 }
 const sapu = (fn) => { for (const gerakKamera of GERAK) for (const u of LANGKAH) fn(gerakKamera, u); };
 const pasangan = (latar) => {
@@ -52,8 +60,7 @@ test('kamera dekat:<k> menaruh kepala k di 25-45% tinggi layar, untuk semua ting
 });
 
 test('kamera berdua memuat kedua kepala utuh di layar', () => {
-  for (const latar of katalog.latar.keys()) for (const [a, b] of pasangan(latar)) for (const [i, k] of semuaLook.entries()) {
-    const l = semuaLook[(i + 1) % semuaLook.length];
+  for (const latar of katalog.latar.keys()) for (const [a, b] of pasangan(latar)) for (const [i, [k, l]] of PASANGAN.entries()) {
     sapu((gerakKamera, u) => {
       const { cam, pemain } = susun(latar, [[k, a], [l, b]], { kamera: 'berdua', gerakKamera, indeks: i }).pada(u);
       for (const p of pemain) {
@@ -105,10 +112,10 @@ test('kepala pemain di titik yang dipakai bersama tidak bertumpuk pada kamera le
     .reduce((d, t) => [...d, ...d.map((s) => [...s, t])], [[]])
     .filter((s) => s.length > 1 && s.length < 5 && !s.some((a) => titik[a].menutupi?.some((b) => s.includes(b))))
     .map((s) => [latar, s]));
-  for (const [latar, titik] of susunan) for (let i = 0; i < 3; i++) for (const indeks of [0, 1]) {
+  for (const [latar, titik] of susunan) for (const tiga of [TIGA, ['pak-rt', 'bapak', 'bu-tetangga']]) for (let i = 0; i < 3; i++) for (const indeks of [0, 1]) {
     // empat tokoh: satu look dipakai dua kali dengan id berbeda
-    looks.kembar = { ...looks.bimo, id: 'kembar' };
-    const orang = titik.map((t, j) => [[...semuaLook, 'kembar'][(i + j) % 4], t]);
+    looks.kembar = { ...looks[tiga[0]], id: 'kembar' };
+    const orang = titik.map((t, j) => [[...tiga, 'kembar'][(i + j) % 4], t]);
     sapu((gerakKamera, u) => {
       const { cam, pemain } = susun(latar, orang, { gerakKamera, indeks }).pada(u);
       const h = pemain.map((p) => gambar(cam, p)).sort((a, b) => a.x - b.x);
@@ -193,7 +200,7 @@ test('kamera mengikuti tokoh yang berjalan dengan halus, dan kamera lebar tidak 
 
 test('kamera tidak melompat saat salah satu dari tiga tokoh berjalan, untuk semua kamera', () => {
   const { titik } = katalog.latar.get('gang-siang');
-  for (const { id: kamera, target } of katalog.kamera.values()) for (const jalan of semuaLook) for (const sasaran of target === 'karakter' ? semuaLook : ['surat']) for (const pembicara of [null, ...semuaLook]) {
+  for (const { id: kamera, target } of katalog.kamera.values()) for (const jalan of TIGA) for (const sasaran of target === 'karakter' ? TIGA : ['surat']) for (const pembicara of [null, ...TIGA]) {
     const { tl, pada } = susun('gang-siang', [['bimo', 'kiri'], ['raka', 'kanan'], ['nek-ipah', 'tengah', { properti: 'surat' }]], { kamera, sasaran, pembicara });
     const ke = titik[jalan === 'bimo' ? 'kanan' : 'tiang'];
     tl.shots[0].pemain.find((p) => p.karakter === jalan).posisiBerikut = ke;
@@ -215,4 +222,31 @@ test('kamera selalu di atas tanah dan rendah/atas berbeda sudut', () => {
 
 test('registri latar dan properti mutakhir', () => {
   for (const dir of ['sets', 'props']) assert.equal(readFileSync(new URL(`../library/${dir}/index.js`, import.meta.url), 'utf8'), isiRegistri(`${dir}/`));
+});
+
+test('menunjuk tidak menaruh tangan di wajah lawan, berdiri maupun duduk', () => {
+  for (const [latar, a, b] of [['ruang-tamu', 'kiri', 'tengah'], ['ruang-tamu', 'kiri', 'kanan'], ['ruang-tamu', 'sofa-kiri', 'sofa-kanan'], ['ruang-tamu', 'sofa-kanan', 'kanan'], ['gang-siang', 'tengah', 'kanan']]) {
+    for (const k of semuaLook) for (const l of semuaLook) for (const kiri of k === l ? [] : [true, false]) {
+      const tunjuk = { t: 0.3, gerakan: 'menunjuk' }, [m, n] = kiri ? [0, 1] : [1, 0];
+      const adegan = susun(latar, [[k, a, kiri && tunjuk], [l, b, !kiri && tunjuk]]);
+      for (const kamera of ['berdua', 'lebar']) {
+        adegan.tl.shots[0].kamera = kamera;
+        const { cam, pemain } = adegan.pada(0.28), p = pemain[m], h = p.pose.hadap, tangan = p.pose[h > 0 ? 'tanganR' : 'tanganL'];
+        assert.ok(p.pose.tunjuk > 0.9);
+        for (const titik of [tangan, [tangan[0] + 40 * h, tangan[1] - 9]]) {
+          const d = keKepala(cam, p, titik, pemain[n]);
+          assert.ok(d > 1.05, `${kamera} ${latar} ${a}-${b}: ${p.look.id} menunjuk ${pemain[n].look.id}, jarak ${d.toFixed(2)}`);
+        }
+      }
+    }
+  }
+});
+
+test('kamera berdua memuat kuncir dan ikat kepala utuh', () => {
+  for (const [latar, a, b] of [['ruang-tamu', 'kiri', 'tengah'], ['gang-siang', 'kiri', 'kanan']]) for (const [id, ujung] of [['anak-perempuan', 246], ['penjual-warung', 234]]) {
+    for (const lain of ['ibu', 'balita']) for (const orang of [[[id, a], [lain, b]], [[lain, a], [id, b]]]) for (const indeks of [0, 1]) {
+      const { cam, pemain } = susun(latar, orang, { kamera: 'berdua', indeks }).pada(0.5), p = pemain.find((q) => q.look.id === id), h = gambar(cam, p), r = (ujung / 158) * h.rx;
+      assert.ok((id === 'penjual-warung' || h.x - r > 0) && h.x + r < 1080, `${id} dengan ${lain}: ${h.x - r}..${h.x + r}`);
+    }
+  }
 });

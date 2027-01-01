@@ -12,7 +12,7 @@ export const Episode = ({ timeline }) => {
   const t = useCurrentFrame() / fps;
   // kartu penutup menahan gambar terakhir
   const tGambar = Math.min(t, (Math.ceil(akhir.dari * fps - 1e-6) - 1) / fps);
-  const shot = shotPada(timeline, tGambar), pemain = pemainPada(timeline, tGambar, LOOKS);
+  const shot = shotPada(timeline, tGambar), pemain = pemainPada(timeline, tGambar, { ...LOOKS, ...timeline.looks });
   const cam = shotCamera(shot, (tGambar - shot.dari) / (shot.sampai - shot.dari), pemain, LATAR[shot.latar].meta);
   return (
     <AbsoluteFill>

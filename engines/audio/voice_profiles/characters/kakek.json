@@ -1,0 +1,34 @@
+{
+  "character_id": "kakek",
+  "display_name": "Mbah Karto",
+  "description": "Sabar, bijak, suka bercerita masa lalu, dan diam-diam jahil. Kakek kurus berblangkon, berkumis putih, dan bersarung kotak.",
+  "character_role": "supporting",
+  "provider": "elevenlabs",
+  "provider_voice_id": "xT4G4tkugLIbBhaky7bt",
+  "voice_name": "Dafa - Deep Indonesian Narrator",
+  "voice_note": "Suara sementara. Saran: Eyang - Deep, Calm and Mysterious (tX4zpyB6s34no1FgD0Mm). Setelah pemilik menambahkannya ke akun, ganti provider_voice_id saja.",
+  "language": "id-ID",
+  "accent": "Javanese-Indonesian, gentle and polite",
+  "gender_presentation": "male-coded fictional cartoon character",
+  "age_presentation": "elderly cartoon",
+  "pitch_description": "Low pitch, slow, with a small chuckle",
+  "timbre": "deep, warm, a little husky",
+  "vocal_texture": "deep, warm, a little husky",
+  "speaking_style": "Slow and patient, pauses before the wise part",
+  "personality": ["patient", "wise", "teasing"],
+  "default_emotion": "confident",
+  "default_delivery": "relaxed",
+  "speech_rate": "slow",
+  "pitch_preference": "low",
+  "pronunciation_notes": [],
+  "vocabulary_preferences": ["nggih", "to", "lho", "le", "nduk"],
+  "slang_preferences": [],
+  "sample_dialogue": "Sabar to, Le. Air yang tenang itu malah dalam, lho.",
+  "provider_overrides": {
+    "elevenlabs": {
+      "stability": 0.5,
+      "similarity_boost": 0.85,
+      "style": 0.3
+    }
+  }
+}
