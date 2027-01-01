@@ -466,7 +466,7 @@ export const ALAT = {
       const catalog = katalogCerita(s), { perkiraan_detik, peringatan } = taksir(naskah, s, catalog), nama = hasil.peringatan.filter((p) => p.nama);
       return {
         file: fileNaskah(ep), perkiraan_detik, peringatan: [...nama, ...hasil.peringatan.filter((p) => !p.nama)].map((p) => `${p.lokasi}: ${p.pesan}`).concat(peringatan),
-        ...(nama.length && { langkah: arah('simpan_naskah', 'Naskah tersimpan, tetapi dialognya masih menyebut nama lama tokoh. Perbaiki dulu dan simpan lagi, sebelum naskah ditunjukkan ke pemilik; di contoh ini namanya sudah diganti. Bila nama itu memang orang lain, lanjutkan dengan status_serial.', { contoh: { naskah: perbaikiNama(naskah, catalog) } }) }),
+        ...(nama.length && { langkah: arah('simpan_naskah', 'Naskah tersimpan, tetapi dialognya masih menyebut nama lama tokoh. Perbaiki dulu dan simpan lagi, sebelum naskah ditunjukkan ke pemilik; di contoh ini namanya sudah diganti. Bila itu memang kata biasa atau nama orang lain, lanjutkan dengan status_serial.', { contoh: { naskah: perbaikiNama(naskah, catalog) } }) }),
       };
     },
   },

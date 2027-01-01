@@ -275,6 +275,17 @@ test('kaget cepat: ancang-ancang 2-3 frame, puncak paling lambat frame 8', () =>
   }
 });
 
+test('mengetuk pintu dan menunjuk dari balik benda menjangkau penuh bila orang lain jauh', () => {
+  // kamera berdua hanya merapatkan dua tokoh yang sama-sama di tengah, jadi tetangga di balik pintu tetap jauh
+  for (const look of looks) for (const gerakan of ['mengetuk', 'menunjuk']) {
+    const lawan = katalog.karakter.get(look.id === 'bimo' ? 'raka' : 'bimo'), aksi = [{ t: 0.5, gerakan }], pintu = { look, x: 9.35, z: -4.8, lapisan: 'belakang-benda', hadap: -1, aksi };
+    const [ramai, sendiri] = [panggung(pintu, { look: lawan, x: 4.2, z: 0.3 }), panggung(pintu)].map((tl) => rekam(tl, look, 15, 45).map((p) => p.tanganL));
+    // menunjuk boleh sedikit lebih pendek: ujung jarinya tetap berhenti sebelum kepala lawan
+    const beda = Math.max(...ramai.map((v, i) => Math.hypot(v[0] - sendiri[i][0], v[1] - sendiri[i][1])));
+    assert.ok(beda <= (gerakan === 'mengetuk' ? 0 : 0.75 * rangka(look).lengan), `${look.id} ${gerakan}: ${beda.toFixed(0)}`);
+  }
+});
+
 test('tangan yang menunjuk atau mengetuk tidak melompat saat orang lewat di depannya', () => {
   const lewat = katalog.karakter.get('raka');
   for (const id of ['balita', 'bimo', 'mas-jawa', 'hansip']) for (const gerakan of ['menunjuk', 'mengetuk']) for (const cepat of ['jalan', 'lari']) for (const t of [0.4, 1.3]) {

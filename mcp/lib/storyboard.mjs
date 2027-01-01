@@ -140,12 +140,14 @@ function cekPeluk(gerak, pemain, latar, katalog, salah) {
 // Nama asli tokoh yang diganti di cerita ini: kata terakhir tanpa "Pak" atau "Mbak", dengan akhiran ("Bimonya") atau dipanjangkan
 // ("Bimooo"), dan panggilan pendeknya ("Bim"). Panggilan pendek hanya dikenali bila berhuruf besar.
 const BUKAN_NAMA = new Set(['adik', 'sosok', 'horor', 'narator', 'dan', 'rak', 'jok']);
+// nama yang juga kata biasa ("salim dulu", "sari buah") pun hanya dikenali dengan huruf besar
+const JUGA_KATA = new Set(['salim', 'sari', 'slamet', 'laras']);
 function namaDiganti(catalog) {
   const tokoh = [...catalog.karakter.values()], pendek = (n) => (/^\p{L}{3,}[aiueo]$/u.test(n) ? n.slice(0, -1) : n), akhir = (n) => n.split(' ').at(-1);
   const dipakai = new Set([...BUKAN_NAMA, ...tokoh.flatMap((k) => k.nama.split(' ')).flatMap((n) => [n.toLowerCase(), pendek(n).toLowerCase()])]);
   const huruf = (n) => [...n].map((h) => `[${h.toLowerCase()}${h.toUpperCase()}]`).join('');
   return tokoh.filter((k) => k.namaAsli).flatMap((k) => {
-    const lama = akhir(k.namaAsli), bentuk = [...(dipakai.has(lama.toLowerCase()) ? [] : [`${huruf(lama)}${huruf(lama.at(-1))}*`]), ...(dipakai.has(pendek(lama).toLowerCase()) ? [] : [pendek(lama)])];
+    const lama = akhir(k.namaAsli), bentuk = [...(dipakai.has(lama.toLowerCase()) ? [] : [JUGA_KATA.has(lama.toLowerCase()) ? `${lama}|${lama.toUpperCase()}` : `${huruf(lama)}${huruf(lama.at(-1))}*`]), ...(dipakai.has(pendek(lama).toLowerCase()) ? [] : [pendek(lama)])];
     return bentuk.length ? [{ lama, nama: k.nama, panggilan: akhir(k.nama), pola: new RegExp(`(?<![\\p{L}\\p{N}])(?:${bentuk.join('|')})(?=(?:nya|ku|mu|lah|kah|pun)?(?![\\p{L}\\p{N}]))`, 'gu') }] : [];
   });
 }

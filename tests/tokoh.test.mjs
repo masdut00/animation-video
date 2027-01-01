@@ -170,6 +170,9 @@ test('nama asli tokoh yang diganti dikenali dengan akhiran, huruf kecil, dan pan
   const cek = (teks) => validateStoryboard(ganti((sb) => { sb.adegan[0].shot.find((s) => s.dialog).dialog.teks = teks; }), katalogCerita(openSeries(f)), { episodeTerakhir: false })
     .peringatan.filter((p) => p.nama && p.lokasi.startsWith('adegan[0]')).map((p) => p.pesan);
   for (const teks of ['Bimo, sini!', 'Bimonya mana?', 'Itu bimo ya?', 'Eh, Bim, tunggu!', 'BIMO!', 'Bimo-ku sayang']) assert.match(cek(teks).join(), /"Udin"/, teks);
+  const kata = katalogCerita({ pemain: [{ id: 'pak-ustaz', nama: 'Ustaz Amin' }, { id: 'anak-perempuan', nama: 'Nia' }] });
+  const nama = (teks) => validateStoryboard(ganti((sb) => { sb.adegan[0].shot.find((s) => s.dialog).dialog.teks = teks; }), kata, { episodeTerakhir: false }).peringatan.filter((p) => p.nama).length;
+  assert.deepEqual(['Ayo salim dulu!', 'Minum sari buah.', 'Pak Salim, tolong!', 'SARI!'].map(nama), [0, 0, 1, 1], 'nama yang juga kata biasa hanya dikenali dengan huruf besar');
   for (const teks of ['Adik mau itu!', 'Ada sosok hitam di sana!', 'Filmnya horor banget.', 'Kata narator begitu.', 'Bimbang aku, Udin.', 'Dapat bimbingan, bim salabim.']) assert.deepEqual(cek(teks), [], teks);
 });
 

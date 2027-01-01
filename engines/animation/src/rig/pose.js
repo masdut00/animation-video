@@ -324,12 +324,14 @@ function susunInti(timeline, adegan, karakter, look) {
   const seadegan = timeline.aksi.filter((a) => a.t >= mulai && a.t < akhir && adegan[0].pemain.some((p) => p.karakter === a.karakter));
   const aksi = seadegan.filter((a) => a.karakter === karakter), awal = adegan[0].pemain.find((p) => p.karakter === karakter);
   const semua = susunJalan(adegan, seadegan), perpindahan = semua.get(karakter), jalan = perpindahan.daftar;
-  const lain = [...semua].filter(([k]) => k !== karakter).map(([, o]) => o);
+  const lain = [...semua].filter(([k]) => k !== karakter);
   // sejauh apa ujung tangan boleh terjulur ke depan sebelum sampai di kepala orang yang dihadapi
-  const ruang = (s, { x }, hadap) => Math.min(480, ...lain.map((o) => {
+  const ruang = (s, { x }, hadap) => Math.min(480, ...lain.map(([k, o]) => {
     const jarak = (tempatPada(o.daftar, o.awal, s).x - x) * hadap;
+    // hanya dua tokoh yang sama-sama di tengah yang bisa dirapatkan kamera berdua (lihat aturTempat)
+    const rapat = shotPada(timeline, s).pemain.every((p) => (p.karakter !== k && p.karakter !== karakter) || p.lapisan === 'tengah');
     // dilepas pelan-pelan saat orang itu lewat, supaya tangan tidak melompat
-    return lerp(480, Math.min(jarak, JARAK_BERDUA) * DUNIA - o.kepala, ease((jarak + 1.4) / 3));
+    return lerp(480, (rapat ? Math.min(jarak, JARAK_BERDUA) : jarak) * DUNIA - o.kepala, ease((jarak + 1.4) / 3));
   }));
   const gerak = susunGerak(adegan, aksi, perpindahan, karakter);
   const wajah = [{ t: mulai, ekspresi: 'datar' }, ...aksi.filter((a) => a.ekspresi)];
