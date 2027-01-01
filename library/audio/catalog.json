@@ -9,7 +9,9 @@
   {"id":"jangkrik","file":"audio/sfx/jangkrik.wav","keterangan":"Jangkrik malam atau suasana canggung."},
   {"id":"hujan","file":"audio/sfx/hujan.wav","keterangan":"Hujan yang bisa diulang. Berbunyi sendiri bila adegan memakai cuaca hujan."},
   {"id":"guntur","file":"audio/sfx/guntur.wav","keterangan":"Guntur panjang. Berbunyi sendiri sesudah kilat."},
-  {"id":"angin","file":"audio/sfx/angin.wav","keterangan":"Angin yang bisa diulang. Berbunyi sendiri bila adegan memakai cuaca berangin."}
+  {"id":"angin","file":"audio/sfx/angin.wav","keterangan":"Angin yang bisa diulang. Berbunyi sendiri bila adegan memakai cuaca berangin."},
+  {"id":"motor","file":"audio/sfx/motor.wav","keterangan":"Motor bebek distarter, digas dua kali, lalu pergi menjauh (3,8 detik). Untuk tokoh yang pergi naik motor: mulai saat ia sudah di atas motor, lalu potong ke shot atau adegan lain."},
+  {"id":"bel-sepeda","file":"audio/sfx/bel-sepeda.wav","keterangan":"Bel sepeda dua kali, kring-kring. Untuk menyapa, minta jalan, atau sepeda yang datang."}
 ],
 "musik": [
   {"id":"santai","file":"audio/musik/santai.wav","keterangan":"Ringan dan riang untuk obrolan atau komedi."},

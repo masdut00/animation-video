@@ -1,6 +1,6 @@
 {
   "id": "motor",
-  "keterangan": "Motor bebek merah milik keluarga. Bisa diduduki.",
+  "keterangan": "Motor bebek merah milik keluarga. Bisa diduduki. Suaranya sfx \"motor\".",
   "besar": true,
   "ukuran": {
     "panjang": 5.8,
